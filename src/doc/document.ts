@@ -416,9 +416,20 @@ export function createImage(
  * costs one more node, not one more copy of the pixels.
  */
 export function duplicateSubtree(node: LayerNode): LayerNode {
+  return copyWithFreshIds(node, new Map())
+}
+
+/**
+ * Copies a subtree with fresh ids and remaps the group-owned relationships into the copy, so a
+ * duplicated clip or opacity mask points at its own copied child rather than at the original.
+ */
+function copyWithFreshIds(node: LayerNode, ids: Map<NodeId, NodeId>): LayerNode {
   const copy: LayerNode = { ...node, id: newId(node.type === 'group' ? 'group' : node.type) }
+  ids.set(node.id, copy.id)
   if (copy.type === 'group' && node.type === 'group') {
-    copy.children = node.children.map((child) => duplicateSubtree(child))
+    copy.children = node.children.map((child) => copyWithFreshIds(child, ids))
+    copy.clipChildId = node.clipChildId === undefined || node.clipChildId === null ? node.clipChildId ?? null : (ids.get(node.clipChildId) ?? null)
+    copy.maskChildId = node.maskChildId === undefined || node.maskChildId === null ? node.maskChildId ?? null : (ids.get(node.maskChildId) ?? null)
   }
   return copy
 }

@@ -14,12 +14,13 @@
 - **Clipping masks became reachable.** The catalog said Object ▸ Make Clipping Mask worked, but no action handled the
   command; the same plan now backs both masks, so Make/Release Clipping Mask finally act from the menu and palette.
   Path clips and masks now follow the path's flattened outline instead of falling back to its box.
-- **Evidence:** 411 unit tests (command round trip/inverse, inverted state, refusals for non-groups/outsiders/groups/
-  lines, validator, two nested masks, save/reopen, signature entries) and **182 packaged steps**, including mask
-  make/invert/release and clip make/release. The rendered proof (`docs/evidence/opacity-masks-0.6.7.png`) shows a white
-  mask clipped to an ellipse, a 50% grey mask, and an inverted mask with its hole.
-- **Declared limits:** only a group carries a mask; the mask is its topmost direct child and must be a filled leaf
-  (not a group or line); the mask's luminance is its solid fill (a gradient or fill stack falls back to `style.fill`),
+- **Evidence:** 414 unit tests (command round trip/inverse, inverted state, refusals for non-groups/outsiders/groups/
+  lines, validator, two nested masks, save/reopen, signature entries, duplicate remapping, and deleting the mask with
+  its inverse) and **182 packaged steps**, including mask make/invert/release and clip make/release. The rendered proof
+  (`docs/evidence/opacity-masks-0.6.7.png`) shows a white mask clipped to an ellipse, a 50% grey mask, and an inverted
+  mask with its hole.
+- **Declared limits:** only a group carries a mask; the mask is its topmost direct child and must be a filled vector shape
+  (not text, image, group, or line); the mask's luminance is its solid fill (a gradient or fill stack falls back to `style.fill`),
   the mask's stroke and effects are ignored; hit testing selects by geometry, not by masked-out pixels; no
   isolation/knockout groups or feathered masks yet.
 

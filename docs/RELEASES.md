@@ -35,7 +35,7 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (411 tests); `npm run smoke` (182 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (414 tests); `npm run smoke` (182 packaged steps).
 
 </details>
 
@@ -60,7 +60,7 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **411 unit tests**, production build, and **182 packaged steps** across six reports.
+- Typecheck, layer check, **414 unit tests**, production build, and **182 packaged steps** across six reports.
 - New packaged steps make an opacity mask from two objects, invert it, release it, and make and release a clipping
   mask from the Object menu commands.
 - Unit tests pin the mask command round trip and inverse, inverted state, refusals (non-group, outsider, group, line),

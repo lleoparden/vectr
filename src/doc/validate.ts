@@ -8,7 +8,7 @@
 
 import { findNode, findParent, findWithin } from './document.ts'
 import { MAX_TEXT_LENGTH } from './document.ts'
-import { BLEND_MODES, isGroup, isImage, isText, SUPPORTED_FORMAT_VERSION_LIST, type Document, type GroupNode, type LayerNode, type NodeId } from './types.ts'
+import { BLEND_MODES, isGroup, isImage, isShape, isText, SUPPORTED_FORMAT_VERSION_LIST, type Document, type GroupNode, type LayerNode, type NodeId } from './types.ts'
 import { strokeStyleProblem } from './strokeStyle.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
@@ -335,8 +335,8 @@ export function validateDocument(document: Document): ValidationResult {
       if (isGroup(maskChild)) {
         return fail('invalid-parent', `Group ${node.id} masks to a group; an opacity mask needs a leaf.`, node.id)
       }
-      if (maskChild.type === 'line') {
-        return fail('invalid-parent', `Group ${node.id} masks to a line, which has no area.`, node.id)
+      if (!isShape(maskChild) || maskChild.type === 'line') {
+        return fail('invalid-parent', `Group ${node.id} masks to a non-vector leaf; an opacity mask needs a filled shape.`, node.id)
       }
     }
     if (node.maskInverted !== undefined && typeof node.maskInverted !== 'boolean') {

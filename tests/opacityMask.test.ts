@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { applyCommand } from '../src/doc/commands.ts'
-import { createDocument, createGroup, createRect, findNode, insertNodes } from '../src/doc/document.ts'
+import { createDocument, createGroup, createRect, createText, duplicateSubtree, findNode, insertNodes } from '../src/doc/document.ts'
 import { validateDocument } from '../src/doc/validate.ts'
 import { buildScene } from '../src/render/scene.ts'
 import { deserializeDocument, serializeDocument } from '../src/file/serialize.ts'
@@ -94,6 +94,15 @@ test('a non-group, an outsider, a group, and a line are refused as masks', () =>
     maskChildId: lineChild.id,
   })
   assert.equal(lineResult.ok ? '' : lineResult.code, 'invalid-parent')
+
+  const text = createText('Mask text', 0, 0, 'Mask')
+  const withText = insertNodes(document, group.id, 2, [text])
+  const textResult = applyCommand(withText, {
+    type: 'setOpacityMask',
+    groupId: group.id,
+    maskChildId: text.id,
+  })
+  assert.equal(textResult.ok ? '' : textResult.code, 'invalid-parent')
 })
 
 test('the document validator refuses a mask that is not a leaf child', () => {
@@ -127,6 +136,65 @@ test('nested masks both reach a descendant, outermost first', () => {
   assert.equal(leaf?.masks.length, 2)
   assert.equal(leaf?.masks[0].id, `${group.id}:${mask}`)
   assert.equal(leaf?.masks[1].id, `${inner.id}:${innerMask.id}`)
+})
+
+test('duplicating a masked group remaps the mask into the copy', () => {
+  const { document, group, mask } = fixture()
+  const applied = masked(document, group.id, mask)
+  const original = findNode(applied, group.id) as GroupNode
+  const copy = duplicateSubtree(original) as GroupNode
+  assert.notEqual(copy.id, original.id)
+  assert.notEqual(copy.maskChildId, mask)
+  assert.ok(copy.children.some((child) => child.id === copy.maskChildId))
+  const inserted = insertNodes(applied, applied.root.id, 0, [copy])
+  assert.equal(validateDocument(inserted).ok, true)
+  const scene = buildScene(inserted)
+  const copiedContent = copy.children[0]
+  assert.equal(scene.shapes.find((shape) => shape.id === copiedContent.id)?.masks.length, 1)
+})
+
+test('deleting the mask object clears the relationship, and undo restores both', () => {
+  const { document, group, mask } = fixture()
+  const applied = masked(document, group.id, mask, true)
+  const removed = applyCommand(applied, { type: 'removeNodes', nodeIds: [mask] })
+  assert.equal(removed.ok, true)
+  if (!removed.ok) return
+  assert.equal(validateDocument(removed.document).ok, true)
+  const cleared = findNode(removed.document, group.id) as GroupNode
+  assert.equal(cleared.maskChildId, null)
+  assert.equal(cleared.maskInverted, undefined)
+
+  const undone = applyCommand(removed.document, removed.inverse)
+  assert.equal(undone.ok, true)
+  if (!undone.ok) return
+  assert.equal(validateDocument(undone.document).ok, true)
+  const restored = findNode(undone.document, group.id) as GroupNode
+  assert.equal(restored.maskChildId, mask)
+  assert.equal(restored.maskInverted, true)
+  assert.ok(restored.children.some((child) => child.id === mask))
+})
+
+test('moving the mask object out of its group clears the relationship and undo restores it', () => {
+  const { document, group, mask } = fixture()
+  const applied = masked(document, group.id, mask, true)
+  const moved = applyCommand(applied, {
+    type: 'moveNode',
+    nodeId: mask,
+    parentId: applied.root.id,
+    index: 0,
+  })
+  assert.equal(moved.ok, true)
+  if (!moved.ok) return
+  assert.equal(validateDocument(moved.document).ok, true)
+  assert.equal((findNode(moved.document, group.id) as GroupNode).maskChildId, null)
+
+  const undone = applyCommand(moved.document, moved.inverse)
+  assert.equal(undone.ok, true)
+  if (!undone.ok) return
+  assert.equal(validateDocument(undone.document).ok, true)
+  const restored = findNode(undone.document, group.id) as GroupNode
+  assert.equal(restored.maskChildId, mask)
+  assert.equal(restored.maskInverted, true)
 })
 
 test('a mask survives save and reopen', () => {

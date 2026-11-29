@@ -56,7 +56,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 411 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 414 tests |
 | Tools, transforms, rotation, zoom | Shipped, all twelve as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped (no mesh, patterns, or width profiles yet) |
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
@@ -116,7 +116,7 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 411 unit tests + layer rule + UI standards
+npm test             # 414 unit tests + layer rule + UI standards
 npm run build        # vite build
 npm run smoke        # packaged evidence: 159 steps across six reports
 ```

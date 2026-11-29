@@ -2626,3 +2626,13 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   code as 0.6.11 and supersedes it in the release list; no tag moves.
 - **Why the jump:** the previous patch-per-slice sequence encoded the build count, not the phase. The owner asked for
   the phase/slice number, and this is the last point where the code and the notes are identical.
+
+## 2026-11-29 - The Effect Gallery is presets over the existing effects
+
+- **Presets, not a new filter model:** the gallery's seven looks are `Effect[]` data in `src/doc/effectPresets.ts`,
+  validated by the same `effectsProblem` used by commands and file loading. No format field, renderer path, or cache is
+  added, so a preset cannot draw anything the Appearance panel could not.
+- **Apply replaces the stack:** a preset is a look, not an additional layer; applying it replaces the selected shapes'
+  effects in one undo entry and closes the dialog. The dialog says so before the click.
+- **No preview thumbnails:** a real preview would need the renderer in a dialog pipeline; the gallery names the effect
+  types instead of showing a fake swatch. That is recorded as the gallery's scope limit.

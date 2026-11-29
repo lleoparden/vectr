@@ -49,6 +49,7 @@ import { nestPolygonIndices, polygonTouchesPath } from '../ops/polygon.ts'
 import type { Point } from '../geom/transform.ts'
 import { wrapText } from '../doc/textWrap.ts'
 import { availableFamilies, missingFontFamilies, textNodesWithMissingFonts } from '../doc/missingFonts.ts'
+import { effectPresetById } from '../doc/effectPresets.ts'
 import type { DropShadow, Effect, Glow } from '../doc/types.ts'
 import { localToScene } from '../doc/pathEdit.ts'
 import { parseTrueType, textOutlineContours, type TrueTypeFont } from '../geom/ttf.ts'
@@ -1280,6 +1281,32 @@ export function updateSelectionGlow(patch: Partial<Glow>): void {
   if (own) documentStore.commitTransaction()
 }
 
+/** Opens the Effect Gallery dialog (Object ▸ Effect Gallery). */
+export function openEffectGallery(): void {
+  workspaceStore.setEffectGalleryOpen(true)
+}
+
+/** Applies one gallery preset to every selected vector shape, one undo entry. */
+export function applyEffectPreset(presetId: string): void {
+  const preset = effectPresetById(presetId)
+  if (preset === null) return
+  const targets = shadowTargets()
+  if (targets.length === 0) {
+    documentStore.reportError('invalid-parent', 'Select a filled vector shape to apply an effect preset.')
+    return
+  }
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('effect preset')
+  for (const target of targets) {
+    documentStore.dispatch(
+      { type: 'setEffects', nodeId: target.id, effects: preset.effects.map((effect) => ({ ...effect })) },
+      'effect preset',
+    )
+  }
+  if (own) documentStore.commitTransaction()
+  workspaceStore.setEffectGalleryOpen(false)
+}
+
 /** Appends one effect to the selection's stack, one undo entry. */
 export function addSelectionEffect(type: 'dropShadow' | 'glow'): void {
   const targets = shadowTargets()
@@ -2306,6 +2333,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'object.addFill':
       addFillLayer()
+      return
+    case 'object.effectGallery':
+      openEffectGallery()
       return
     case 'object.glow':
       toggleSelectionGlow()

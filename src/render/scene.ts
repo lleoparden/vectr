@@ -52,7 +52,7 @@ export type SceneMask = SceneClip & {
  * `maskContent` layer composites the content into that field with SrcIn (Phase 7.2).
  */
 export type SceneLayer =
-  | { kind: 'group'; id: string; opacity: number; blendMode: BlendMode | null; isolated: boolean }
+  | { kind: 'group'; id: string; opacity: number; blendMode: BlendMode | null; isolated: boolean; knockout: boolean }
   | ({ kind: 'mask' } & SceneMask)
   | { kind: 'maskContent'; id: string }
 
@@ -106,6 +106,8 @@ export type SceneShape = {
   clip: SceneClip | null
   /** Transparency boundaries in force, outermost first (Phase 7.2). */
   layers: SceneLayer[]
+  /** True when an ancestor group is a knockout group; the renderer erases lower siblings first. */
+  knockout: boolean
   /** Image-only source crop and optional raster alpha mask. */
   crop: ImageCrop | null
   maskAssetId: string | null
@@ -154,6 +156,7 @@ function walkShapes(
   into: SceneShape[],
   clip: SceneClip | null = null,
   layers: SceneLayer[] = [],
+  knockout = false,
 ): void {
   const nextX = x + node.transform.x * scaleX
   const nextY = y + node.transform.y * scaleY
@@ -175,12 +178,21 @@ function walkShapes(
     const groupOpacity = node.opacity ?? 1
     const groupBlend = node.blendMode === undefined || node.blendMode === 'normal' ? null : node.blendMode
     const isolated = node.isolated === true
-    // A transparent, blended, or isolated group composites as one unit; the layer also contains
-    // the children's blend modes, which is what isolation means.
-    if (groupOpacity < 1 || groupBlend !== null || isolated) {
+    const isKnockout = node.knockout === true
+    const nextKnockout = knockout || isKnockout
+    // A transparent, blended, isolated, or knockout group composites as one unit; the layer also
+    // contains the children's blend modes, which is what isolation means.
+    if (groupOpacity < 1 || groupBlend !== null || isolated || isKnockout) {
       nextLayers = [
         ...nextLayers,
-        { kind: 'group', id: `group:${node.id}`, opacity: groupOpacity, blendMode: groupBlend, isolated },
+        {
+          kind: 'group',
+          id: `group:${node.id}`,
+          opacity: groupOpacity,
+          blendMode: groupBlend,
+          isolated,
+          knockout: isKnockout,
+        },
       ]
     }
     const maskId = node.maskChildId ?? null
@@ -208,7 +220,7 @@ function walkShapes(
       if (child.hidden) continue
       // Clip and mask objects are not drawn: they define appearance.
       if ((clipId !== null && child.id === clipId) || (maskId !== null && child.id === maskId)) continue
-      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextLayers)
+      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextLayers, nextKnockout)
     }
     return
   }
@@ -258,6 +270,7 @@ function walkShapes(
       : null,
     clip,
     layers,
+    knockout,
     assetId: node.type === 'image' ? node.assetId : null,
     crop: node.type === 'image' ? { ...node.crop } : null,
     maskAssetId: node.type === 'image' ? node.maskAssetId : null,

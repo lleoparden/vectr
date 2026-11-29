@@ -8,7 +8,7 @@
  */
 
 import { findNode } from '../../doc/document.ts'
-import { isGroup, isImage, isLeaf, isText, type DropShadow, type FillGradient, type FillLayer, type Glow, type GroupNode } from '../../doc/types.ts'
+import { isGroup, isImage, isLeaf, isShape, isText, type DropShadow, type FillGradient, type FillLayer, type Glow, type GroupNode } from '../../doc/types.ts'
 import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
 import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
@@ -32,6 +32,7 @@ import {
   setSelectionGradient,
   setSelectionGroupBlendMode,
   setSelectionGroupIsolated,
+  setSelectionGroupKnockout,
   setSelectionGroupOpacity,
   setSelectionOpacity,
   setSelectionStroke,
@@ -342,6 +343,7 @@ function GroupAppearance({ group }: { group: GroupNode }) {
     group.maskChildId === undefined || group.maskChildId === null
       ? null
       : (group.children.find((child) => child.id === group.maskChildId) ?? null)
+  const knockoutSupported = group.children.every((child) => isShape(child))
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
       <Section title="Transparency">
@@ -361,6 +363,17 @@ function GroupAppearance({ group }: { group: GroupNode }) {
           checked={group.isolated === true}
           onChange={() => setSelectionGroupIsolated(group.isolated !== true)}
         />
+        {knockoutSupported || group.knockout === true ? (
+          <ToggleField
+            label="Knockout group"
+            checked={group.knockout === true}
+            onChange={() => setSelectionGroupKnockout(group.knockout !== true)}
+          />
+        ) : (
+          <p className="text-[10px] leading-snug text-ink-faint">
+            Knockout needs only vector shapes in the group; groups, text, and images are not supported.
+          </p>
+        )}
         <Readout label="Mask" value={maskChild === null ? 'none' : maskChild.name} />
         <Button
           variant="quiet"

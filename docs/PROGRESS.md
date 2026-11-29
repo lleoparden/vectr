@@ -1,6 +1,30 @@
 # Progress
 
 
+## Phase 7.2: knockout groups (2026-11-29)
+
+- **A group can be a knockout group** (`GroupNode.knockout`, format v22). Each direct child erases the parts of its
+  siblings beneath it instead of compositing with them, so 50% overlapping members show only the top member in the
+  overlap rather than a darker blend. The flag goes through `setGroupStyle` with the same exact inverse, and Appearance
+  offers it beside opacity, blend, isolate, and the mask controls.
+- **Rendering is erase-then-draw:** before a knockout member paints, the renderer clears its fill and stroke silhouettes
+  from the group layer with `DstOut`, then paints the member normally. That keeps the member's own stacked fills,
+  strokes, gradients, and group opacity intact while stopping sibling blending. The group layer is forced even at
+  opacity 1 and normal blend.
+- **The feature refuses what it cannot draw.** Knockout needs vector-shape direct children; enabling it with a group,
+  text, or image child is refused, and inserting or moving such a child into a knockout group is refused by the same
+  destination validator that guards cycles. A hand-edited file with an unsupported child is rejected by document
+  validation. The Appearance control explains the rule when the group is unsupported.
+- **Evidence:** 439 unit tests (flag round trip/inverse, enable/insert/move/load refusals, scene layer and member flags,
+  save/reopen, action and undo) and **189 packaged steps**, including a group toggled into a knockout group through the
+  real Appearance control. The rendered proof (`docs/evidence/knockout-groups-0.6.11.png`) compares a normal 50% group
+  with a knockout 50% group: the overlap is darker in the first and shows only the top member in the second. **Memory:**
+  300 knockout groups (600 shapes) measured **414 MiB working set / 488 MB private** on a fresh profile, inside the
+  600 MiB idle budget.
+- **Declared limits:** knockout applies to vector-shape children only, effects are not part of the knocked-out
+  silhouette (they paint over the erased area), and stroke alignment is cleared at the centred band while stroking.
+  Nested group/text/image members are refused rather than approximated.
+
 ## Phase 7.2: transparency groups (2026-11-29)
 
 - **A group now has its own transparency** (format v21): `opacity` 0..1, `blendMode`, and an `isolated` flag, set by

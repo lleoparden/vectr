@@ -60,7 +60,7 @@ brushes/patterns/symbols, mesh and freeform gradients.
 
 | Slice | State |
 | --- | --- |
-| 7.1 Appearance effects | **Drop shadow ships** (format v13): model, command, renderer filter, Appearance controls; multiple effects per stack, other effect types, and stacks of fills/strokes remain |
+| 7.1 Appearance effects and stacks | **Drop shadow, blur, glow, and stacked fills ship** (formats v13-v16); stacked strokes, per-layer gradients, and reorder remain |
 | 7.2 Transparency | Not started |
 | 7.3 Raster effects | **Drop shadow, blur, and glow ship** (formats v13/v14/v15); a gallery remains |
 | 7.4 Brushes, patterns, symbols | Not started |

@@ -572,9 +572,17 @@ export class EditorRenderer {
         const blurEffect = shape.effects?.find((effect) => effect.type === 'blur') ?? null
         const blurPaint = blurEffect === null ? null : this.blurPaintFor(blurEffect.radius)
         if (blurPaint !== null) recording.saveLayer(blurPaint)
-        const fillPaint = this.fillPaintFor(shape)
-        if (shape.blendMode !== null) fillPaint.setBlendMode(this.blendModeFor(shape.blendMode))
-        recording.drawPath(path, fillPaint)
+        if (shape.fills !== null && shape.fills.length > 0) {
+          for (const layer of shape.fills) {
+            const paint = this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity)
+            if (layer.blendMode !== undefined) paint.setBlendMode(this.blendModeFor(layer.blendMode))
+            recording.drawPath(path, paint)
+          }
+        } else {
+          const fillPaint = this.fillPaintFor(shape)
+          if (shape.blendMode !== null) fillPaint.setBlendMode(this.blendModeFor(shape.blendMode))
+          recording.drawPath(path, fillPaint)
+        }
         if (shape.stroke !== null && shape.stroke.width > 0) {
           if (!this.drawVariableStroke(recording, shape)) {
             recording.drawPath(path, this.paintFor('stroke', shape.stroke.color, shape.stroke.width, shape.opacity))

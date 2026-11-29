@@ -2959,6 +2959,30 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     String(documentStore.getState().document.patterns?.[0]?.motif),
   )
 
+  // 47. Recolour Artwork: a hue shift applies through the dialog as one undo entry.
+  const recolourRect = createRect('Recolour fixture', 5700, 300, 150, 100)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [recolourRect] }, 'recolour fixture')
+  documentStore.setSelection([recolourRect.id])
+  await settle(100)
+  runEditorAction('object.recolour')
+  await settle(120)
+  const recolourOpen = document.querySelector('[data-recolour-dialog="open"]') !== null
+  setControl(document.querySelector<HTMLInputElement>('[data-recolour-dialog="open"] input[aria-label="Hue"]'), '120', 'input')
+  await settle(80)
+  document.querySelector<HTMLButtonElement>('[data-recolour-apply="true"]')?.click()
+  await settle(150)
+  const recolouredNode = findNode(documentStore.getState().document, recolourRect.id)
+  const recolouredFill = recolouredNode !== null && recolouredNode.type !== 'group' ? recolouredNode.style.fill : ''
+  record(
+    'Recolour Artwork shifts the selection in one entry',
+    recolourOpen &&
+      document.querySelector('[data-recolour-dialog="open"]') === null &&
+      recolouredFill === '#ff4f7c',
+    recolouredFill,
+  )
+  documentStore.undo()
+  await settle(100)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

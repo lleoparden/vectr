@@ -1,6 +1,23 @@
 # Progress
 
 
+## Phase 7.5: Recolour Artwork (2026-11-29)
+
+- **Object ▸ Recolour Artwork…** opens a dialog with Hue (-180..180°), Saturation (0..200%), and Lightness (-100..100%)
+  controls. Apply recolours the selected shapes' fills, strokes, every gradient stop in the single style and in the
+  fill/stroke stacks, and shadow/glow colours, in one undo entry.
+- **Pure colour math and one style mapping:** `toHsl`/`fromHsl`/`recolourHex` in `src/geom/color.ts` and
+  `recolourStyle` in `src/doc/recolour.ts`; the action dispatches the existing `setStyle` command, so history, locking,
+  and validation are the existing doors. Pattern-filled objects are skipped because a pattern swatch is shared
+  document data.
+- **Evidence:** 456 unit tests (HSL round trip and shift values, every style location, input immutability, pattern
+  skip, one-entry apply plus undo, identity/pattern/locked refusals, and the dialog flag) and **193 packaged steps**,
+  including opening the dialog, setting Hue 120, applying, and undo. The rendered proof
+  (`docs/evidence/recolour-0.7.5.png`) shows the dialog over a three-object selection.
+- **Declared limits:** hue/saturation/lightness shift only — no palette mapping, assign-colours, or per-colour
+  replacement; pattern fills and images are skipped; there is no live preview before Apply; and mesh/freeform
+  gradients remain, so 7.5 is not complete.
+
 ## Phase 7.4: pattern swatches and fills (2026-11-29)
 
 - **Document pattern swatches** (format v23): `Document.patterns` holds up to 64 named two-colour tiles, each with a

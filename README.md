@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.7.4-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.7.4)
+[![Release](https://img.shields.io/badge/release-v0.7.5-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.7.5)
 
 </div>
 
@@ -37,7 +37,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 - **Real transforms** — Move, eight-handle scale in the object's own frame, rotation about the centre with a 15° Shift snap, Alt-drag to duplicate, arrow-key nudging, and a rotated selection that still scales along its own sides.
 - **Precision canvas** — Multiple artboards with size presets, rulers with re-stepping ticks, a grid under the artwork, and guides that snap, persist, and live in the file.
 - **Paint that behaves** — Fills and strokes with caps, joins, dashes, and inside/centre/outside alignment; stacked fills and strokes with per-layer opacity, blend, gradient, and reorder; linear and radial gradients with up to eight stops painting fill, stroke, or both; all sixteen blend modes; named swatches with CMYK and spot definitions.
-- **Appearance and transparency** — A reorderable stack of multiple drop shadows and glows, each with its own controls, plus a single object blur; group opacity, group blend mode, Isolate Blending, and knockout groups (vector-shape children); group opacity masks with luminance and invert; clipping masks and isolation mode. There is no effect gallery yet.
+- **Appearance and transparency** — A reorderable stack of multiple drop shadows and glows, each with its own controls, plus a single object blur and a seven-preset Effect Gallery; group opacity, group blend mode, Isolate Blending, and knockout groups (vector-shape children); group opacity masks with luminance and invert; clipping masks and isolation mode. Object ▸ Recolour Artwork shifts the selection's colours in one undo entry.
 - **Composition** — Vector clipping masks, isolation mode, nested groups, Arrange, Align and distribute, group/ungroup, duplicate, cut/copy/paste.
 - **Type and images** — Point text with in-place editing and missing-font reporting; **area text** with an authored frame, word wrapping, and clipped overflow (drag with the Type tool); **text on a path** by clicking a filled path with the Type tool; **threaded area frames** with live reflow (Thread Text links the chain, head edits redistribute); **vertical text** (Type ▸ Vertical Type); **Create Outlines** with our own TrueType reader; **missing-font resolution** (Resolve Missing Fonts substitutes with Inter); embedded and linked images, relink, non-destructive crop, and raster alpha masks.
 - **Layers you can work in** — Reorder, rename, nest, lock and hide with inheritance, live thumbnails (nested rows either preview or say why not), a locate column for the group that owns the selection, and drag-into-group.
@@ -53,13 +53,13 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phase 7.4 is in progress: pattern swatches and fills ship; art brushes, symbols, and 7.5 remain.**
+**Phase 7.5 is in progress: Recolour Artwork ships; art brushes, symbols, and mesh/freeform gradients remain.**
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 450 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 456 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
-| Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
+| Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
 | Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients |
 | Transparency | Shipped: opacity masks, clipping masks, group opacity/blend/isolate, knockout groups (vector-shape children), isolation mode |
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
@@ -119,7 +119,7 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 450 unit tests + layer rule + UI standards
+npm test             # 456 unit tests + layer rule + UI standards
 npm run build        # vite build
 npm run smoke        # packaged evidence: 159 steps across six reports
 ```

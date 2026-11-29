@@ -66,7 +66,7 @@ brushes/patterns/symbols, mesh and freeform gradients.
 | 7.2 Transparency | **Complete in scope** (formats v19-v22): group-owned luminance masks, group opacity, blend mode, and isolate blending, plus knockout groups for vector-shape children |
 | 7.3 Raster effects | **Complete in scope**: drop shadow, blur, glow, and a seven-preset Effect Gallery built from them; no Photoshop-style filter catalogue |
 | 7.4 Brushes, patterns, symbols | **Pattern swatches and fills ship** (format v23, 0.7.4); art brushes and symbols/sets remain |
-| 7.5 Mesh/freeform gradients, recolour | Not started |
+| 7.5 Mesh/freeform gradients, recolour | **Recolour Artwork ships** (0.7.5); mesh and freeform gradients remain |
 
 ## Phase 2 history (complete, for reference)
 

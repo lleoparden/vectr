@@ -51,6 +51,7 @@ import { wrapText } from '../doc/textWrap.ts'
 import { availableFamilies, missingFontFamilies, textNodesWithMissingFonts } from '../doc/missingFonts.ts'
 import { effectPresetById } from '../doc/effectPresets.ts'
 import { MAX_PATTERNS, PATTERN_MOTIFS } from '../doc/patterns.ts'
+import { recolourStyle, type RecolourShift } from '../doc/recolour.ts'
 import type { DropShadow, Effect, Glow } from '../doc/types.ts'
 import { localToScene } from '../doc/pathEdit.ts'
 import { parseTrueType, textOutlineContours, type TrueTypeFont } from '../geom/ttf.ts'
@@ -1367,6 +1368,53 @@ export function updatePattern(
   documentStore.dispatch({ type: 'setPattern', patternId, ...patch }, 'pattern')
 }
 
+/** Opens the Recolour Artwork dialog (Object ▸ Recolour Artwork…). */
+export function openRecolourDialog(): void {
+  workspaceStore.setRecolourOpen(true)
+}
+
+/** Applies one hue/saturation/lightness shift to the selected artwork, one undo entry. */
+export function recolourSelection(shift: RecolourShift): boolean {
+  const hue = Math.max(-180, Math.min(180, Math.round(shift.hue)))
+  const saturation = Math.max(0, Math.min(200, Math.round(shift.saturation)))
+  const lightness = Math.max(-100, Math.min(100, Math.round(shift.lightness)))
+  if (hue === 0 && saturation === 100 && lightness === 0) {
+    documentStore.reportError('invalid-index', 'Choose a hue, saturation, or lightness change first.')
+    return false
+  }
+  const { document, selection } = documentStore.getState()
+  const targets = selection
+    .map((id) => findNode(document, id))
+    .filter(
+      (node): node is ShapeNode | TextNode =>
+        node !== null && node.type !== 'group' && node.type !== 'image' && node.style.patternId === undefined,
+    )
+  if (targets.length === 0) {
+    documentStore.reportError('invalid-parent', 'Select artwork without a pattern fill to recolour.')
+    return false
+  }
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('recolour artwork')
+  let changed = 0
+  for (const target of targets) {
+    const result = documentStore.dispatch(
+      {
+        type: 'setStyle',
+        nodeId: target.id,
+        style: recolourStyle(target.style, { hue, saturation, lightness }),
+      },
+      'recolour artwork',
+    )
+    if (result.ok) changed += 1
+  }
+  if (own) documentStore.commitTransaction()
+  if (changed === 0) {
+    documentStore.reportError('locked', 'The selected artwork is locked.')
+    return false
+  }
+  return true
+}
+
 /** Opens the Effect Gallery dialog (Object ▸ Effect Gallery). */export function openEffectGallery(): void {
   workspaceStore.setEffectGalleryOpen(true)
 }
@@ -2421,6 +2469,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'object.effectGallery':
       openEffectGallery()
+      return
+    case 'object.recolour':
+      openRecolourDialog()
       return
     case 'object.glow':
       toggleSelectionGlow()

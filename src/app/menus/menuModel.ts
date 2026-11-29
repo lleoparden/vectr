@@ -101,6 +101,7 @@ export const MENU_BAR: MenuSpec[] = [
       command('object.releaseOpacityMask'),
       command('object.invertOpacityMask'),
       command('object.effectGallery'),
+      command('object.recolour'),
       command('object.isolate'),
       command('object.exitIsolation'),
       command('object.group'),

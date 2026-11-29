@@ -2929,6 +2929,36 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   documentStore.undo()
   await settle(100)
 
+  // 46. Pattern swatches: a new pattern is document data and fills the selected shape.
+  const patternRect = createRect('Pattern fixture', 5500, 300, 160, 110)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [patternRect] }, 'pattern fixture')
+  documentStore.setSelection([patternRect.id])
+  await settle(120)
+  document.querySelector<HTMLButtonElement>('[data-new-pattern="true"]')?.click()
+  await settle(150)
+  const patternDocument = documentStore.getState().document
+  const patternNode = findNode(patternDocument, patternRect.id)
+  const firstPattern = patternDocument.patterns?.[0]
+  record(
+    'New pattern creates a swatch and fills the shape',
+    firstPattern !== undefined &&
+      patternNode !== null &&
+      patternNode.type !== 'group' &&
+      patternNode.style.patternId === firstPattern.id,
+    firstPattern === undefined ? 'no pattern' : `${firstPattern.motif} ${firstPattern.scale}px`,
+  )
+  setControl(
+    document.querySelector<HTMLSelectElement>('[data-panel-body="appearance"] select[aria-label="Motif"]'),
+    'checks',
+    'change',
+  )
+  await settle(120)
+  record(
+    'the pattern motif edits live',
+    documentStore.getState().document.patterns?.[0]?.motif === 'checks',
+    String(documentStore.getState().document.patterns?.[0]?.motif),
+  )
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

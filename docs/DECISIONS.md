@@ -2636,3 +2636,17 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   effects in one undo entry and closes the dialog. The dialog says so before the click.
 - **No preview thumbnails:** a real preview would need the renderer in a dialog pipeline; the gallery names the effect
   types instead of showing a fake swatch. That is recorded as the gallery's scope limit.
+
+## 2026-11-29 - Patterns are document tiles, not fill geometry
+
+- **Document data:** a pattern is a named `Document.patterns` entry (motif, two colours, scale) and a fill points at
+  it by id. That makes one edit update every use, keeps the document renderer-independent, and lets validation refuse
+  an absent reference. A pattern still used by artwork is refused on removal rather than silently leaving a dangling
+  fill.
+- **A repeating tile shader:** the renderer generates one small tile per motif/colour/scale and repeats it in the
+  shape's own box. The pattern therefore moves and scales with the object without a second geometry model; the cost is
+  a raster tile, so extreme zoom can reveal its resolution. That is recorded rather than hidden.
+- **Precedence:** fill stack, then pattern, then gradient, then solid. Appearance hides the gradient editor while a
+  pattern is active and disables adding a fill layer, so the control the user sees matches what paints.
+- **Four built-in motifs only:** dots, stripes, grid, and checks. Arbitrary pattern artwork needs a pattern editor and
+  vector tiles, which this slice does not pretend to have.

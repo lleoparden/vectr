@@ -46,6 +46,7 @@ import CanvasKitInit, {
 import wasmUrl from 'canvaskit-wasm/bin/canvaskit.wasm?url'
 import fontUrl from '../assets/fonts/Inter-Variable.ttf?url'
 import type { NodeId } from '../doc/types.ts'
+import type { Pattern } from '../doc/types.ts'
 import { DEFAULT_FONT_FAMILY } from '../doc/document.ts'
 import { clampCornerRadius, outlinePoints } from '../geom/shapeGeometry.ts'
 import type { Scene, SceneLayer, SceneShape } from './scene.ts'
@@ -99,6 +100,8 @@ export class EditorRenderer {
   private readonly shadowPaints = new Map<string, { paint: Paint; filter: ImageFilter }>()
   /** Blur layer paints, kept alive for the same reason as the shadow paints. */
   private readonly blurPaints = new Map<number, { paint: Paint; filter: ImageFilter }>()
+  /** Pattern tile shaders by definition; bounded because pattern edits create new keys. */
+  private readonly patternShaders = new Map<string, Shader>()
   /** Glow paints (colour + opacity + radius), kept alive for the recording. */
   private readonly glowPaints = new Map<string, { paint: Paint; filter: ImageFilter }>()
   private readonly substituted = new Set<string>()
@@ -966,6 +969,10 @@ export class EditorRenderer {
  * paint by value — so no gradient shader outlives the bucket.
  */
   private fillPaintFor(shape: SceneShape): { paint: Paint; owned: boolean } {
+    if (shape.pattern !== null) {
+      const paint = this.patternPaintFor(shape)
+      if (paint !== null) return { paint, owned: true }
+    }
     if (shape.gradient === null) {
       return {
         paint: this.paintFor('fill', shape.fill, 0, shape.opacity, { blend: shape.blendMode ?? undefined }),
@@ -976,6 +983,79 @@ export class EditorRenderer {
       paint: this.gradientPaintFor(shape, shape.gradient, shape.opacity, shape.blendMode ?? undefined),
       owned: true,
     }
+  }
+
+  /**
+   * A pattern-filled paint (Phase 7.4). The tile is generated once per motif/colour/scale and kept
+   * as a repeating shader; pattern coordinates are the shape's own box, so the pattern moves and
+   * scales with the object.
+   */
+  private patternPaintFor(shape: SceneShape): Paint | null {
+    if (shape.pattern === null) return null
+    const shader = this.patternShaderFor(shape.pattern)
+    if (shader === null) return null
+    const paint = new this.kit.Paint()
+    paint.setAntiAlias(true)
+    paint.setShader(shader)
+    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
+    if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
+    return paint
+  }
+
+  private patternShaderFor(pattern: Pattern): Shader | null {
+    const key = `${pattern.motif}:${pattern.foreground}:${pattern.background}:${pattern.scale}`
+    const cached = this.patternShaders.get(key)
+    if (cached !== undefined) return cached
+    const size = Math.max(2, Math.min(128, Math.round(pattern.scale)))
+    const surface = this.kit.MakeSurface(size, size)
+    if (surface === null) return null
+    const canvas = surface.getCanvas()
+    const foreground = new this.kit.Paint()
+    foreground.setAntiAlias(true)
+    foreground.setColor(this.color(pattern.foreground))
+    const background = new this.kit.Paint()
+    background.setAntiAlias(true)
+    background.setColor(this.color(pattern.background))
+    canvas.drawRect(this.kit.XYWHRect(0, 0, size, size), background)
+    const half = size / 2
+    switch (pattern.motif) {
+      case 'dots': {
+        canvas.drawCircle(half, half, Math.max(1, size * 0.2), foreground)
+        break
+      }
+      case 'stripes': {
+        canvas.drawRect(this.kit.XYWHRect(0, 0, half, size), foreground)
+        break
+      }
+      case 'grid': {
+        const line = Math.max(1, size * 0.12)
+        canvas.drawRect(this.kit.XYWHRect(0, 0, size, line), foreground)
+        canvas.drawRect(this.kit.XYWHRect(0, 0, line, size), foreground)
+        break
+      }
+      case 'checks': {
+        canvas.drawRect(this.kit.XYWHRect(0, 0, half, half), foreground)
+        canvas.drawRect(this.kit.XYWHRect(half, half, half, half), foreground)
+        break
+      }
+    }
+    foreground.delete()
+    background.delete()
+    const image = surface.makeImageSnapshot()
+    const shader = image.makeShaderOptions(
+      this.kit.TileMode.Repeat,
+      this.kit.TileMode.Repeat,
+      this.kit.FilterMode.Linear,
+      this.kit.MipmapMode.None,
+    )
+    image.delete()
+    surface.delete()
+    if (this.patternShaders.size >= 32) {
+      for (const old of this.patternShaders.values()) old.delete()
+      this.patternShaders.clear()
+    }
+    this.patternShaders.set(key, shader)
+    return shader
   }
 
   /** A fresh paint for one gradient layer, in the node's own box, released after its draw. */
@@ -1387,6 +1467,8 @@ export class EditorRenderer {
     for (const paint of this.paintCache.values()) paint.delete()
     this.paintCache.clear()
     this.colorCache.clear()
+    for (const shader of this.patternShaders.values()) shader.delete()
+    this.patternShaders.clear()
     this.surface.dispose()
     if (this.context) {
       this.context.releaseResourcesAndAbandonContext()

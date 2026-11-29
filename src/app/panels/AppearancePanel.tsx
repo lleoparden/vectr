@@ -11,6 +11,7 @@ import { findNode } from '../../doc/document.ts'
 import { isGroup, isImage, isLeaf, isShape, isText, type DropShadow, type FillGradient, type FillLayer, type Glow, type GroupNode } from '../../doc/types.ts'
 import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
 import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
+import { PATTERN_MOTIFS } from '../../doc/patterns.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
   addFillLayer,
@@ -23,6 +24,7 @@ import {
   moveEffect,
   moveFillLayer,
   moveStrokeLayer,
+  newPatternFromSelection,
   releaseOpacityMask,
   removeEffect,
   removeFillLayer,
@@ -35,11 +37,13 @@ import {
   setSelectionGroupKnockout,
   setSelectionGroupOpacity,
   setSelectionOpacity,
+  setSelectionPattern,
   setSelectionStroke,
   setSelectionStrokeAlign,
   toggleSelectionBlur,
   updateEffect,
   updateFillLayer,
+  updatePattern,
   updateSelectionBlur,
   updateStrokeLayer,
 } from '../actions.ts'
@@ -82,6 +86,9 @@ export function AppearancePanel() {
 
   const gradient = node.style.gradient ?? null
   const fills = node.style.fills ?? null
+  const patterns = state.document.patterns ?? []
+  const activePattern =
+    node.style.patternId === undefined ? null : (patterns.find((pattern) => pattern.id === node.style.patternId) ?? null)
   const strokes = node.style.strokes ?? null
   const stroke = node.style.stroke
   const effects = node.style.effects ?? []
@@ -92,13 +99,63 @@ export function AppearancePanel() {
     <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
       <Section title="Fill">
         {fills === null ? (
-          <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
+          <>
+            {activePattern === null && (
+              <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
+            )}
+            <SelectField
+              label="Pattern"
+              value={activePattern === null ? 'none' : activePattern.name}
+              options={['none', ...patterns.map((pattern) => pattern.name)]}
+              onChange={(name) => {
+                const chosen = patterns.find((pattern) => pattern.name === name)
+                setSelectionPattern(name === 'none' || chosen === undefined ? null : chosen.id)
+              }}
+            />
+            {activePattern !== null && (
+              <>
+                <SelectField
+                  label="Motif"
+                  value={activePattern.motif}
+                  options={PATTERN_MOTIFS}
+                  onChange={(motif) => updatePattern(activePattern.id, { motif })}
+                />
+                <NumberField
+                  label="Scale"
+                  value={activePattern.scale}
+                  min={2}
+                  max={128}
+                  step={1}
+                  suffix="px"
+                  onChange={(scale) => updatePattern(activePattern.id, { scale })}
+                />
+                <ColorField
+                  label="Fore"
+                  value={activePattern.foreground}
+                  onChange={(foreground) => updatePattern(activePattern.id, { foreground })}
+                />
+                <ColorField
+                  label="Back"
+                  value={activePattern.background}
+                  onChange={(background) => updatePattern(activePattern.id, { background })}
+                />
+              </>
+            )}
+            <Button
+              variant="quiet"
+              size="sm"
+              data={{ 'data-new-pattern': 'true' }}
+              onClick={() => newPatternFromSelection()}
+            >
+              New pattern
+            </Button>
+          </>
         ) : (
           fills.map((layer, index) => (
             <FillLayerRow key={index} index={index} count={fills.length} layer={layer} />
           ))
         )}
-        {fills === null && (
+        {fills === null && activePattern === null && (
           <ToggleField
             label="Linear gradient"
             checked={gradient !== null}
@@ -107,7 +164,13 @@ export function AppearancePanel() {
             }
           />
         )}
-        <Button variant="quiet" size="sm" data={{ 'data-add-fill': 'true' }} onClick={() => addFillLayer()}>
+        <Button
+          variant="quiet"
+          size="sm"
+          disabled={activePattern !== null}
+          data={{ 'data-add-fill': 'true' }}
+          onClick={() => addFillLayer()}
+        >
           Add fill layer
         </Button>
       </Section>

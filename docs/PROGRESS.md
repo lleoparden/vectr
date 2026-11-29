@@ -1,6 +1,27 @@
 # Progress
 
 
+## Phase 7.4: pattern swatches and fills (2026-11-29)
+
+- **Document pattern swatches** (format v23): `Document.patterns` holds up to 64 named two-colour tiles, each with a
+  motif (dots, stripes, grid, checks), foreground and background, and a 2–128 scene-unit scale. `Style.patternId`
+  references one; patterns are validated at the command and file doors, and a pattern still used by artwork cannot be
+  removed.
+- **Pattern fills render as a repeating tile shader** in the node's own box, so the pattern moves and scales with the
+  object. Appearance adds a Pattern picker, New pattern, and live Motif/Scale/Fore/Back controls; the pattern definition
+  is shared, so editing it updates every object using it. Precedence is documented: a fill stack wins over a pattern,
+  which wins over the gradient and solid fill.
+- **Evidence:** 450 unit tests (pattern round trip and inverse, duplicate/range refusals, edit-in-place, removal guard,
+  validator reference and text refusals, scene resolution, signature, save/reopen, and the New pattern/clear/edit
+  actions) and **192 packaged steps**, including creating a pattern and changing its motif through Appearance. The
+  rendered proof (`docs/evidence/pattern-fills-0.7.4.png`) shows a dots fill and a checks fill with the pattern
+  controls. **Memory:** 300 pattern-filled shapes with two swatches measured **396 MiB working set / 456 MB private**
+  on a fresh profile, inside the 600 MiB idle budget.
+- **Declared limits:** patterns paint the single fill only — a fill stack takes precedence and ignores the pattern;
+  motifs are the four built-ins with no rotation or arbitrary geometry; text/image/line fills are refused; the tile is
+  a raster shader, so extreme zoom can show its resolution; and there is no pattern swatch deletion UI yet (the command
+  refuses removal while in use).
+
 ## Phase 7.3: Effect Gallery (2026-11-29)
 
 - **Object ▸ Effect Gallery…** opens a small documented gallery of seven looks — Soft Shadow, Hard Shadow, Lift, Outer

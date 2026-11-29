@@ -12,6 +12,7 @@ import { BLEND_MODES, isGroup, isImage, isShape, isText, SUPPORTED_FORMAT_VERSIO
 import { strokeStyleProblem } from './strokeStyle.ts'
 import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
+import { patternsProblem } from './patterns.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -239,6 +240,10 @@ export function validateDocument(document: Document): ValidationResult {
     }
   }
   const seen = new Set<NodeId>()
+  const patternList = document.patterns ?? []
+  const patternIssue = patternsProblem(patternList)
+  if (patternIssue !== null) return fail(patternIssue.code, patternIssue.message)
+  const patternIds = new Set(patternList.map((pattern) => pattern.id))
   const walk = (node: LayerNode, ancestry: Set<NodeId>): ValidationResult => {
     if (seen.has(node.id)) return fail('duplicate-id', `Duplicate node id ${node.id}.`, node.id)
     seen.add(node.id)
@@ -317,6 +322,14 @@ export function validateDocument(document: Document): ValidationResult {
       // non-finite sweep, would corrupt geometry at draw time, so they are checked here.
       const geometry = validateShapeGeometry(node)
       if (geometry !== null) return geometry
+      if (node.style.patternId !== undefined) {
+        if (node.type === 'line' || node.type === 'text' || node.type === 'image') {
+          return fail('invalid-parent', `Node ${node.id} cannot be pattern-filled.`, node.id)
+        }
+        if (!patternIds.has(node.style.patternId)) {
+          return fail('invalid-index', `Node ${node.id} points at absent pattern ${node.style.patternId}.`, node.id)
+        }
+      }
       return ok
     }
     if (node.clipChildId !== undefined && node.clipChildId !== null) {

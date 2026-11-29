@@ -2603,3 +2603,17 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   exactly Skia's containment of children's blend modes. Opacity and blend reuse the same layer's paint.
 - **Knockout is not guessed at:** it needs per-member compositing that the flattened scene does not carry yet, so it is
   recorded as remaining rather than approximated with per-shape alpha.
+
+## 2026-11-29 - Knockout is erase-then-draw, and it refuses members it cannot draw
+
+- **Erase-then-draw:** before a knockout member paints, its fill and stroke silhouettes are cleared from the group
+  layer with `DstOut`, then the member is drawn normally. This preserves the member's internal fill/stroke stacking
+  and group opacity while stopping sibling blending; a blend mode alone cannot express "replace where this member
+  exists, leave the rest".
+- **Vector-shape members only:** a knockout group with a group, text, or image child would need a per-member silhouette
+  the scene does not carry. Rather than approximating it, the flag is refused on enable, insertion, movement, and file
+  load. The UI hides the control and explains why.
+- **The group layer is forced:** knockout always opens a layer even at opacity 1 and normal blend, because erasing
+  siblings must happen against the group's own transparent backdrop, not against the pasteboard.
+- **Effects are not in the silhouette:** a knocked-out member's shadow or glow paints over the erased area instead of
+  erasing lower content. That is recorded rather than guessed, and stroke silhouettes are cleared at the centred band.

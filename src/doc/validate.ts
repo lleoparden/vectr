@@ -348,6 +348,12 @@ export function validateDocument(document: Document): ValidationResult {
     if (node.isolated !== undefined && typeof node.isolated !== 'boolean') {
       return fail('invalid-index', `Group ${node.id} has a non-boolean isolate flag.`, node.id)
     }
+    if (node.knockout !== undefined && typeof node.knockout !== 'boolean') {
+      return fail('invalid-index', `Group ${node.id} has a non-boolean knockout flag.`, node.id)
+    }
+    if (node.knockout === true && node.children.some((child) => !isShape(child))) {
+      return fail('invalid-parent', `Group ${node.id} is a knockout group with non-vector children.`, node.id)
+    }
     const next = new Set(ancestry)
     next.add(node.id)
     for (const child of node.children) {
@@ -369,6 +375,14 @@ export function validateDestination(
   const parent = findNode(document, parentId)
   if (parent === null) return fail('absent-parent', `Parent ${parentId} does not exist.`, parentId)
   if (!isGroup(parent)) return fail('invalid-parent', `Parent ${parentId} is not a group.`, parentId)
+  if (parent.knockout === true) {
+    for (const nodeId of moving) {
+      const target = findNode(document, nodeId)
+      if (target !== null && !isShape(target)) {
+        return fail('invalid-parent', `Group ${parentId} is a knockout group and accepts only vector shapes.`, nodeId)
+      }
+    }
+  }
   if (!Number.isInteger(index) || index < 0 || index > parent.children.length) {
     return fail('invalid-index', `Index ${index} is outside ${parentId}'s children.`, parentId)
   }

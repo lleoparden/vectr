@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 21
-/** Versions this build still opens. v21 adds group transparency (Phase 7.2). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+export const FORMAT_VERSION = 22
+/** Versions this build still opens. v22 adds knockout groups (Phase 7.2). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
 export type NodeId = string
 
@@ -348,6 +348,11 @@ export type GroupNode = BaseNode & {
   blendMode?: BlendMode
   /** Contain the children's blend modes inside this group, Illustrator's Isolate Blending. */
   isolated?: boolean
+  /**
+   * Knockout group: each direct child knocks out the parts of its siblings beneath it instead of
+   * blending with them. Only vector-shape children are supported (Phase 7.2).
+   */
+  knockout?: boolean
 }
 
 export type LayerNode =

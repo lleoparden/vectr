@@ -579,6 +579,48 @@ export class EditorRenderer {
     path.delete()
   }
 
+  /**
+   * Knockout groups: erase what is beneath this member before it paints, so siblings do not blend
+   * with each other. The member's own fill and stroke silhouettes are cleared with DstOut and then
+   * the member is drawn normally, which keeps its internal fill/stroke compositing intact.
+   */
+  private eraseKnockout(recording: Canvas, shape: SceneShape, path: Path): void {
+    if (!(shape.opacity > 0) || shape.kind === 'text' || shape.kind === 'image') return
+    const paint = new this.kit.Paint()
+    paint.setAntiAlias(true)
+    paint.setColor(this.kit.Color4f(1, 1, 1, 1))
+    paint.setBlendMode(this.kit.BlendMode.DstOut)
+    if (shape.kind !== 'line') {
+      paint.setStyle(this.kit.PaintStyle.Fill)
+      recording.drawPath(path, paint)
+    }
+    const strokes =
+      shape.strokes !== null && shape.strokes.length > 0
+        ? shape.strokes
+        : shape.stroke !== null
+          ? [shape.stroke]
+          : shape.kind === 'line'
+            ? [{ color: shape.fill, width: 2 }]
+            : []
+    paint.setStyle(this.kit.PaintStyle.Stroke)
+    for (const stroke of strokes) {
+      if (!(stroke.width > 0)) continue
+      paint.setStrokeWidth(stroke.width)
+      if (stroke.cap !== undefined) {
+        paint.setStrokeCap(
+          stroke.cap === 'round' ? this.kit.StrokeCap.Round : stroke.cap === 'square' ? this.kit.StrokeCap.Square : this.kit.StrokeCap.Butt,
+        )
+      }
+      if (stroke.join !== undefined) {
+        paint.setStrokeJoin(
+          stroke.join === 'round' ? this.kit.StrokeJoin.Round : stroke.join === 'bevel' ? this.kit.StrokeJoin.Bevel : this.kit.StrokeJoin.Miter,
+        )
+      }
+      recording.drawPath(path, paint)
+    }
+    paint.delete()
+  }
+
   private recordBucket(bucket: Bucket): void {
     const recorder = new this.kit.PictureRecorder()
     const recording = recorder.beginRecording(this.kit.XYWHRect(0, 0, 4096, 4096))
@@ -619,6 +661,7 @@ export class EditorRenderer {
       }
       recording.translate(shape.x, shape.y)
       if (shape.scaleX !== 1 || shape.scaleY !== 1) recording.scale(shape.scaleX, shape.scaleY)
+      if (shape.knockout) this.eraseKnockout(recording, shape, path)
       if (shape.kind === 'text') {
         this.drawText(recording, shape)
       } else if (shape.kind === 'image') {

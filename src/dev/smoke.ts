@@ -2897,6 +2897,14 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
       ? `opacity ${String(transparentGroup.opacity)}, blend ${String(transparentGroup.blendMode)}, isolated ${String(transparentGroup.isolated)}`
       : 'no group',
   )
+  document.querySelector<HTMLInputElement>('[data-panel-body="appearance"] input[aria-label="Knockout group"]')?.click()
+  await settle(120)
+  const knockedGroup = findNode(documentStore.getState().document, transparencyGroup.id)
+  record(
+    'a group can become a knockout group',
+    knockedGroup !== null && knockedGroup.type === 'group' && knockedGroup.knockout === true,
+    knockedGroup !== null && knockedGroup.type === 'group' ? `knockout ${String(knockedGroup.knockout)}` : 'no group',
+  )
 
   return { passed: steps.every((step) => step.ok), steps }
 }

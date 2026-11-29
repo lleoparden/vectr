@@ -1109,7 +1109,7 @@ export function setStrokeLayerColor(index: number, color: string): void {
 
 /** Applies one group-transparency field to every selected group, one undo entry. */
 function applyGroupStyle(
-  patch: { opacity?: number; blendMode?: BlendMode; isolated?: boolean },
+  patch: { opacity?: number; blendMode?: BlendMode; isolated?: boolean; knockout?: boolean },
   label: string,
 ): void {
   const { document, selection } = documentStore.getState()
@@ -1129,6 +1129,7 @@ function applyGroupStyle(
         opacity: patch.opacity ?? group.opacity ?? 1,
         blendMode: patch.blendMode ?? group.blendMode ?? 'normal',
         isolated: patch.isolated ?? group.isolated ?? false,
+        knockout: patch.knockout ?? group.knockout ?? false,
       },
       label,
     )
@@ -1149,6 +1150,11 @@ export function setSelectionGroupBlendMode(mode: BlendMode): void {
 /** Contains (or stops containing) children's blend modes inside the selected groups. */
 export function setSelectionGroupIsolated(isolated: boolean): void {
   applyGroupStyle({ isolated }, 'group isolation')
+}
+
+/** Makes the selected groups knockout groups, or restores normal sibling compositing. */
+export function setSelectionGroupKnockout(knockout: boolean): void {
+  applyGroupStyle({ knockout }, 'knockout group')
 }
 
 const DEFAULT_SHADOW: DropShadow = { type: 'dropShadow', x: 6, y: 6, blur: 8, color: '#000000', opacity: 0.35 }

@@ -70,8 +70,15 @@ export type Command =
   | { type: 'setClip'; groupId: NodeId; clipChildId: NodeId | null }
   /** Makes a direct child's luminance mask its group, or releases/inverts the mask (Phase 7.2). */
   | { type: 'setOpacityMask'; groupId: NodeId; maskChildId: NodeId | null; inverted?: boolean }
-  /** Sets a group's own opacity, blend mode, and isolate flag (Phase 7.2). */
-  | { type: 'setGroupStyle'; groupId: NodeId; opacity?: number; blendMode?: BlendMode; isolated?: boolean }
+  /** Sets a group's own opacity, blend mode, isolate, and knockout flags (Phase 7.2). */
+  | {
+      type: 'setGroupStyle'
+      groupId: NodeId
+      opacity?: number
+      blendMode?: BlendMode
+      isolated?: boolean
+      knockout?: boolean
+    }
   /** Guide lines are document data (issue #67); positions are scene units. */
   | { type: 'addGuide'; guide: Guide }
   /** Named colours are document data (issue #69). */
@@ -246,6 +253,10 @@ export function applyCommand(document: Document, command: Command): CommandResul
     case 'insertNodes': {
       const destination = validateDestination(document, command.parentId, command.index)
       if (!destination.ok) return rejected(destination.issue.code, destination.issue.message)
+      const parent = findNode(document, command.parentId)
+      if (parent !== null && isGroup(parent) && parent.knockout === true && command.nodes.some((node) => !isShape(node))) {
+        return rejected('invalid-parent', 'A knockout group accepts only vector-shape children.')
+      }
       const nodes = command.nodes.map(clone)
       return {
         ok: true,
@@ -607,6 +618,12 @@ export function applyCommand(document: Document, command: Command): CommandResul
       if (command.isolated !== undefined && typeof command.isolated !== 'boolean') {
         return rejected('invalid-index', 'The isolate flag must be a boolean.')
       }
+      if (command.knockout !== undefined && typeof command.knockout !== 'boolean') {
+        return rejected('invalid-index', 'The knockout flag must be a boolean.')
+      }
+      if (command.knockout === true && group.children.some((child) => !isShape(child))) {
+        return rejected('invalid-parent', 'A knockout group accepts only vector-shape children.')
+      }
       return {
         ok: true,
         document: withRevision(
@@ -634,6 +651,13 @@ export function applyCommand(document: Document, command: Command): CommandResul
             } else {
               next.isolated = true
             }
+            if (command.knockout === undefined) {
+              // Leave the field alone.
+            } else if (!command.knockout) {
+              delete next.knockout
+            } else {
+              next.knockout = true
+            }
             return next
           }),
         ),
@@ -643,6 +667,7 @@ export function applyCommand(document: Document, command: Command): CommandResul
           opacity: group.opacity ?? 1,
           blendMode: group.blendMode ?? 'normal',
           isolated: group.isolated ?? false,
+          knockout: group.knockout ?? false,
         },
       }
     }

@@ -13,6 +13,7 @@ import { AboutDialog } from './shell/AboutDialog.tsx'
 import { CrashRecoveryDialog } from './shell/CrashRecoveryDialog.tsx'
 import { MissingFontsDialog } from './shell/MissingFontsDialog.tsx'
 import { OffsetPathDialog } from './shell/OffsetPathDialog.tsx'
+import { EffectGalleryDialog } from './shell/EffectGalleryDialog.tsx'
 import { PreferencesDialog } from './shell/PreferencesDialog.tsx'
 import { UnsavedChangesDialog } from './shell/UnsavedChangesDialog.tsx'
 import { CanvasView } from './canvas/CanvasView.tsx'
@@ -75,6 +76,7 @@ export function App() {
       <CrashRecoveryDialog />
       <PreferencesDialog />
       <OffsetPathDialog />
+      <EffectGalleryDialog />
       <MissingFontsDialog />
     </>
   )

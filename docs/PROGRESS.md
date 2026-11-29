@@ -1,6 +1,22 @@
 # Progress
 
 
+## Phase 7.3: Effect Gallery (2026-11-29)
+
+- **Object ▸ Effect Gallery…** opens a small documented gallery of seven looks — Soft Shadow, Hard Shadow, Lift, Outer
+  Glow, Neon, Dream, and Depth — built entirely from the existing typed shadow, glow, and blur effects. Applying one
+  replaces the selected vector shapes' effect stack in one undo entry and closes the dialog so the result is visible.
+- **No second effect model:** `src/doc/effectPresets.ts` is plain data, every preset is checked by the same
+  `effectsProblem` validator the command and file loader use, and the gallery adds no format field. The dialog lists
+  each preset's effect types and explains that applying replaces the stack.
+- **Evidence:** 443 unit tests (preset validity and unique ids, one-entry apply plus undo, text selections untouched,
+  workspace open/close, unknown preset no-op) and **190 packaged steps**, including opening the gallery and applying
+  Lift through the dialog. The rendered proof (`docs/evidence/effect-gallery-0.7.3.png`) shows the gallery and its
+  presets over the canvas.
+- **Declared limits:** these are presets over the same effects, not a filter catalogue; there are no live thumbnails or
+  previews, applying replaces the selected shapes' stack rather than appending, and text/images are skipped because
+  effects remain vector-shape only.
+
 ## Phase 7.2 closed with 0.7.2 (2026-11-29)
 
 - **0.7.2 is the Phase 7.2 close**, carrying the same code as 0.6.11: appearance stacks, per-layer gradients, opacity

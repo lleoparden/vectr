@@ -2906,6 +2906,29 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     knockedGroup !== null && knockedGroup.type === 'group' ? `knockout ${String(knockedGroup.knockout)}` : 'no group',
   )
 
+  // 45. Effect Gallery: a documented preset applies through the dialog as one undo entry.
+  const galleryRect = createRect('Gallery fixture', 5300, 300, 140, 100)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [galleryRect] }, 'gallery fixture')
+  documentStore.setSelection([galleryRect.id])
+  await settle(80)
+  runEditorAction('object.effectGallery')
+  await settle(150)
+  const galleryOpen = document.querySelector('[data-effect-gallery="open"]') !== null
+  document.querySelector<HTMLButtonElement>('[data-effect-preset="lift"]')?.click()
+  await settle(150)
+  const galleryNode = findNode(documentStore.getState().document, galleryRect.id)
+  const galleryEffects =
+    galleryNode !== null && galleryNode.type !== 'group' ? galleryNode.style.effects : undefined
+  record(
+    'the Effect Gallery applies a preset in one entry',
+    galleryOpen &&
+      document.querySelector('[data-effect-gallery="open"]') === null &&
+      galleryEffects?.map((effect) => effect.type).join(',') === 'dropShadow,dropShadow',
+    `${galleryEffects?.length ?? 0} effect(s)`,
+  )
+  documentStore.undo()
+  await settle(100)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

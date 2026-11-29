@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.7.2-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.7.2)
+[![Release](https://img.shields.io/badge/release-v0.7.3-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.7.3)
 
 </div>
 
@@ -53,14 +53,14 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phases 5 and 6 are complete. Phase 7 — appearance, effects, and advanced paint — is in progress.**
+**Phase 7.3 is complete. Phase 7.4-7.5 - brushes/patterns/symbols and mesh/freeform/recolour - remain.**
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 439 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 443 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
-| Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, appearance stacks, and per-layer gradients. No effect gallery |
+| Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients |
 | Transparency | Shipped: opacity masks, clipping masks, group opacity/blend/isolate, knockout groups (vector-shape children), isolation mode |
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
 | Text | Point, area, path, live-threaded, vertical, outlines, and missing-font resolution. No character/paragraph style presets |
@@ -119,7 +119,7 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 439 unit tests + layer rule + UI standards
+npm test             # 443 unit tests + layer rule + UI standards
 npm run build        # vite build
 npm run smoke        # packaged evidence: 159 steps across six reports
 ```

@@ -48,7 +48,7 @@ import fontUrl from '../assets/fonts/Inter-Variable.ttf?url'
 import type { NodeId } from '../doc/types.ts'
 import { DEFAULT_FONT_FAMILY } from '../doc/document.ts'
 import { clampCornerRadius, outlinePoints } from '../geom/shapeGeometry.ts'
-import type { Scene, SceneClip, SceneShape } from './scene.ts'
+import type { Scene, SceneMask, SceneShape } from './scene.ts'
 
 export type EditorRendererInfo = {
   backend: 'webgl' | 'cpu-fallback'
@@ -515,8 +515,8 @@ export class EditorRenderer {
     }
   }
 
-  /** Builds a shape's clip polygon as a Skia path in world coordinates. */
-  private clipPathFor(clip: SceneClip): Path {
+  /** Builds a clip or mask outline as a Skia path in world coordinates. */
+  private outlinePath(clip: { points: Array<{ x: number; y: number }>; x: number; y: number; scaleX: number; scaleY: number }): Path {
     const builder = new this.kit.PathBuilder()
     const first = clip.points[0]
     if (first === undefined) return builder.detach()
@@ -528,18 +528,93 @@ export class EditorRenderer {
     return builder.detach()
   }
 
+  /**
+   * Applies one opacity mask by opening its layer: a solid mask has one luminance, so the layer's
+   * field is that luminance inside the outline and transparent outside — or, when inverted, opaque
+   * outside and 1 − luminance inside. The group's content is then composited into the field with
+   * SrcIn, which keeps the group as one composite and makes nested masks multiply naturally.
+   */
+  private openMask(recording: Canvas, mask: SceneMask, depth: number): void {
+    const clamped = Math.max(0, Math.min(1, mask.luma))
+    const layerPaint = new this.kit.Paint()
+    layerPaint.setColor(this.kit.Color4f(1, 1, 1, 1))
+    // An inner mask multiplies into its parent's field instead of painting over it.
+    if (depth > 0) layerPaint.setBlendMode(this.kit.BlendMode.SrcIn)
+    recording.saveLayer(layerPaint)
+    layerPaint.delete()
+
+    const path = this.outlinePath(mask)
+    if (mask.invert) {
+      // Start opaque everywhere, then cut the mask's luminance out of the field.
+      const cover = new this.kit.Paint()
+      cover.setColor(this.kit.Color4f(1, 1, 1, 1))
+      recording.drawRect(this.kit.XYWHRect(-100000, -100000, 200000, 200000), cover)
+      cover.delete()
+      const cut = new this.kit.Paint()
+      cut.setAntiAlias(true)
+      cut.setColor(this.kit.Color4f(1, 1, 1, 1))
+      cut.setAlphaf(clamped)
+      cut.setBlendMode(this.kit.BlendMode.DstOut)
+      recording.drawPath(path, cut)
+      cut.delete()
+    } else {
+      const maskPaint = new this.kit.Paint()
+      maskPaint.setAntiAlias(true)
+      maskPaint.setColor(this.kit.Color4f(1, 1, 1, 1))
+      maskPaint.setAlphaf(clamped)
+      recording.drawPath(path, maskPaint)
+      maskPaint.delete()
+    }
+    path.delete()
+  }
+
+  /** Opens the layer the masked group's shapes composite into, against the mask field. */
+  private openMaskContent(recording: Canvas): void {
+    const paint = new this.kit.Paint()
+    paint.setColor(this.kit.Color4f(1, 1, 1, 1))
+    paint.setBlendMode(this.kit.BlendMode.SrcIn)
+    recording.saveLayer(paint)
+    paint.delete()
+  }
+
   private recordBucket(bucket: Bucket): void {
     const recorder = new this.kit.PictureRecorder()
     const recording = recorder.beginRecording(this.kit.XYWHRect(0, 0, 4096, 4096))
+    // Opacity masks are layers that span every shape of their group; the scene keeps a group's
+    // shapes contiguous, so a run of shapes with the same mask chain opens exactly one layer.
+    const openMasks: SceneMask[] = []
+    let contentOpen = false
     for (let index = 0; index < bucket.shapes.length; index += 1) {
       const shape = bucket.shapes[index]
       const path = bucket.paths[index]
+      let shared = 0
+      while (shared < openMasks.length && shared < shape.masks.length && openMasks[shared].id === shape.masks[shared].id) {
+        shared += 1
+      }
+      if (shared !== openMasks.length || shared !== shape.masks.length) {
+        if (contentOpen) {
+          recording.restore()
+          contentOpen = false
+        }
+        for (let depth = openMasks.length - 1; depth >= shared; depth -= 1) recording.restore()
+        openMasks.length = shared
+        for (let depth = shared; depth < shape.masks.length; depth += 1) {
+          this.openMask(recording, shape.masks[depth], depth)
+          openMasks.push(shape.masks[depth])
+        }
+        if (shape.masks.length > 0) {
+          this.openMaskContent(recording)
+          contentOpen = true
+        }
+      }
       // A clipped shape draws inside its group's clip, resolved to world space by the scene
       // builder (issue #71). The clip wraps this shape's own save/restore, so paint state cannot
       // leak between shapes.
       if (shape.clip !== null) {
         recording.save()
-        recording.clipPath(this.clipPathFor(shape.clip), this.kit.ClipOp.Intersect, true)
+        const clipPath = this.outlinePath(shape.clip)
+        recording.clipPath(clipPath, this.kit.ClipOp.Intersect, true)
+        clipPath.delete()
       }
       recording.save()
       // Rotation is a world-space turn about the shape's own centre, applied outside the translate
@@ -602,6 +677,8 @@ export class EditorRenderer {
       recording.restore()
       if (shape.clip !== null) recording.restore()
     }
+    if (contentOpen) recording.restore()
+    for (let depth = openMasks.length - 1; depth >= 0; depth -= 1) recording.restore()
     bucket.picture?.delete()
     bucket.picture = recorder.finishRecordingAsPicture()
     recorder.delete()

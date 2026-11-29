@@ -62,6 +62,8 @@ export type Command =
   | { type: 'resizeNode'; nodeId: NodeId; x: number; y: number; width: number; height: number }
   /** Makes a direct child clip its group's other children, or releases the clip (issue #71). */
   | { type: 'setClip'; groupId: NodeId; clipChildId: NodeId | null }
+  /** Makes a direct child's luminance mask its group, or releases/inverts the mask (Phase 7.2). */
+  | { type: 'setOpacityMask'; groupId: NodeId; maskChildId: NodeId | null; inverted?: boolean }
   /** Guide lines are document data (issue #67); positions are scene units. */
   | { type: 'addGuide'; guide: Guide }
   /** Named colours are document data (issue #69). */
@@ -503,6 +505,41 @@ export function applyCommand(document: Document, command: Command): CommandResul
           ),
         ),
         inverse: { type: 'setClip', groupId: group.id, clipChildId: previous },
+      }
+    }
+
+    case 'setOpacityMask': {
+      const group = findNode(document, command.groupId)
+      if (group === null) return rejected('absent-node', `Group ${command.groupId} does not exist.`)
+      if (!isGroup(group)) return rejected('invalid-parent', `Node ${command.groupId} is not a group.`)
+      if (isLocked(document, command.groupId)) return rejected('locked', `Group ${command.groupId} is locked.`)
+      if (command.maskChildId !== null) {
+        const maskChild = group.children.find((child) => child.id === command.maskChildId)
+        if (maskChild === undefined) {
+          return rejected('invalid-parent', `Node ${command.maskChildId} is not a child of group ${command.groupId}.`)
+        }
+        if (maskChild.type === 'group') return rejected('invalid-parent', 'A group cannot be an opacity mask.')
+        if (maskChild.type === 'line') return rejected('invalid-parent', 'A line has no area to use as an opacity mask.')
+      }
+      const previousChild = group.maskChildId ?? null
+      const previousInverted = group.maskInverted ?? false
+      return {
+        ok: true,
+        document: withRevision(
+          replaceNode(document, group.id, (current) => {
+            if (current.type !== 'group') return current
+            const next: GroupNode = { ...current, maskChildId: command.maskChildId }
+            if (command.maskChildId === null || command.inverted !== true) delete next.maskInverted
+            else next.maskInverted = true
+            return next
+          }),
+        ),
+        inverse: {
+          type: 'setOpacityMask',
+          groupId: group.id,
+          maskChildId: previousChild,
+          inverted: previousInverted,
+        },
       }
     }
 

@@ -79,6 +79,8 @@ function placedChildren(
             sweepAngle: clipChild.type === 'arc' ? clipChild.sweepAngle : 0,
             pie: clipChild.type === 'arc' ? clipChild.pie : false,
             lineFrom: clipChild.type === 'line' ? clipChild.from : 'top-left',
+            anchors: clipChild.type === 'path' ? clipChild.anchors : null,
+            closed: clipChild.type === 'path' ? clipChild.closed : false,
           }),
           x: nextX + clipChild.transform.x * nextScaleX,
           y: nextY + clipChild.transform.y * nextScaleY,

@@ -41,6 +41,7 @@ function shape(overrides: Partial<SceneShape> = {}): SceneShape {
     strokes: null,
     text: null,
     clip: null,
+    masks: [],
     assetId: null,
     crop: null,
     maskAssetId: null,
@@ -82,6 +83,28 @@ test('opacity, blend mode, corner radius, and text all repaint', () => {
 
 test('an unchanged shape keeps its signature, so an idle bucket still reuses its picture', () => {
   assert.equal(contentSignature([shape()]), contentSignature([shape()]))
+})
+
+test('an opacity mask and its inversion repaint', () => {
+  const mask = {
+    id: 'group-1:mask-1',
+    points: [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+    ],
+    x: 0,
+    y: 0,
+    scaleX: 1,
+    scaleY: 1,
+    luma: 1,
+    invert: false,
+  }
+  const base = contentSignature([shape()])
+  const masked = contentSignature([shape({ masks: [mask] })])
+  assert.notEqual(base, masked, 'a mask must force the bucket to re-record')
+  assert.notEqual(masked, contentSignature([shape({ masks: [{ ...mask, invert: true }] })]), 'invert')
+  assert.notEqual(masked, contentSignature([shape({ masks: [{ ...mask, luma: 0.2 }] })]), 'mask colour')
 })
 
 test('fill and stroke stacks repaint, including every per-layer line-style field', () => {

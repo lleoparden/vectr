@@ -199,6 +199,11 @@ const SINCE = {
   'object.glow': '0.6.3',
   'object.addFill': '0.6.4',
   'object.addStroke': '0.6.5',
+  'object.makeOpacityMask': '0.6.7',
+  'object.releaseOpacityMask': '0.6.7',
+  'object.invertOpacityMask': '0.6.7',
+  setOpacityMask: '0.6.7',
+  maskChildId: '0.6.7',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 18
-/** Versions this build still opens. v18 adds per-layer stroke ends, dashes, and alignment (Phase 7.1). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+export const FORMAT_VERSION = 19
+/** Versions this build still opens. v19 adds group opacity masks (Phase 7.2). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 
 export type NodeId = string
 
@@ -331,6 +331,13 @@ export type GroupNode = BaseNode & {
    * clip. The clip object keeps its own style and transform and is not drawn on its own.
    */
   clipChildId?: string | null
+  /**
+   * A direct child whose luminance masks this group's other children (Phase 7.2). The mask object
+   * keeps its own style and transform and is not drawn on its own. Null or absent means no mask.
+   */
+  maskChildId?: string | null
+  /** Inverts the opacity mask: black reveals, white hides (Illustrator's Invert Mask). */
+  maskInverted?: boolean
 }
 
 export type LayerNode =

@@ -327,6 +327,21 @@ export function validateDocument(document: Document): ValidationResult {
         return fail('invalid-parent', `Group ${node.id} clips to ${node.clipChildId}, which is not its child.`, node.id)
       }
     }
+    if (node.maskChildId !== undefined && node.maskChildId !== null) {
+      const maskChild = node.children.find((child) => child.id === node.maskChildId)
+      if (maskChild === undefined) {
+        return fail('invalid-parent', `Group ${node.id} masks to ${node.maskChildId}, which is not its child.`, node.id)
+      }
+      if (isGroup(maskChild)) {
+        return fail('invalid-parent', `Group ${node.id} masks to a group; an opacity mask needs a leaf.`, node.id)
+      }
+      if (maskChild.type === 'line') {
+        return fail('invalid-parent', `Group ${node.id} masks to a line, which has no area.`, node.id)
+      }
+    }
+    if (node.maskInverted !== undefined && typeof node.maskInverted !== 'boolean') {
+      return fail('invalid-index', `Group ${node.id} has a non-boolean mask inversion.`, node.id)
+    }
     const next = new Set(ancestry)
     next.add(node.id)
     for (const child of node.children) {

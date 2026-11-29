@@ -2542,3 +2542,21 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Reorder is arrows, not drag:** Appearance rows have up/down buttons. Drag-reordering inside a panel is a larger
   interaction (pointer capture, drop indicators, keyboard parity) and is a deliberate divergence from Illustrator,
   recorded rather than implied.
+
+## 2026-11-29 - Opacity masks are group-owned and solid-fill
+
+- **One field, one child:** `GroupNode.maskChildId` names a direct leaf whose fill's luminance masks the group, with
+  `maskInverted` for Invert Mask. This mirrors `clipChildId`, persists without a second mask tree, and lets a mask and
+  a clip coexist. The mask object keeps its style and transform and is not painted on its own.
+- **Solid fill means one luminance:** instead of a spatial luma filter, the scene resolves the mask to one `luma` value
+  (fill luminance × the mask object's opacity) plus its outline. That is exactly Illustrator's rule for a solid mask
+  and keeps the renderer's job small. Gradients/fill stacks are a declared gap, not a silent approximation.
+- **The group composites into the mask field:** CanvasKit's `ColorFilter.MakeLuma` returned an unusable alpha in this
+  build (white produced alpha 1/255), and Skia blend modes only affect drawn geometry, so a DstIn path cannot erase
+  outside itself. The renderer therefore builds an alpha field in a layer (mask path for normal, full field plus a
+  DstOut cut for inverted) and composites the group into it with `SrcIn`. This makes the group one composite, keeps
+  overlapping children from darkening twice, and lets nested masks multiply.
+- **Hit testing ignores mask alpha:** a masked-out point still selects the object; clipping already follows its path,
+  but mask luminance is continuous, so a threshold would be a new, arbitrary rule. Recorded as a limit.
+- **Clipping masks were not wired:** the Phase 2.8 catalog claim was true of the model and renderer but not of the
+  action hub — no case handled `object.makeClip`. The shared mask planner now backs both, and both menu commands act.

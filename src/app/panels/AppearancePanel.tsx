@@ -19,8 +19,10 @@ import {
   setSelectionOpacity,
   setSelectionStroke,
   toggleSelectionBlur,
+  toggleSelectionGlow,
   toggleSelectionShadow,
   updateSelectionBlur,
+  updateSelectionGlow,
   updateSelectionShadow,
 } from '../actions.ts'
 import { ColorField, NumberField, PercentField, Readout, Section, SelectField, ToggleField } from '../ui/components/fields.tsx'
@@ -61,6 +63,7 @@ export function AppearancePanel() {
   const stroke = node.style.stroke
   const shadow = node.style.effects?.find((effect) => effect.type === 'dropShadow') ?? null
   const blur = node.style.effects?.find((effect) => effect.type === 'blur') ?? null
+  const glow = node.style.effects?.find((effect) => effect.type === 'glow') ?? null
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
@@ -108,6 +111,26 @@ export function AppearancePanel() {
 
       <Section title="Effects">
         <ToggleField label="Drop shadow" checked={shadow !== null} onChange={() => toggleSelectionShadow()} />
+        <ToggleField label="Glow" checked={glow !== null} onChange={() => toggleSelectionGlow()} />
+        {glow !== null && (
+          <>
+            <NumberField
+              label="Radius"
+              value={glow.radius}
+              min={0}
+              max={100}
+              step={1}
+              suffix="px"
+              onChange={(radius) => updateSelectionGlow({ radius })}
+            />
+            <PercentField
+              label="Opacity"
+              value={glow.opacity}
+              onChange={(percent) => updateSelectionGlow({ opacity: percent / 100 })}
+            />
+            <ColorField label="Colour" value={glow.color} onChange={(color) => updateSelectionGlow({ color })} />
+          </>
+        )}
         <ToggleField label="Blur" checked={blur !== null} onChange={() => toggleSelectionBlur()} />
         {blur !== null && (
           <NumberField

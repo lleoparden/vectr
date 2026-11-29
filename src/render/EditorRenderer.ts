@@ -19,7 +19,7 @@
  */
 
 import type { BlendMode as CanvasBlendMode, ImageFilter, Shader } from 'canvaskit-wasm'
-import type { BlendMode, DropShadow, StrokeCap, StrokeJoin } from '../doc/types.ts'
+import type { BlendMode, DropShadow, Glow, StrokeCap, StrokeJoin } from '../doc/types.ts'
 import type { ArtboardRect } from '../doc/artboards.ts'
 import { contentSignature } from './signature.ts'
 import { shaderColor, shaderColors } from './shaders.ts'
@@ -99,6 +99,8 @@ export class EditorRenderer {
   private readonly shadowPaints = new Map<string, { paint: Paint; filter: ImageFilter }>()
   /** Blur layer paints, kept alive for the same reason as the shadow paints. */
   private readonly blurPaints = new Map<number, { paint: Paint; filter: ImageFilter }>()
+  /** Glow paints (colour + opacity + radius), kept alive for the recording. */
+  private readonly glowPaints = new Map<string, { paint: Paint; filter: ImageFilter }>()
   private readonly substituted = new Set<string>()
   private typeface: Typeface | null = null
   /** Decoded images, one per asset id, disposed with the renderer. */
@@ -186,6 +188,19 @@ export class EditorRenderer {
       const message = cause instanceof Error ? cause.message : String(cause)
       console.warn(`[vectr-font] Inter could not be loaded: ${message}`)
     }
+  }
+
+  private glowPaintFor(effect: Glow): Paint {
+    const key = `${effect.radius}|${effect.color}|${effect.opacity}`
+    const cached = this.glowPaints.get(key)
+    if (cached !== undefined) return cached.paint
+    const rgba = shaderColor(effect.color)
+    const filter = this.kit.ImageFilter.MakeBlur(effect.radius, effect.radius, this.kit.TileMode.Decal, null)
+    const paint = new this.kit.Paint()
+    paint.setColor(new Float32Array([rgba[0], rgba[1], rgba[2], Math.min(1, Math.max(0, effect.opacity))]))
+    paint.setImageFilter(filter)
+    this.glowPaints.set(key, { paint, filter })
+    return paint
   }
 
   private blurPaintFor(radius: number): Paint {
@@ -550,8 +565,8 @@ export class EditorRenderer {
       } else {
         if (shape.effects !== null) {
           for (const effect of shape.effects) {
-            if (effect.type !== 'dropShadow') continue
-            recording.drawPath(path, this.shadowPaintFor(effect))
+            if (effect.type === 'dropShadow') recording.drawPath(path, this.shadowPaintFor(effect))
+            else if (effect.type === 'glow') recording.drawPath(path, this.glowPaintFor(effect))
           }
         }
         const blurEffect = shape.effects?.find((effect) => effect.type === 'blur') ?? null

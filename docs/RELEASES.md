@@ -2,23 +2,21 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** — the vector editor that reads like Illustrator and writes React. **Blur** joins the drop shadow
-as the second appearance effect, and the native format moves to **v14**.
+**Vectr <version>** — the vector editor that reads like Illustrator and writes React. **Glow** completes the first
+set of appearance effects, and the native format moves to **v15**.
 
 ### What changed
 
-- **Blur** on vector shapes with a 0–100 radius, toggleable in **Appearance ▸ Effects** and from **Object ▸ Blur**.
-  It stacks with a drop shadow in the same effect list, and each toggle is one undo entry.
-- **Rendered as a filtered layer**: fill and stroke are drawn inside a `saveLayer` with Skia's blur filter, so the
-  object blurs as a whole while its shadow stays sharp. Filters are cached by radius, for the same recording-lifetime
-  reason the shadow filters are.
-- **Format v14.** A blur in `effects` is unknown to v13 builds, so the bump lets them refuse the file cleanly rather
-  than fail validation generically.
+- **Glow** on vector shapes: radius, colour, and opacity, editable in **Appearance ▸ Effects** and available from
+  **Object ▸ Glow**. It stacks with a drop shadow and a blur in the same effect list, and each toggle is one undo entry.
+- **Rendered as a blurred silhouette** in the glow colour beneath the object, using Skia's blur filter; paints are
+  cached by radius/colour/opacity, like the shadow and blur paints.
+- **Format v15.** A glow in `effects` is unknown to v14 builds, so the bump lets them refuse the file cleanly.
 
 ### What is in this build
 
-Everything from **0.6.1** — paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles,
-point/area/path/threaded/vertical text, Create Outlines, missing-font resolution, and the drop shadow — plus
+Everything from **0.6.2** — paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles,
+point/area/path/threaded/vertical text, Create Outlines, missing-font resolution, drop shadow and blur — plus
 transforms, gradients, blend modes, artboards, layers, images, autosave, and crash recovery.
 
 <details>
@@ -52,9 +50,9 @@ Download **`Vectr-<version>-arm64.dmg`** on Apple Silicon or **`Vectr-<version>-
 ```bash
 npm install
 npm run dev        # Vite + Electron with hot reload
-npm test           # layer check, 395 unit tests, UI standards
+npm test           # layer check, 396 unit tests, UI standards
 npm run build
-npm run smoke      # 172 packaged steps, six reports
+npm run smoke      # 173 packaged steps, six reports
 ```
 
 </details>
@@ -62,10 +60,10 @@ npm run smoke      # 172 packaged steps, six reports
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **Blur is one Gaussian radius per object** and applies to **vector shapes** only; text and images refuse effects.
-  Glow and other effect types are not built, and there is no reorderable effect stack UI.
-- Shadows do not expand selection bounds, and both effect caches are keyed by parameters rather than evicted by a
-  memory budget.
+- **Effects apply to vector shapes only**; text and images refuse them. Glow has no spread/knockout controls, and there
+  is one glow per object rather than a reorderable stack UI.
+- Shadow and glow do not expand selection bounds; the three effect caches are keyed by parameters rather than evicted
+  by a memory budget.
 - Character/paragraph styles remain the Phase 6 exception; vertical Latin is an upright stack; threading has no unlink
   UI; Create Outlines uses the default variation master and ignores kerning.
 - Phase 5 limits stand: Live Paint paints regions not edges, Divide faces are flattened, width profiles are per
@@ -76,9 +74,10 @@ npm run smoke      # 172 packaged steps, six reports
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **395 unit tests**, production build, and **172 packaged steps** across six reports.
-- New packaged step toggles a blur, asserts the stored effect with its radius, and undoes.
-- A rendered proof confirmed the object's edges are actually soft, not just that the effect was serialized.
-- Unit tests pin shadow and blur stored together, out-of-range radius refusal, and validation of the combined list.
+- Typecheck, layer check, **396 unit tests**, production build, and **173 packaged steps** across six reports.
+- New packaged step toggles a glow, asserts its radius and opacity, and undoes.
+- A rendered proof confirmed the halo is visible.
+- Unit tests pin glow storage with colour/opacity, refusal of out-of-range opacity and radius, and validation of the
+  combined effect list.
 
 </details>

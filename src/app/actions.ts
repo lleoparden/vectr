@@ -48,7 +48,7 @@ import { nestPolygonIndices, polygonTouchesPath } from '../ops/polygon.ts'
 import type { Point } from '../geom/transform.ts'
 import { wrapText } from '../doc/textWrap.ts'
 import { availableFamilies, missingFontFamilies, textNodesWithMissingFonts } from '../doc/missingFonts.ts'
-import type { DropShadow, Effect } from '../doc/types.ts'
+import type { DropShadow, Effect, Glow } from '../doc/types.ts'
 import { localToScene } from '../doc/pathEdit.ts'
 import { parseTrueType, textOutlineContours, type TrueTypeFont } from '../geom/ttf.ts'
 import { distributeLines, frameCapacity } from '../doc/textThread.ts'
@@ -885,6 +885,38 @@ export function updateSelectionBlur(radius: number): void {
   if (own) documentStore.commitTransaction()
 }
 
+const DEFAULT_GLOW: Glow = { type: 'glow', radius: 12, color: '#E07C7B', opacity: 0.6 }
+
+/** Toggles a glow effect on the selected vector shapes, one undo entry. */
+export function toggleSelectionGlow(): void {
+  const targets = shadowTargets()
+  if (targets.length === 0) return
+  const clearing = targets.some((target) => (target.effects ?? []).some((effect) => effect.type === 'glow'))
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('glow')
+  for (const target of targets) {
+    const existing = target.effects ?? []
+    const next = clearing
+      ? existing.filter((effect) => effect.type !== 'glow')
+      : [...existing, { ...DEFAULT_GLOW }]
+    documentStore.dispatch({ type: 'setEffects', nodeId: target.id, effects: next.length === 0 ? null : next }, 'glow')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Edits the glow's radius/colour/opacity on the selection, one undo entry. */
+export function updateSelectionGlow(patch: Partial<Glow>): void {
+  const targets = shadowTargets().filter((target) => (target.effects ?? []).some((effect) => effect.type === 'glow'))
+  if (targets.length === 0) return
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('glow')
+  for (const target of targets) {
+    const next: Effect[] = (target.effects ?? []).map((effect) => (effect.type === 'glow' ? { ...effect, ...patch } : effect))
+    documentStore.dispatch({ type: 'setEffects', nodeId: target.id, effects: next }, 'glow')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
 export function toggleTextOrientation(): void {
   const { document, selection } = documentStore.getState()
   const texts = selection.map((id) => findNode(document, id)).filter((node) => node !== null && isText(node))
@@ -1311,6 +1343,11 @@ export function canRunAction(id: EditorActionId, editor: EditorState): boolean {
     return editor.selection.some((id) => {
       const node = findNode(editor.document, id)
       return node !== null && isText(node)
+    })
+  case 'object.glow':
+    return editor.selection.some((id) => {
+      const node = findNode(editor.document, id)
+      return node !== null && EFFECT_KINDS.has(node.type)
     })
   case 'object.blur':
     return editor.selection.some((id) => {
@@ -1800,6 +1837,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'type.orientation':
       toggleTextOrientation()
+      return
+    case 'object.glow':
+      toggleSelectionGlow()
       return
     case 'object.blur':
       toggleSelectionBlur()

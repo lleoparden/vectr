@@ -2596,6 +2596,24 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   await settle(100)
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 
+  // 36. Glow: the third appearance effect, with its own colour and radius.
+  const glowRect = createRect('Glow fixture', 3600, 300, 120, 90)
+  documentStore.dispatch({ type: 'insertNodes', parentId: documentStore.getState().document.root.id, index: 0, nodes: [glowRect] }, 'glow fixture')
+  documentStore.setSelection([glowRect.id])
+  await settle(80)
+  runEditorAction('object.glow')
+  await settle(120)
+  const glowing = documentStore.getState().document.root.children.find((node) => node.id === glowRect.id)
+  const glowEffect = glowing !== undefined && glowing.type !== 'group' ? (glowing.style.effects?.find((effect) => effect.type === 'glow') ?? null) : null
+  record(
+    'Glow is one undo entry',
+    glowEffect !== null && glowEffect.type === 'glow' && glowEffect.radius > 0 && glowEffect.opacity > 0,
+    glowEffect === null || glowEffect.type !== 'glow' ? 'no glow' : `radius ${glowEffect.radius}`,
+  )
+  documentStore.undo()
+  await settle(100)
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

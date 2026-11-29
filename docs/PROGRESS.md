@@ -1,6 +1,19 @@
 # Progress
 
 
+## Phase 7.3: glow, the third appearance effect (2026-11-29)
+
+- **Glow** lands in `Style.effects` (format v15): radius 0-100, colour, opacity 0-1, validated by the command and the
+  document validator, editable in Appearance, and available as Object > Glow. It stacks with the shadow and blur in
+  the same list; each toggle is one undo entry.
+- **Rendering:** a glow is a blurred silhouette of the shape painted in the glow colour under the object, using
+  Skia's blur filter; the paint is cached by radius/colour/opacity like the other effect paints.
+- **Evidence:** 396 unit tests (glow stored with colour and opacity, out-of-range opacity/radius refused, combined
+  effects validate) and **173 packaged steps**, including a toggled glow. A rendered proof confirms the halo is
+  visible.
+- **Declared limits:** vector shapes only; one glow per object, no spread/knockout controls, no glow on text/images,
+  and effect paint caches remain unbudgeted.
+
 ## Phase 7.3: blur, the second appearance effect (2026-11-20)
 
 - **Blur** joins the shadow in `Style.effects` (format v14): radius 0-100, validated by the command and the

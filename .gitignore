@@ -22,3 +22,4 @@ release/
 # Rust helper build output and logs (tools/vello-raster has its own rules as well)
 tools/vello-raster/target/
 *.err.txt
+.ecc/*.log

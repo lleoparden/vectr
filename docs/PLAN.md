@@ -55,6 +55,8 @@ Illustrator oracle are in [PHASE6_REA_CHECKLIST.md](PHASE6_REA_CHECKLIST.md).
 
 ## Phase 7 - Appearance, effects, and advanced paint (in progress)
 
+**Version naming:** 0.7.2 closes slice 7.2; 7.3, 7.4, and 7.5 release as 0.7.3, 0.7.4, and 0.7.5. Earlier 0.6.x tags stay immutable.
+
 Scope in [MASTER_PLAN.md](MASTER_PLAN.md): appearance stacks, transparency/knockout/opacity masks, raster effects,
 brushes/patterns/symbols, mesh and freeform gradients.
 

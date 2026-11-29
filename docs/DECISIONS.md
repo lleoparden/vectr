@@ -2576,3 +2576,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Stacks inherit the appearance they replace:** converting a gradient-filled shape to a fill stack (or a
   gradient-stroked shape to a stroke stack) seeds the first layer from the single gradient, so the act of adding a
   layer does not erase the visible paint.
+
+## 2026-11-29 - Effects are an ordered beneath-the-object stack, blur is a filter
+
+- **Order means paint order:** shadows and glows are drawn in `Style.effects` order before the object, so a reordered
+  row is a different composite. The panel's up/down arrows are therefore real, not decorative.
+- **Blur is not reorderable:** a Gaussian blur is a filter over the object's fill and stroke, so its list position has
+  no pixel meaning. It is presented as one object blur (validation refuses a second) and is always applied after the
+  beneath stack; the panel states that instead of implying an order.
+- **Toggles are type-scoped:** the old Object ? Drop Shadow toggle cleared the whole array. Toggles now add/remove only
+  their own type, and actions keep blur entries at the end so list indices and paint order stay aligned.
+- **One validator:** `src/doc/effects.ts` checks stack size, single blur, ranges, finite values, and colours for both
+  `setEffects` and file validation; effects are refused on text, images, groups, and lines rather than stored and
+  ignored.

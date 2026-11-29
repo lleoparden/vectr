@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 17
-/** Versions this build still opens. v17 adds stacked strokes (Phase 7.1). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+export const FORMAT_VERSION = 18
+/** Versions this build still opens. v18 adds per-layer stroke ends, dashes, and alignment (Phase 7.1). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 
 export type NodeId = string
 
@@ -135,12 +135,22 @@ export type Glow = {
 
 export type Effect = DropShadow | Blur | Glow
 
+/**
+ * One stroke in a stack (Phase 7.1). It carries the same line style as the single `Stroke`, so a
+ * stack is not a lesser stroke: each layer has its own ends, dashes, alignment, and blend.
+ */
 export type StrokeLayer = {
   color: string
   width: number
   /** 0..1 */
   opacity: number
   blendMode?: BlendMode
+  cap?: StrokeCap
+  join?: StrokeJoin
+  /** Dash pattern in scene units, on/off alternating; absent or empty means solid. */
+  dash?: number[]
+  /** Centre by default; inside/outside clip the stroke to the outline. */
+  align?: StrokeAlign
 }
 
 export type FillLayer = {

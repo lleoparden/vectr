@@ -560,8 +560,14 @@ export class EditorRenderer {
       } else if (shape.kind === 'line') {
         // A segment has no interior: its appearance is the stroke. When a line was created
         // without one (a hand-edited file), fall back to the fill colour so it stays visible.
-        const stroke = shape.stroke ?? { color: shape.fill, width: 2 }
-        recording.drawPath(path, this.paintFor('stroke', stroke.color, stroke.width, shape.opacity))
+        if (shape.strokes !== null && shape.strokes.length > 0) {
+          for (const layer of shape.strokes) {
+            this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity)
+          }
+        } else {
+          const stroke = shape.stroke ?? { color: shape.fill, width: 2 }
+          this.drawStroke(recording, shape, path, stroke, shape.opacity)
+        }
       } else {
         if (shape.effects !== null) {
           for (const effect of shape.effects) {
@@ -574,24 +580,21 @@ export class EditorRenderer {
         if (blurPaint !== null) recording.saveLayer(blurPaint)
         if (shape.fills !== null && shape.fills.length > 0) {
           for (const layer of shape.fills) {
-            const paint = this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity)
-            if (layer.blendMode !== undefined) paint.setBlendMode(this.blendModeFor(layer.blendMode))
-            recording.drawPath(path, paint)
+            recording.drawPath(path, this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity, { blend: layer.blendMode }))
           }
         } else {
-          const fillPaint = this.fillPaintFor(shape)
-          if (shape.blendMode !== null) fillPaint.setBlendMode(this.blendModeFor(shape.blendMode))
-          recording.drawPath(path, fillPaint)
+          const fill = this.fillPaintFor(shape)
+          recording.drawPath(path, fill.paint)
+          if (fill.owned) fill.paint.delete()
         }
         if (shape.strokes !== null && shape.strokes.length > 0) {
           for (const layer of shape.strokes) {
-            const paint = this.paintFor('stroke', layer.color, layer.width, shape.opacity * layer.opacity)
-            if (layer.blendMode !== undefined) paint.setBlendMode(this.blendModeFor(layer.blendMode))
-            recording.drawPath(path, paint)
+            this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity)
           }
         } else if (shape.stroke !== null && shape.stroke.width > 0) {
           if (!this.drawVariableStroke(recording, shape)) {
-            recording.drawPath(path, this.paintFor('stroke', shape.stroke.color, shape.stroke.width, shape.opacity))
+            const gradient = shape.gradientTarget === 'stroke' || shape.gradientTarget === 'both'
+            this.drawStroke(recording, shape, path, shape.stroke, shape.opacity, gradient)
           }
         }
         if (blurPaint !== null) recording.restore()
@@ -807,10 +810,10 @@ export class EditorRenderer {
     value: string,
     strokeWidth = 0,
     opacity = 1,
-    ends: { cap?: StrokeCap; join?: StrokeJoin } = {},
+    options: { cap?: StrokeCap; join?: StrokeJoin; blend?: BlendMode } = {},
   ): Paint {
     const rounded = Math.round(opacity * 100) / 100
-    const key = `${kind}:${value}:${strokeWidth}:${rounded}:${ends.cap ?? '-'}:${ends.join ?? '-'}`
+    const key = `${kind}:${value}:${strokeWidth}:${rounded}:${options.cap ?? '-'}:${options.join ?? '-'}:${options.blend ?? '-'}`
     const cached = this.paintCache.get(key)
     if (cached) return cached
     if (this.paintCache.size >= MAX_PAINTS) {
@@ -824,18 +827,34 @@ export class EditorRenderer {
     if (kind === 'stroke') {
       paint.setStyle(this.kit.PaintStyle.Stroke)
       paint.setStrokeWidth(strokeWidth)
+      if (options.cap !== undefined) {
+        paint.setStrokeCap(
+          options.cap === 'round' ? this.kit.StrokeCap.Round : options.cap === 'square' ? this.kit.StrokeCap.Square : this.kit.StrokeCap.Butt,
+        )
+      }
+      if (options.join !== undefined) {
+        paint.setStrokeJoin(
+          options.join === 'round' ? this.kit.StrokeJoin.Round : options.join === 'bevel' ? this.kit.StrokeJoin.Bevel : this.kit.StrokeJoin.Miter,
+        )
+      }
     }
+    if (options.blend !== undefined) paint.setBlendMode(this.blendModeFor(options.blend))
     this.paintCache.set(key, paint)
     return paint
   }
 
 /**
- * The fill paint for a shape: a solid colour, or a linear gradient built in the node's own box
- * (issue #70). A gradient paint is created per recorded shape and released straight after the
- * recording call, which stores the paint by value — so no gradient shader outlives the bucket.
+ * The fill paint for a shape: a solid colour, or a gradient built in the node's own box (issue #70).
+ * A gradient paint is created per recorded shape and released after the draw, which stores the
+ * paint by value — so no gradient shader outlives the bucket.
  */
-  private fillPaintFor(shape: SceneShape): Paint {
-    if (shape.gradient === null) return this.paintFor('fill', shape.fill, 0, shape.opacity)
+  private fillPaintFor(shape: SceneShape): { paint: Paint; owned: boolean } {
+    if (shape.gradient === null) {
+      return {
+        paint: this.paintFor('fill', shape.fill, 0, shape.opacity, { blend: shape.blendMode ?? undefined }),
+        owned: false,
+      }
+    }
     const colors = shaderColors(shape.gradient.stops.map((stop) => stop.color))
     const positions = shape.gradient.stops.map((stop) => stop.offset)
     const start: number[] = [shape.gradient.from.x * shape.width, shape.gradient.from.y * shape.height]
@@ -854,7 +873,8 @@ export class EditorRenderer {
     paint.setAntiAlias(true)
     paint.setShader(shader)
     if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
-    return paint
+    if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
+    return { paint, owned: true }
   }
 
   /** The gradient shader for a shape in its own box, or null when it has no gradient. */
@@ -870,18 +890,29 @@ export class EditorRenderer {
   }
 
 /**
- * The stroke paint for a shape: the cached paint when it is plain, or a fresh one when a dash
- * pattern needs a path effect (issue #69) — a dash effect is pattern-specific, so caching it by
- * colour and width would hand one shape another shape's dashes.
+ * The stroke paint for one stroke or stack layer, with its ends, dashes, gradient, and blend.
+ *
+ * A plain layer reuses the cached paint. A dash pattern, gradient, or blend mode is specific to
+ * that layer, so those get a fresh paint and the caller releases it after recording.
  */
-  private strokePaintFor(shape: SceneShape, stroke: { color: string; width: number; cap?: StrokeCap; join?: StrokeJoin; dash?: number[] }): Paint {
-    if (stroke.dash === undefined || stroke.dash.length === 0) {
-      return this.paintFor('stroke', stroke.color, stroke.width, shape.opacity, { cap: stroke.cap, join: stroke.join })
+  private strokePaintFor(
+    shape: SceneShape,
+    stroke: { color: string; width: number; cap?: StrokeCap; join?: StrokeJoin; dash?: number[]; blendMode?: BlendMode },
+    opacity: number,
+    gradient: boolean,
+  ): { paint: Paint; owned: boolean } {
+    const dashed = stroke.dash !== undefined && stroke.dash.length > 0
+    const shader = gradient ? this.gradientShaderFor(shape) : null
+    if (!dashed && shader === null && stroke.blendMode === undefined) {
+      return {
+        paint: this.paintFor('stroke', stroke.color, stroke.width, opacity, { cap: stroke.cap, join: stroke.join }),
+        owned: false,
+      }
     }
     const paint = new this.kit.Paint()
     paint.setAntiAlias(true)
     paint.setColor(this.color(stroke.color))
-    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
+    if (opacity < 1) paint.setAlphaf(Math.round(opacity * 100) / 100)
     paint.setStyle(this.kit.PaintStyle.Stroke)
     paint.setStrokeWidth(stroke.width)
     if (stroke.cap !== undefined) {
@@ -890,18 +921,52 @@ export class EditorRenderer {
     if (stroke.join !== undefined) {
       paint.setStrokeJoin(stroke.join === 'round' ? this.kit.StrokeJoin.Round : stroke.join === 'bevel' ? this.kit.StrokeJoin.Bevel : this.kit.StrokeJoin.Miter)
     }
-    paint.setPathEffect(this.kit.PathEffect.MakeDash(stroke.dash.slice(), 0))
-    if (shape.gradientTarget === 'stroke' || shape.gradientTarget === 'both') {
-      const shader = this.gradientShaderFor(shape)
-      if (shader !== null) paint.setShader(shader)
-    }
-    return paint
+    if (stroke.blendMode !== undefined) paint.setBlendMode(this.blendModeFor(stroke.blendMode))
+    if (dashed) paint.setPathEffect(this.kit.PathEffect.MakeDash((stroke.dash ?? []).slice(), 0))
+    if (shader !== null) paint.setShader(shader)
+    return { paint, owned: true }
   }
 
-  /** Frees the paint a dashed shape created, since it never entered the cache. */
-  private releaseExtraPaint(dash: number[] | undefined, paint: Paint): void {
-    if (dash === undefined || dash.length === 0) return
-    paint.delete()
+  /**
+   * Paints one stroke, honouring its alignment. Inside and outside alignment clip the stroke to the
+   * outline and draw at double width, so the half that shows is the half the user asked for. An open
+   * contour has no interior to clip against, so it stays centred.
+   */
+  private drawStroke(
+    recording: Canvas,
+    shape: SceneShape,
+    path: Path,
+    stroke: {
+      color: string
+      width: number
+      cap?: StrokeCap
+      join?: StrokeJoin
+      dash?: number[]
+      align?: 'center' | 'inside' | 'outside'
+      blendMode?: BlendMode
+    },
+    opacity: number,
+    gradient = false,
+  ): void {
+    if (!(stroke.width > 0) || opacity <= 0) return
+    const align = stroke.align ?? 'center'
+    const open = shape.kind === 'line' || (shape.kind === 'path' && !shape.closed)
+    const clipped = align !== 'center' && !open && shape.kind !== 'text' && shape.kind !== 'image'
+    const paint = this.strokePaintFor(
+      shape,
+      { ...stroke, width: clipped ? stroke.width * 2 : stroke.width },
+      opacity,
+      gradient,
+    )
+    if (!clipped) {
+      recording.drawPath(path, paint.paint)
+    } else {
+      recording.save()
+      recording.clipPath(path, align === 'inside' ? this.kit.ClipOp.Intersect : this.kit.ClipOp.Difference, true)
+      recording.drawPath(path, paint.paint)
+      recording.restore()
+    }
+    if (paint.owned) paint.paint.delete()
   }
 
   /** Maps a document blend mode onto Skia's, for the small set Vectr supports. */

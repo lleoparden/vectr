@@ -55,6 +55,7 @@ import {
 } from '../ui/components/fields.tsx'
 import { Button } from '../ui/components/Button.tsx'
 import { EmptyState } from '../ui/components/EmptyState.tsx'
+import { parseDashPattern } from '../ui/dash.ts'
 
 const CAPS = ['butt', 'round', 'square'] as const
 const JOINS = ['miter', 'round', 'bevel'] as const
@@ -310,44 +311,48 @@ export function PropertiesPanel() {
 
       {leaf && (
         <Section title="Stroke">
-          <ColorField
-            label="Colour"
-            value={stroke === null ? node.style.fill : stroke.color}
-            suggestions={colors}
-            onChange={(color) => setSelectionStroke({ color })}
-          />
-          <NumberField
-            label="Weight"
-            value={stroke === null ? 0 : stroke.width}
-            min={0}
-            max={100}
-            step={0.5}
-            onChange={(width) => setSelectionStroke({ width })}
-          />
-          <SelectField
-            label="Align"
-            value={stroke?.align ?? 'center'}
-            options={['center' as const, 'inside' as const, 'outside' as const]}
-            onChange={(align) => setSelectionStrokeAlign(align)}
-          />
-          <div className="grid grid-cols-2 gap-1.5">
-            <SelectField label="Cap" value={stroke?.cap ?? 'butt'} options={CAPS} onChange={(cap) => setSelectionStroke({ cap })} />
-            <SelectField label="Join" value={stroke?.join ?? 'miter'} options={JOINS} onChange={(join) => setSelectionStroke({ join })} />
-          </div>
-          <TextField
-            label="Dashes"
-            value={(stroke?.dash ?? []).join(' ')}
-            placeholder="solid"
-            onChange={(value) =>
-              setSelectionStroke({
-                dash: value
-                  .split(/[ ,]+/)
-                  .filter((part) => part.length > 0)
-                  .map(Number)
-                  .filter((entry) => Number.isFinite(entry) && entry > 0),
-              })
-            }
-          />
+          {node.style.strokes !== undefined && node.style.strokes.length > 0 ? (
+            <>
+              <Readout label="Stack" value={`${node.style.strokes.length} layers`} />
+              <p className="text-[10px] leading-snug text-ink-faint">
+                The stroke stack replaces the base stroke. Each layer&apos;s colour, ends, dashes, and alignment live
+                in Appearance.
+              </p>
+            </>
+          ) : (
+            <>
+              <ColorField
+                label="Colour"
+                value={stroke === null ? node.style.fill : stroke.color}
+                suggestions={colors}
+                onChange={(color) => setSelectionStroke({ color })}
+              />
+              <NumberField
+                label="Weight"
+                value={stroke === null ? 0 : stroke.width}
+                min={0}
+                max={100}
+                step={0.5}
+                onChange={(width) => setSelectionStroke({ width })}
+              />
+              <SelectField
+                label="Align"
+                value={stroke?.align ?? 'center'}
+                options={['center' as const, 'inside' as const, 'outside' as const]}
+                onChange={(align) => setSelectionStrokeAlign(align)}
+              />
+              <div className="grid grid-cols-2 gap-1.5">
+                <SelectField label="Cap" value={stroke?.cap ?? 'butt'} options={CAPS} onChange={(cap) => setSelectionStroke({ cap })} />
+                <SelectField label="Join" value={stroke?.join ?? 'miter'} options={JOINS} onChange={(join) => setSelectionStroke({ join })} />
+              </div>
+              <TextField
+                label="Dashes"
+                value={(stroke?.dash ?? []).join(' ')}
+                placeholder="solid"
+                onChange={(value) => setSelectionStroke({ dash: parseDashPattern(value) })}
+              />
+            </>
+          )}
         </Section>
       )}
 

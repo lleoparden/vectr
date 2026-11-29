@@ -28,7 +28,7 @@ import { planDrop } from './editing/layerDrag.ts'
 import { unionBounds } from '../doc/transform.ts'
 import { normaliseAngle, nudgedTransform, scaledTransform } from '../geom/transform.ts'
 import { artboardRect, artboardRects } from '../doc/artboards.ts'
-import type { BlendMode, FillGradient, StrokeCap, StrokeJoin } from '../doc/types.ts'
+import type { BlendMode, FillGradient, StrokeCap, StrokeJoin, StrokeLayer } from '../doc/types.ts'
 import { ACTION_IDS, type EditorActionId } from './commands/registry.ts'
 import { cmykToHex, hexToCmyk } from '../geom/cmyk.ts'
 import { groupToIsolate } from './editing/isolation.ts'
@@ -849,7 +849,7 @@ export function setFillLayerColor(index: number, color: string): void {
   if (own) documentStore.commitTransaction()
 }
 
-/** Adds a solid stroke layer, one undo entry. */
+/** Adds a stroke layer that starts from the current stroke's line style, one undo entry. */
 export function addStrokeLayer(): void {
   const { document, selection } = documentStore.getState()
   const own = !documentStore.inTransaction()
@@ -859,13 +859,31 @@ export function addStrokeLayer(): void {
     if (node === null || node.type === 'group') continue
     const base = node.style.stroke
     const layers = node.style.strokes === undefined
-      ? [{ color: base?.color ?? node.style.fill, width: base?.width ?? 1, opacity: 1 }]
+      ? [strokeLayerSeed(base?.color ?? node.style.fill, base?.width ?? 1, base?.cap, base?.join, base?.dash, base?.align)]
       : node.style.strokes.map((layer) => ({ ...layer }))
     if (layers.length >= 8) continue
-    layers.push({ color: layers[0].color, width: Math.max(1, layers[0].width), opacity: 1 })
+    const first = layers[0]
+    layers.push(strokeLayerSeed(first.color, Math.max(1, first.width), first.cap, first.join, first.dash, first.align))
     documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'add stroke layer')
   }
   if (own) documentStore.commitTransaction()
+}
+
+/** A new layer inherits the ends, dashes, and alignment of the stroke it was added above. */
+function strokeLayerSeed(
+  color: string,
+  width: number,
+  cap: StrokeCap | undefined,
+  join: StrokeJoin | undefined,
+  dash: number[] | undefined,
+  align: StrokeLayer['align'],
+): StrokeLayer {
+  const layer: StrokeLayer = { color, width, opacity: 1 }
+  if (cap !== undefined) layer.cap = cap
+  if (join !== undefined) layer.join = join
+  if (dash !== undefined && dash.length > 0) layer.dash = dash.slice()
+  if (align !== undefined) layer.align = align
+  return layer
 }
 
 /** Removes one stroke layer; the last layer clears the stack. */
@@ -882,18 +900,51 @@ export function removeStrokeLayer(index: number): void {
   if (own) documentStore.commitTransaction()
 }
 
-/** Recolours one stroke layer. */
-export function setStrokeLayerColor(index: number, color: string): void {
+/**
+ * Edits one field of one stroke layer, one undo entry per edit session. An empty dash pattern
+ * removes the key rather than storing an empty list, so a solid layer serializes like a plain
+ * stroke. (Layer order stays put: this is the Appearance panel's per-row control, not a reorder.)
+ */
+export function updateStrokeLayer(index: number, patch: Partial<StrokeLayer>): void {
   const { document, selection } = documentStore.getState()
   const own = !documentStore.inTransaction()
-  if (own) documentStore.beginTransaction('stroke layer colour')
+  if (own) documentStore.beginTransaction('stroke layer')
   for (const id of selection) {
     const node = findNode(document, id)
     if (node === null || node.type === 'group' || node.style.strokes === undefined) continue
-    const layers = node.style.strokes.map((layer, i) => (i === index ? { ...layer, color } : layer))
-    documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'stroke layer colour')
+    const layers = node.style.strokes.map((layer, i) => {
+      if (i !== index) return layer
+      const next: StrokeLayer = { ...layer, ...patch }
+      if (patch.dash !== undefined && patch.dash.length === 0) delete next.dash
+      return next
+    })
+    documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'stroke layer')
   }
   if (own) documentStore.commitTransaction()
+}
+
+/** Moves one stroke layer up or down the stack; the ends of the stack are a no-op. */
+export function moveStrokeLayer(index: number, delta: -1 | 1): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('reorder stroke layer')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group' || node.style.strokes === undefined) continue
+    const target = index + delta
+    if (target < 0 || target >= node.style.strokes.length) continue
+    const layers = node.style.strokes.map((layer) => ({ ...layer }))
+    const moved = layers[index]
+    layers[index] = layers[target]
+    layers[target] = moved
+    documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'reorder stroke layer')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Recolours one stroke layer. */
+export function setStrokeLayerColor(index: number, color: string): void {
+  updateStrokeLayer(index, { color })
 }
 
 const DEFAULT_SHADOW: DropShadow = { type: 'dropShadow', x: 6, y: 6, blur: 8, color: '#000000', opacity: 0.35 }

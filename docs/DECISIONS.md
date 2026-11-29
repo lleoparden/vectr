@@ -2524,3 +2524,21 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 
 - Same rule as fills: when `style.strokes` exists it replaces `style.stroke`, solid layers only for now, and the stack
   is a flat array so undo and serialization stay simple. Per-layer dashes/caps and reorder are follow-ups.
+
+## 2026-11-29 - Per-layer stroke style, and the renderer catches up
+
+- **The line style belongs to the layer:** `StrokeLayer` now carries `cap`, `join`, `dash`, and `align`, matching the
+  single `Stroke`. A stack whose layers can only differ in colour and width is not an appearance stack; Illustrator's
+  Appearance rows each own a full stroke style.
+- **One validator:** `src/doc/strokeStyle.ts` defines the allowed caps, joins, alignments, blends, and dash lengths,
+  and both `setStrokes` and `validateDocument` call it. Storing and validating separately had already drifted.
+- **Alignment is clipping at double width:** inside/outside clip the stroked outline to the shape and draw at twice the
+  requested weight, so the visible half is the requested side. This is the same technique the catalog documented for
+  the single stroke; the renderer had never actually wired it, and the same was true of cap/join/dash. The fix is in
+  this slice because per-layer controls would otherwise be controls over nothing.
+- **Signature covers stacks:** `contentSignature` now includes `fills` and `strokes`. It previously did not, so a stack
+  edit changed the document without repainting — the gradient-cache bug again, and the reason a per-layer control must
+  come with a signature test.
+- **Reorder is arrows, not drag:** Appearance rows have up/down buttons. Drag-reordering inside a panel is a larger
+  interaction (pointer capture, drop indicators, keyboard parity) and is a deliberate divergence from Illustrator,
+  recorded rather than implied.

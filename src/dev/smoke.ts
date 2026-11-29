@@ -2648,6 +2648,51 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   )
   documentStore.undo()
   await settle(100)
+
+  // 39. Per-layer stroke controls: the Appearance row edits one layer's ends and dashes, and the
+  // arrows reorder the stack. This is the UI path, not the action, so it proves the controls exist.
+  runEditorAction('object.addStroke')
+  await settle(120)
+  // Clicking an already-active tab collapses its group, so open Appearance only when it is closed.
+  if (document.querySelector('[data-panel-body="appearance"]') === null) {
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+      .find((button) => button.textContent?.trim() === 'Appearance')
+      ?.click()
+    await settle(120)
+  }
+  const strokeRows = document.querySelectorAll('[data-stroke-layer]')
+  const secondStrokeRow = document.querySelector('[data-stroke-layer="1"]')
+  const setControl = (element: HTMLInputElement | HTMLSelectElement | null | undefined, value: string, eventName: 'input' | 'change') => {
+    if (element === null || element === undefined) return false
+    const proto = element instanceof window.HTMLSelectElement ? window.HTMLSelectElement.prototype : window.HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(element, value)
+    element.dispatchEvent(new Event(eventName, { bubbles: true }))
+    return true
+  }
+  const dashSet = setControl(secondStrokeRow?.querySelector<HTMLInputElement>('input[aria-label="Dashes"]'), '6 3', 'input')
+  const capSet = setControl(secondStrokeRow?.querySelector<HTMLSelectElement>('select[aria-label="Cap"]'), 'round', 'change')
+  await settle(120)
+  const styledStroke = findNode(documentStore.getState().document, strokeRect.id)
+  const styledLayer = styledStroke !== null && styledStroke.type !== 'group' ? styledStroke.style.strokes?.[1] : undefined
+  record(
+    'Appearance edits one stroke layer’s dashes and cap',
+    strokeRows.length === 2 &&
+      dashSet &&
+      capSet &&
+      styledLayer !== undefined &&
+      styledLayer.dash?.join(',') === '6,3' &&
+      styledLayer.cap === 'round',
+    `${strokeRows.length} row(s), dash ${String(styledLayer?.dash)}, cap ${String(styledLayer?.cap)}`,
+  )
+  document.querySelector<HTMLButtonElement>('button[aria-label="Move stroke 2 down"]')?.click()
+  await settle(100)
+  const reorderedStroke = findNode(documentStore.getState().document, strokeRect.id)
+  const reorderedLayers = reorderedStroke !== null && reorderedStroke.type !== 'group' ? reorderedStroke.style.strokes : undefined
+  record(
+    'the stroke stack reorders without losing the layer',
+    reorderedLayers !== undefined && reorderedLayers[0]?.dash?.join(',') === '6,3' && reorderedLayers[0]?.cap === 'round',
+    reorderedLayers === undefined ? 'no stack' : `${reorderedLayers.length} layers, bottom dash ${String(reorderedLayers[0].dash)}`,
+  )
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 
   return { passed: steps.every((step) => step.ok), steps }

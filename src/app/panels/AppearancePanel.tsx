@@ -9,12 +9,14 @@
 
 import { findNode } from '../../doc/document.ts'
 import { isImage, isLeaf, isText } from '../../doc/types.ts'
-import type { BlendMode } from '../../doc/types.ts'
+import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
+import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
   addFillLayer,
   addStrokeLayer,
   linearGradientFrom,
+  moveStrokeLayer,
   removeFillLayer,
   removeStrokeLayer,
   setSelectionBlendMode,
@@ -22,18 +24,20 @@ import {
   setSelectionGradient,
   setSelectionOpacity,
   setFillLayerColor,
-  setStrokeLayerColor,
   setSelectionStroke,
+  setSelectionStrokeAlign,
   toggleSelectionBlur,
   toggleSelectionGlow,
   toggleSelectionShadow,
   updateSelectionBlur,
   updateSelectionGlow,
   updateSelectionShadow,
+  updateStrokeLayer,
 } from '../actions.ts'
-import { ColorField, NumberField, PercentField, Readout, Section, SelectField, ToggleField } from '../ui/components/fields.tsx'
+import { ColorField, NumberField, PercentField, Readout, Section, SelectField, TextField, ToggleField } from '../ui/components/fields.tsx'
 import { Button } from '../ui/components/Button.tsx'
 import { EmptyState } from '../ui/components/EmptyState.tsx'
+import { parseDashPattern } from '../ui/dash.ts'
 
 const BLENDS: readonly BlendMode[] = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten']
 
@@ -50,7 +54,7 @@ export function AppearancePanel() {
 
   if (isImage(node)) {
     return (
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
         <Section title="Image">
           <Readout label="Fill" value="none" />
           <PercentField
@@ -75,7 +79,7 @@ export function AppearancePanel() {
   const glow = node.style.effects?.find((effect) => effect.type === 'glow') ?? null
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+    <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
       <Section title="Fill">
         {fills === null ? (
           <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
@@ -110,29 +114,51 @@ export function AppearancePanel() {
       </Section>
 
       <Section title="Stroke">
-        <ColorField
-          label="Colour"
-          value={stroke === null ? node.style.fill : stroke.color}
-          onChange={(color) => setSelectionStroke({ color })}
-        />
-        <NumberField
-          label="Weight"
-          value={stroke === null ? 0 : stroke.width}
-          min={0}
-          max={100}
-          step={0.5}
-          suffix="px"
-          onChange={(width) => setSelectionStroke({ width })}
-        />
-        {strokes !== null && strokes.map((layer, index) => (
-          <div key={index} className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
-              <ColorField label={`Stroke ${index + 1}`} value={layer.color} onChange={(color) => setStrokeLayerColor(index, color)} />
+        {strokes === null ? (
+          <>
+            <ColorField
+              label="Colour"
+              value={stroke === null ? node.style.fill : stroke.color}
+              onChange={(color) => setSelectionStroke({ color })}
+            />
+            <NumberField
+              label="Weight"
+              value={stroke === null ? 0 : stroke.width}
+              min={0}
+              max={100}
+              step={0.5}
+              suffix="px"
+              onChange={(width) => setSelectionStroke({ width })}
+            />
+            <SelectField
+              label="Align"
+              value={stroke?.align ?? 'center'}
+              options={STROKE_ALIGNS}
+              onChange={(align) => setSelectionStrokeAlign(align)}
+            />
+            <div className="grid grid-cols-2 gap-1.5">
+              <SelectField label="Cap" value={stroke?.cap ?? 'butt'} options={STROKE_CAPS} onChange={(cap) => setSelectionStroke({ cap })} />
+              <SelectField label="Join" value={stroke?.join ?? 'miter'} options={STROKE_JOINS} onChange={(join) => setSelectionStroke({ join })} />
             </div>
-            <Button variant="quiet" size="sm" data={{ 'data-remove-stroke': String(index) }} onClick={() => removeStrokeLayer(index)}>Remove</Button>
-          </div>
-        ))}
+            <TextField
+              label="Dashes"
+              value={(stroke?.dash ?? []).join(' ')}
+              placeholder="solid"
+              onChange={(value) => setSelectionStroke({ dash: parseDashPattern(value) })}
+            />
+          </>
+        ) : (
+          strokes.map((layer, index) => (
+            <StrokeLayerRow key={index} index={index} count={strokes.length} layer={layer} />
+          ))
+        )}
         <Button variant="quiet" size="sm" data={{ 'data-add-stroke': 'true' }} onClick={() => addStrokeLayer()}>Add stroke layer</Button>
+        {strokes !== null && (
+          <p className="text-[10px] leading-snug text-ink-faint">
+            Layers paint bottom to top. The stack replaces the base stroke, and a layer keeps its own ends, dashes,
+            and alignment.
+          </p>
+        )}
       </Section>
 
       <Section title="Transparency">
@@ -229,6 +255,87 @@ export function AppearancePanel() {
           <Readout label="Align" value={node.align} />
         </Section>
       )}
+    </div>
+  )
+}
+
+/**
+ * One row of the stroke stack. Every field Illustrator's Stroke panel offers is here per layer,
+ * because a stack of identical solid strokes is not an appearance stack — the ends, dashes, and
+ * alignment are what make a second stroke look like a second stroke.
+ */
+function StrokeLayerRow({ index, count, layer }: { index: number; count: number; layer: StrokeLayer }) {
+  const number = index + 1
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-ui border border-hairline/70 p-1.5" data-stroke-layer={index}>
+      <div className="flex min-w-0 items-center gap-0.5">
+        <span className="min-w-0 flex-1 truncate text-[10px] font-medium uppercase tracking-wide text-ink-faint">
+          Stroke {number}
+        </span>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Move stroke ${number} up`}
+          disabled={index >= count - 1}
+          onClick={() => moveStrokeLayer(index, 1)}
+        >
+          ↑
+        </Button>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Move stroke ${number} down`}
+          disabled={index === 0}
+          onClick={() => moveStrokeLayer(index, -1)}
+        >
+          ↓
+        </Button>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Remove stroke ${number}`}
+          data={{ 'data-remove-stroke': String(index) }}
+          onClick={() => removeStrokeLayer(index)}
+        >
+          ×
+        </Button>
+      </div>
+      <ColorField label="Colour" value={layer.color} onChange={(color) => updateStrokeLayer(index, { color })} />
+      <NumberField
+        label="Weight"
+        value={layer.width}
+        min={0}
+        max={1000}
+        step={0.5}
+        suffix="px"
+        onChange={(width) => updateStrokeLayer(index, { width })}
+      />
+      <NumberField
+        label="Opacity"
+        value={Math.round(layer.opacity * 100)}
+        min={0}
+        max={100}
+        step={1}
+        suffix="%"
+        onChange={(percent) => updateStrokeLayer(index, { opacity: percent / 100 })}
+      />
+      <SelectField label="Align" value={layer.align ?? 'center'} options={STROKE_ALIGNS} onChange={(align) => updateStrokeLayer(index, { align })} />
+      <div className="grid grid-cols-2 gap-1.5">
+        <SelectField label="Cap" value={layer.cap ?? 'butt'} options={STROKE_CAPS} onChange={(cap) => updateStrokeLayer(index, { cap })} />
+        <SelectField label="Join" value={layer.join ?? 'miter'} options={STROKE_JOINS} onChange={(join) => updateStrokeLayer(index, { join })} />
+      </div>
+      <TextField
+        label="Dashes"
+        value={(layer.dash ?? []).join(' ')}
+        placeholder="solid"
+        onChange={(value) => updateStrokeLayer(index, { dash: parseDashPattern(value) })}
+      />
+      <SelectField
+        label="Blend"
+        value={layer.blendMode ?? 'normal'}
+        options={BLEND_MODES}
+        onChange={(blendMode) => updateStrokeLayer(index, { blendMode })}
+      />
     </div>
   )
 }

@@ -8,15 +8,18 @@
  */
 
 import { findNode } from '../../doc/document.ts'
-import { isImage, isLeaf, isText } from '../../doc/types.ts'
+import { isGroup, isImage, isLeaf, isText, type GroupNode } from '../../doc/types.ts'
 import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
 import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
   addFillLayer,
   addStrokeLayer,
+  invertOpacityMask,
   linearGradientFrom,
+  makeOpacityMask,
   moveStrokeLayer,
+  releaseOpacityMask,
   removeFillLayer,
   removeStrokeLayer,
   setSelectionBlendMode,
@@ -47,8 +50,9 @@ export function AppearancePanel() {
   const node = id === undefined ? null : findNode(state.document, id)
 
   if (node === null || !isLeaf(node)) {
+    if (node !== null && isGroup(node)) return <GroupAppearance group={node} />
     return (
-      <EmptyState>{"\n        Select a shape or text object. Groups carry appearance through their children, and an image&apos;s\n        appearance is its pixels.\n      "}</EmptyState>
+      <EmptyState>{"\n        Select a shape, text object, or group. Groups carry appearance through their children.\n      "}</EmptyState>
     )
   }
 
@@ -255,6 +259,52 @@ export function AppearancePanel() {
           <Readout label="Align" value={node.align} />
         </Section>
       )}
+    </div>
+  )
+}
+
+/**
+ * A group's transparency: its children carry the paint, but the group can hold an opacity mask.
+ * Illustrator puts mask make/release/invert in the Transparency panel, so that is where they are.
+ */
+function GroupAppearance({ group }: { group: GroupNode }) {
+  const maskChild =
+    group.maskChildId === undefined || group.maskChildId === null
+      ? null
+      : (group.children.find((child) => child.id === group.maskChildId) ?? null)
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
+      <Section title="Transparency">
+        <Readout label="Mask" value={maskChild === null ? 'none' : maskChild.name} />
+        <Button
+          variant="quiet"
+          size="sm"
+          label="Make opacity mask"
+          data={{ 'data-make-opacity-mask': 'true' }}
+          disabled={group.children.length < 2}
+          onClick={() => makeOpacityMask()}
+        >
+          Make opacity mask
+        </Button>
+        {maskChild !== null && (
+          <>
+            <ToggleField label="Invert mask" checked={group.maskInverted === true} onChange={() => invertOpacityMask()} />
+            <Button
+              variant="quiet"
+              size="sm"
+              label="Release opacity mask"
+              data={{ 'data-release-opacity-mask': 'true' }}
+              onClick={() => releaseOpacityMask()}
+            >
+              Release opacity mask
+            </Button>
+          </>
+        )}
+        <p className="text-[10px] leading-snug text-ink-faint">
+          The mask is the group&apos;s topmost object: white reveals, black hides, and the object is not painted on
+          its own. Select two objects to group and mask them in one step.
+        </p>
+      </Section>
     </div>
   )
 }

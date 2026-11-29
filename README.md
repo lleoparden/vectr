@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.6.6-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.6.6)
+[![Release](https://img.shields.io/badge/release-v0.6.7-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.6.7)
 
 </div>
 
@@ -56,7 +56,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 404 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 414 tests |
 | Tools, transforms, rotation, zoom | Shipped, all twelve as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped (no mesh, patterns, or width profiles yet) |
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
@@ -116,7 +116,7 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 404 unit tests + layer rule + UI standards
+npm test             # 414 unit tests + layer rule + UI standards
 npm run build        # vite build
 npm run smoke        # packaged evidence: 159 steps across six reports
 ```

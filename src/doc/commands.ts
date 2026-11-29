@@ -12,6 +12,7 @@ import {
   childIndex,
   estimateTextSize,
   findNode,
+  findParent,
   insertNodes,
   MAX_TEXT_LENGTH,
   paintOrder,
@@ -25,6 +26,7 @@ import { validateDestination, validateRemovable, type ValidationCode } from './v
 import { strokeStyleProblem } from './strokeStyle.ts'
 import {
   isGroup,
+  isShape,
   isText,
   type Artboard,
   type Cmyk,
@@ -62,6 +64,8 @@ export type Command =
   | { type: 'resizeNode'; nodeId: NodeId; x: number; y: number; width: number; height: number }
   /** Makes a direct child clip its group's other children, or releases the clip (issue #71). */
   | { type: 'setClip'; groupId: NodeId; clipChildId: NodeId | null }
+  /** Makes a direct child's luminance mask its group, or releases/inverts the mask (Phase 7.2). */
+  | { type: 'setOpacityMask'; groupId: NodeId; maskChildId: NodeId | null; inverted?: boolean }
   /** Guide lines are document data (issue #67); positions are scene units. */
   | { type: 'addGuide'; guide: Guide }
   /** Named colours are document data (issue #69). */
@@ -259,10 +263,48 @@ export function applyCommand(document: Document, command: Command): CommandResul
       const nodes = command.nodeIds
         .map((nodeId) => findNode(document, nodeId))
         .filter((value): value is LayerNode => value !== null)
+      // Deleting a clip or mask object would leave its group pointing at an absent child, which is
+      // an invalid document; clear the relationship and restore it with the node on undo.
+      let next = removeNodes(document, command.nodeIds)
+      const restores: Command[] = []
+      for (const nodeId of command.nodeIds) {
+        const parent = findParent(document, nodeId)
+        if (parent === null || !isGroup(parent) || findNode(next, parent.id) === null) continue
+        if (parent.clipChildId === nodeId) {
+          restores.push({ type: 'setClip', groupId: parent.id, clipChildId: nodeId })
+          next = replaceNode(next, parent.id, (current) =>
+            current.type === 'group' ? { ...current, clipChildId: null } : current,
+          )
+        }
+        if (parent.maskChildId === nodeId) {
+          restores.push({
+            type: 'setOpacityMask',
+            groupId: parent.id,
+            maskChildId: nodeId,
+            inverted: parent.maskInverted === true,
+          })
+          next = replaceNode(next, parent.id, (current) => {
+            if (current.type !== 'group') return current
+            const cleared: GroupNode = { ...current, maskChildId: null }
+            delete cleared.maskInverted
+            return cleared
+          })
+        }
+      }
+      const inverse: Command =
+        restores.length === 0
+          ? { type: 'insertNodes', parentId: container.id, index, nodes: nodes.map(clone) }
+          : {
+              type: 'batch',
+              commands: [
+                { type: 'insertNodes', parentId: container.id, index, nodes: nodes.map(clone) },
+                ...restores,
+              ],
+            }
       return {
         ok: true,
-        document: withRevision(removeNodes(document, command.nodeIds)),
-        inverse: { type: 'insertNodes', parentId: container.id, index, nodes: nodes.map(clone) },
+        document: withRevision(next),
+        inverse,
       }
     }
 
@@ -503,6 +545,43 @@ export function applyCommand(document: Document, command: Command): CommandResul
           ),
         ),
         inverse: { type: 'setClip', groupId: group.id, clipChildId: previous },
+      }
+    }
+
+    case 'setOpacityMask': {
+      const group = findNode(document, command.groupId)
+      if (group === null) return rejected('absent-node', `Group ${command.groupId} does not exist.`)
+      if (!isGroup(group)) return rejected('invalid-parent', `Node ${command.groupId} is not a group.`)
+      if (isLocked(document, command.groupId)) return rejected('locked', `Group ${command.groupId} is locked.`)
+      if (command.maskChildId !== null) {
+        const maskChild = group.children.find((child) => child.id === command.maskChildId)
+        if (maskChild === undefined) {
+          return rejected('invalid-parent', `Node ${command.maskChildId} is not a child of group ${command.groupId}.`)
+        }
+        if (maskChild.type === 'group') return rejected('invalid-parent', 'A group cannot be an opacity mask.')
+        if (!isShape(maskChild) || maskChild.type === 'line') {
+          return rejected('invalid-parent', 'An opacity mask must be a filled vector shape.')
+        }
+      }
+      const previousChild = group.maskChildId ?? null
+      const previousInverted = group.maskInverted ?? false
+      return {
+        ok: true,
+        document: withRevision(
+          replaceNode(document, group.id, (current) => {
+            if (current.type !== 'group') return current
+            const next: GroupNode = { ...current, maskChildId: command.maskChildId }
+            if (command.maskChildId === null || command.inverted !== true) delete next.maskInverted
+            else next.maskInverted = true
+            return next
+          }),
+        ),
+        inverse: {
+          type: 'setOpacityMask',
+          groupId: group.id,
+          maskChildId: previousChild,
+          inverted: previousInverted,
+        },
       }
     }
 
@@ -853,10 +932,37 @@ export function applyCommand(document: Document, command: Command): CommandResul
       const previousIndex = childIndex(container, command.nodeId)
       const detached = removeNodes(document, [command.nodeId])
       const target = adjustIndexAfterDetach(container, command.parentId, command.index, previousIndex)
+      let moved = insertNodes(detached, command.parentId, target, [clone(node)])
+      // Moving a group's clip or mask object out of that group must clear the relationship, or the
+      // group would point at a node that is no longer its child.
+      const restores: Command[] = []
+      if (command.parentId !== previousParent && container.type === 'group') {
+        if (container.clipChildId === command.nodeId) {
+          restores.push({ type: 'setClip', groupId: container.id, clipChildId: command.nodeId })
+          moved = replaceNode(moved, container.id, (current) =>
+            current.type === 'group' ? { ...current, clipChildId: null } : current,
+          )
+        }
+        if (container.maskChildId === command.nodeId) {
+          restores.push({
+            type: 'setOpacityMask',
+            groupId: container.id,
+            maskChildId: command.nodeId,
+            inverted: container.maskInverted === true,
+          })
+          moved = replaceNode(moved, container.id, (current) => {
+            if (current.type !== 'group') return current
+            const cleared: GroupNode = { ...current, maskChildId: null }
+            delete cleared.maskInverted
+            return cleared
+          })
+        }
+      }
+      const back: Command = { type: 'moveNode', nodeId: command.nodeId, parentId: previousParent, index: previousIndex }
       return {
         ok: true,
-        document: withRevision(insertNodes(detached, command.parentId, target, [clone(node)])),
-        inverse: { type: 'moveNode', nodeId: command.nodeId, parentId: previousParent, index: previousIndex },
+        document: withRevision(moved),
+        inverse: restores.length === 0 ? back : { type: 'batch', commands: [back, ...restores] },
       }
     }
 

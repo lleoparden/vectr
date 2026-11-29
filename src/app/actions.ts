@@ -11,7 +11,7 @@
  */
 
 import { findNode, paintOrder } from '../doc/document.ts'
-import { isText, supportsFill, type GroupNode, type LayerNode, type NodeId, type ShapeNode, type TextAlign, type TextNode , type Style } from '../doc/types.ts'
+import { isText, supportsFill, type Document, type GroupNode, type LayerNode, type NodeId, type ShapeNode, type TextAlign, type TextNode , type Style } from '../doc/types.ts'
 import { documentStore, type EditorState } from '../state/documentStore.ts'
 import { workspaceStore, type PanelId } from '../state/workspaceStore.ts'
 import {
@@ -20,6 +20,7 @@ import {
   planDuplicate,
   planGroup,
   planUngroup,
+  selectionInPaintOrder,
   stepCommand,
   type ArrangeWhere,
   type PlanStep,
@@ -221,6 +222,112 @@ function runPlan(steps: PlanStep[] | null, label: string) {
   // Only the transaction this plan opened is its to commit; joining one must not end it early,
   // or a batch (Alt-drag's duplicate plus its move) becomes two undo entries.
   if (own) documentStore.commitTransaction()
+}
+
+/**
+ * Works out how to make a clip or opacity mask. Two or more selected siblings are grouped first
+ * (Illustrator's rule: the topmost selected art becomes the mask); a single selected group masks to
+ * its topmost child. Returns null when neither shape of the selection can carry a mask.
+ */
+function planMask(
+  document: Document,
+  selection: NodeId[],
+): { steps: PlanStep[] | null; groupId: NodeId; maskId: NodeId } | null {
+  const ordered = selectionInPaintOrder(document, selection)
+  if (ordered.length === 0) return null
+  if (ordered.length === 1) {
+    const group = findNode(document, ordered[0])
+    if (group === null || group.type !== 'group' || group.children.length < 2) return null
+    const top = group.children[group.children.length - 1]
+    if (top.type === 'group' || top.type === 'line') return null
+    return { steps: null, groupId: group.id, maskId: top.id }
+  }
+  const top = findNode(document, ordered[ordered.length - 1])
+  if (top === null || top.type === 'group' || top.type === 'line') return null
+  const steps = planGroup(document, ordered)
+  if (steps === null) return null
+  const insert = steps.find((step) => step.kind === 'insert')
+  if (insert === undefined || insert.kind !== 'insert' || insert.nodes.length === 0) return null
+  return { steps, groupId: insert.nodes[0].id, maskId: top.id }
+}
+
+/** Runs a mask plan and its command as one undo entry, reporting a refusal instead of half-applying. */
+function applyMaskPlan(
+  plan: ReturnType<typeof planMask>,
+  label: string,
+  command: (groupId: NodeId, maskId: NodeId) => Command,
+): boolean {
+  if (plan === null) return false
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction(label)
+  runPlan(plan.steps, label)
+  const result = documentStore.dispatch(command(plan.groupId, plan.maskId), label)
+  if (!result.ok) {
+    if (own) documentStore.abortTransaction()
+    documentStore.reportError(result.code, result.message)
+    return false
+  }
+  if (own) documentStore.commitTransaction()
+  documentStore.setSelection([plan.groupId])
+  return true
+}
+
+/** Object ▸ Make Clipping Mask: the topmost selected object clips the rest (issue #71). */
+export function makeClippingMask(): void {
+  const { document, selection } = documentStore.getState()
+  const plan = planMask(document, selection)
+  applyMaskPlan(plan, 'make clipping mask', (groupId, maskId) => ({ type: 'setClip', groupId, clipChildId: maskId }))
+}
+
+/** Object ▸ Release Clipping Mask: clears the clip and leaves the group intact. */
+export function releaseClippingMask(): void {
+  const group = selectedGroup()
+  if (group === null || (group.clipChildId ?? null) === null) return
+  documentStore.dispatch({ type: 'setClip', groupId: group.id, clipChildId: null }, 'release clipping mask')
+}
+
+/** Object ▸ Make Opacity Mask: the topmost selected art masks the group by luminance (Phase 7.2). */
+export function makeOpacityMask(): void {
+  const { document, selection } = documentStore.getState()
+  const plan = planMask(document, selection)
+  applyMaskPlan(plan, 'make opacity mask', (groupId, maskId) => ({
+    type: 'setOpacityMask',
+    groupId,
+    maskChildId: maskId,
+    inverted: false,
+  }))
+}
+
+/** Object ▸ Release Opacity Mask: clears the mask and leaves the group intact. */
+export function releaseOpacityMask(): void {
+  const group = selectedGroup()
+  if (group === null || (group.maskChildId ?? null) === null) return
+  documentStore.dispatch(
+    { type: 'setOpacityMask', groupId: group.id, maskChildId: null, inverted: false },
+    'release opacity mask',
+  )
+}
+
+/** Object ▸ Invert Opacity Mask: swaps what the mask reveals and hides, one undo entry. */
+export function invertOpacityMask(): void {
+  const group = selectedGroup()
+  const maskId = group?.maskChildId ?? null
+  if (group === null || maskId === null) return
+  documentStore.dispatch(
+    { type: 'setOpacityMask', groupId: group.id, maskChildId: maskId, inverted: group.maskInverted !== true },
+    'invert opacity mask',
+  )
+}
+
+/** The selected group, when the selection is exactly one group. */
+function selectedGroup(): GroupNode | null {
+  return singleSelectedGroup(documentStore.getState())
+}
+
+function singleSelectedGroup(editor: Pick<EditorState, 'document' | 'selection'>): GroupNode | null {
+  if (editor.selection.length !== 1) return null
+  const node = findNode(editor.document, editor.selection[0])
+  return node !== null && node.type === 'group' ? node : null
 }
 
 /** Which alignment an action means; the Object menu and the tests share this table. */
@@ -1557,6 +1664,18 @@ export function canRunAction(id: EditorActionId, editor: EditorState): boolean {
       return true
     case 'object.group':
       return planGroup(editor.document, editor.selection) !== null
+    case 'object.makeClip':
+    case 'object.makeOpacityMask':
+      return planMask(editor.document, editor.selection) !== null
+    case 'object.releaseClip': {
+      const group = singleSelectedGroup(editor)
+      return group !== null && (group.clipChildId ?? null) !== null
+    }
+    case 'object.releaseOpacityMask':
+    case 'object.invertOpacityMask': {
+      const group = singleSelectedGroup(editor)
+      return group !== null && (group.maskChildId ?? null) !== null
+    }
     case 'object.ungroup':
       return planUngroup(editor.document, editor.selection) !== null
     case 'object.duplicate':
@@ -2085,6 +2204,21 @@ export function runEditorAction(id: EditorActionId): void {
       if (created.length > 0) documentStore.setSelection(created)
       return
     }
+    case 'object.makeClip':
+      makeClippingMask()
+      return
+    case 'object.releaseClip':
+      releaseClippingMask()
+      return
+    case 'object.makeOpacityMask':
+      makeOpacityMask()
+      return
+    case 'object.releaseOpacityMask':
+      releaseOpacityMask()
+      return
+    case 'object.invertOpacityMask':
+      invertOpacityMask()
+      return
     case 'edit.copy': {
       const copied = copyToClipboard(editor.document, selectedIds())
       if (copied === 0) documentStore.reportError('absent-node', 'Nothing to copy.')

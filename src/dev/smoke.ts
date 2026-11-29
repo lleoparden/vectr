@@ -2695,6 +2695,68 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   )
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 
+  // 40. Opacity masks: two objects become a group whose topmost object is the mask.
+  const maskContent = createRect('Mask content', 4300, 300, 160, 120)
+  const maskShape = createRect('Mask shape', 4320, 320, 80, 60)
+  const rootId = documentStore.getState().document.root.id
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [maskContent] }, 'opacity mask content')
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 1, nodes: [maskShape] }, 'opacity mask shape')
+  documentStore.setSelection([maskContent.id, maskShape.id])
+  await settle(80)
+  runEditorAction('object.makeOpacityMask')
+  await settle(120)
+  const maskGroup = documentStore
+    .getState()
+    .document.root.children.find((node) => node.type === 'group' && node.maskChildId === maskShape.id)
+  const maskScene = buildScene(documentStore.getState().document).shapes.find((shape) => shape.id === maskContent.id)
+  record(
+    'the topmost selected object becomes an opacity mask',
+    maskGroup !== undefined && maskScene !== undefined && maskScene.masks.length === 1 && maskScene.masks[0].invert === false,
+    maskGroup === undefined ? 'no masked group' : `${maskScene?.masks.length ?? 0} mask(s)`,
+  )
+  runEditorAction('object.invertOpacityMask')
+  await settle(100)
+  const invertedScene = buildScene(documentStore.getState().document).shapes.find((shape) => shape.id === maskContent.id)
+  record(
+    'the opacity mask inverts',
+    invertedScene !== undefined && invertedScene.masks[0]?.invert === true,
+    invertedScene === undefined ? 'no shape' : `invert ${String(invertedScene.masks[0]?.invert)}`,
+  )
+  runEditorAction('object.releaseOpacityMask')
+  await settle(100)
+  const releasedGroup = maskGroup === undefined ? undefined : findNode(documentStore.getState().document, maskGroup.id)
+  record(
+    'releasing the opacity mask keeps the group',
+    releasedGroup !== undefined && releasedGroup !== null && releasedGroup.type === 'group' && (releasedGroup.maskChildId ?? null) === null,
+    releasedGroup !== null && releasedGroup !== undefined && releasedGroup.type === 'group' ? `group with ${releasedGroup.children.length} children` : 'no group',
+  )
+
+  // 41. Clipping masks: the same grouping rule, and the Object menu command now actually acts.
+  const clipContent = createRect('Clip content', 4500, 300, 160, 120)
+  const clipShape = createRect('Clip shape', 4520, 320, 80, 60)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [clipContent] }, 'clip content')
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 1, nodes: [clipShape] }, 'clip shape')
+  documentStore.setSelection([clipContent.id, clipShape.id])
+  await settle(80)
+  runEditorAction('object.makeClip')
+  await settle(120)
+  const clipGroup = documentStore
+    .getState()
+    .document.root.children.find((node) => node.type === 'group' && node.clipChildId === clipShape.id)
+  record(
+    'Make Clipping Mask groups the selection and clips to the top object',
+    clipGroup !== undefined,
+    clipGroup === undefined ? 'no clipped group' : `group with ${clipGroup.type === 'group' ? clipGroup.children.length : 0} children`,
+  )
+  runEditorAction('object.releaseClip')
+  await settle(100)
+  const releasedClip = clipGroup === undefined ? undefined : findNode(documentStore.getState().document, clipGroup.id)
+  record(
+    'releasing the clipping mask keeps the group',
+    releasedClip !== null && releasedClip !== undefined && releasedClip.type === 'group' && (releasedClip.clipChildId ?? null) === null,
+    releasedClip !== null && releasedClip !== undefined ? 'clip cleared' : 'no group',
+  )
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

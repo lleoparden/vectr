@@ -1,6 +1,33 @@
 # Progress
 
 
+## Phase 7.2: opacity masks (2026-11-29)
+
+- **A group can carry an opacity mask** (format v19): `maskChildId` names a direct vector child whose solid fill's
+  luminance masks the group's other children, and `maskInverted` swaps reveal and hide. Object ▸ Make/Release/Invert
+  Opacity Mask and the Appearance panel's Transparency section create, invert, and release it; two selected objects
+  are grouped first, Illustrator's rule that the topmost selected art becomes the mask, all in one undo entry.
+- **Rendered as a group composite, not a per-shape effect:** the mask's luminance becomes a one-value alpha field in a
+  Skia layer, and the group's shapes composite into it with `SrcIn`, so overlapping children darken once and nested
+  masks multiply correctly. White reveals, black hides, grey is partial; inverted masks are opaque outside the shape
+  and `1 − luminance` inside.
+- **Clipping masks became reachable.** The catalog said Object ▸ Make Clipping Mask worked, but no action handled the
+  command; the same plan now backs both masks, so Make/Release Clipping Mask finally act from the menu and palette.
+  Path clips and masks now follow the path's flattened outline instead of falling back to its box.
+- **The relationship survives editing.** Duplicating or pasting a group remaps `clipChildId`/`maskChildId` into the
+  copy; deleting the clip or mask object, or dragging it out of its group, clears the relationship and the inverse
+  restores both the node and the relationship.
+- **Evidence:** 414 unit tests (command round trip/inverse, inverted state, refusals for non-groups/outsiders/groups/
+  lines, validator, two nested masks, save/reopen, signature entries, duplicate remapping, and deleting the mask with
+  its inverse) and **182 packaged steps**, including mask make/invert/release and clip make/release. The rendered proof
+  (`docs/evidence/opacity-masks-0.6.7.png`) shows a white mask clipped to an ellipse, a 50% grey mask, and an inverted
+  mask with its hole.
+- **Declared limits:** only a group carries a mask; the mask is its topmost direct child and must be a filled vector shape
+  (not text, image, group, or line); the mask's luminance is its solid fill (a gradient or fill stack falls back to `style.fill`),
+  the mask's stroke and effects are ignored; hit testing selects by geometry, not by masked-out pixels; no
+  isolation/knockout groups or feathered masks yet. **Memory:** a 300-masked-group fixture (900 shapes) measured
+  **425 MiB working set / 505 MB private** on a fresh profile, inside the 600 MiB idle budget.
+
 ## Phase 7.1: per-layer stroke controls (2026-11-29)
 
 - **Every stroke layer now carries its own line style** (`StrokeLayer.cap/join/dash/align`, format v18), so a second

@@ -26,6 +26,9 @@ function shapeSignature(shape: SceneShape): string {
     `${shape.startAngle},${shape.sweepAngle},${shape.pie},${JSON.stringify(shape.anchors)},${JSON.stringify(shape.subpaths)},${shape.closed},${shape.fillRule ?? '-'},${JSON.stringify(shape.stroke)},${JSON.stringify(shape.effects ?? null)},${JSON.stringify(shape.fills ?? null)},${JSON.stringify(shape.strokes ?? null)}`
   if (shape.assetId !== null) signature += `,${shape.assetId},${JSON.stringify(shape.crop)},${shape.maskAssetId ?? '-'}`
   if (shape.clip !== null) signature += `,clip:${shape.clip}`
+  for (const mask of shape.masks) {
+    signature += `,mask:${mask.id},${mask.luma},${mask.invert},${mask.x},${mask.y},${mask.scaleX},${mask.scaleY},${JSON.stringify(mask.points)}`
+  }
   // Text content and metrics affect pixels exactly as geometry does.
   if (shape.text !== null) {
     signature += `,${shape.text.content},${shape.text.fontSize},${shape.text.fontFamily},${shape.text.align},${shape.text.lineHeight}`

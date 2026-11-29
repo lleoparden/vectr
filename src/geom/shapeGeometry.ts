@@ -11,6 +11,8 @@
  * tool labels them; the y flip happens here so callers never think about it.
  */
 
+import { flattenPath, type PathAnchor } from './path.ts'
+
 export type Point = { x: number; y: number }
 
 /** Box geometry every shape kind shares. */
@@ -150,8 +152,15 @@ export function clipPolygon(shape: {
   sweepAngle?: number
   lineFrom?: 'top-left' | 'top-right'
   pie?: boolean
+  /** A path's contours; supplied so a clip or mask follows the curve instead of its box. */
+  anchors?: PathAnchor[] | null
+  closed?: boolean
 }): Point[] {
   const box = { width: shape.width, height: shape.height }
+  if (shape.kind === 'path' && Array.isArray(shape.anchors) && shape.anchors.length >= 2) {
+    // A mask or clip uses the path's filled area, so an open contour is closed implicitly.
+    return flattenPath(shape.anchors, true).map((point) => ({ x: point.x, y: point.y }))
+  }
   if (shape.kind === 'ellipse') {
     const points: Point[] = []
     const rx = shape.width / 2

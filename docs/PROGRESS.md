@@ -3,7 +3,7 @@
 
 ## Phase 7.2: opacity masks (2026-11-29)
 
-- **A group can carry an opacity mask** (format v19): `maskChildId` names a direct leaf child whose solid fill's
+- **A group can carry an opacity mask** (format v19): `maskChildId` names a direct vector child whose solid fill's
   luminance masks the group's other children, and `maskInverted` swaps reveal and hide. Object ▸ Make/Release/Invert
   Opacity Mask and the Appearance panel's Transparency section create, invert, and release it; two selected objects
   are grouped first, Illustrator's rule that the topmost selected art becomes the mask, all in one undo entry.
@@ -14,6 +14,9 @@
 - **Clipping masks became reachable.** The catalog said Object ▸ Make Clipping Mask worked, but no action handled the
   command; the same plan now backs both masks, so Make/Release Clipping Mask finally act from the menu and palette.
   Path clips and masks now follow the path's flattened outline instead of falling back to its box.
+- **The relationship survives editing.** Duplicating or pasting a group remaps `clipChildId`/`maskChildId` into the
+  copy; deleting the clip or mask object, or dragging it out of its group, clears the relationship and the inverse
+  restores both the node and the relationship.
 - **Evidence:** 414 unit tests (command round trip/inverse, inverted state, refusals for non-groups/outsiders/groups/
   lines, validator, two nested masks, save/reopen, signature entries, duplicate remapping, and deleting the mask with
   its inverse) and **182 packaged steps**, including mask make/invert/release and clip make/release. The rendered proof

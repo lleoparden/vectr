@@ -66,11 +66,12 @@
       <div><dt>Seventeen tools</dt><dd>Selection and Direct Selection with their flyout, Lasso, Pen, Shape Builder, Live Paint, Width, seven shape tools, Type, Hand, and Zoom. All state machines.</dd></div>
       <div><dt>Real transforms</dt><dd>Move, eight-handle scale in the object's own frame, rotation with a 15° Shift snap, Alt-drag to duplicate, and arrow-key nudging.</dd></div>
       <div><dt>Precision canvas</dt><dd>Multiple artboards with size presets, rulers, a grid under the artwork, and guides that snap and live in the file.</dd></div>
-      <div><dt>Appearance effects</dt><dd>Drop shadow, blur, glow, stacked fills, and stacked strokes, editable in the Appearance panel and one undo per edit.</dd></div>
-      <div><dt>Paint that behaves</dt><dd>Strokes with caps, joins, dashes, alignment, and width profiles with the Shift+W Width tool. Linear and radial gradients, sixteen blend modes, and CMYK or spot swatches.</dd></div>
-      <div><dt>Composition</dt><dd>Curve-preserving Pathfinder booleans, Divide, Shape Builder, Live Paint, compound paths, clipping masks, isolation mode, nested groups, Arrange, Align and distribute, and cut, copy, paste.</dd></div>
+      <div><dt>Appearance stacks</dt><dd>Drop shadow, blur, glow, and up to eight fills or strokes per object, each with its own colour, gradient, opacity, blend, and line style, editable in Appearance with one undo per edit.</dd></div>
+      <div><dt>Transparency</dt><dd>Group opacity masks (luminance, invertible), clipping masks, and isolation mode. No knockout or transparency groups yet.</dd></div>
+      <div><dt>Paint that behaves</dt><dd>Strokes with caps, joins, dashes, alignment, and width profiles with the Shift+W Width tool. Solid or two-stop gradient layers, linear and radial gradients, sixteen blend modes, and CMYK or spot swatches.</dd></div>
+      <div><dt>Composition</dt><dd>Curve-preserving Pathfinder booleans, Divide, Shape Builder, Live Paint, compound paths, clipping masks, opacity masks, isolation mode, nested groups, Arrange, Align and distribute, and cut, copy, paste.</dd></div>
       <div><dt>Type and images</dt><dd>Point text, area text (drag a frame; it wraps and clips), text on a path (click a filled path), threaded frames with live reflow (Thread Text), vertical text, Create Outlines, and missing-font resolution, with in-place editing and missing-font reporting. Embedded and linked images, relink, crop, and raster alpha masks.</dd></div>
-      <div><dt>Layers you can work in</dt><dd>Reorder, rename, nest, lock and hide with inheritance, live thumbnails, and drag-into-group.</dd></div>
+      <div><dt>Layers you can work in</dt><dd>Reorder, rename, nest, lock and hide with inheritance, live thumbnails, a locate column for the group that owns the selection, and drag-into-group.</dd></div>
       <div><dt>A live interface</dt><dd>Hover outlines from the same hit test the tools use, per-tool cursors, and number fields that accept arithmetic like 120+30.</dd></div>
       <div><dt>Documents that hold</dt><dd>A versioned native format with byte-stable saves, autosave, crash recovery of the whole project folder, and a close guard.</dd></div>
       <div><dt>No dead controls</dt><dd>A capability that isn't built isn't displayed. Every shipped limitation is written down.</dd></div>
@@ -80,15 +81,17 @@
 
 <section id="status" class="dark">
   <div class="wrap">
-    <h2>Phase 4 is complete. Phase 5, the Bézier path model, is next.</h2>
+    <h2>Phases 5 and 6 are complete. Phase 7, appearance and effects, is in progress.</h2>
     <table>
       <thead><tr><th scope="col">Area</th><th scope="col">State</th></tr></thead>
       <tbody>
         <tr><th scope="row">Document, undo/redo, autosave, recovery</th><td>Shipped, 421 tests</td></tr>
-        <tr><th scope="row">Tools, transforms, rotation, zoom</th><td>Shipped, all twelve as state machines</td></tr>
-        <tr><th scope="row">Paint</th><td>Shipped. No mesh, patterns, or width profiles yet</td></tr>
+        <tr><th scope="row">Tools, transforms, rotation, zoom</th><td>Shipped as state machines</td></tr>
+        <tr><th scope="row">Paint: fills, strokes, gradients, blends, swatches</th><td>Shipped: stacked fills/strokes with per-layer gradients, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches</td></tr>
+        <tr><th scope="row">Appearance</th><td>Shipped: drop shadow, blur, glow, appearance stacks, per-layer gradients. No effect gallery or effect reorder</td></tr>
+        <tr><th scope="row">Transparency</th><td>Shipped: opacity masks, clipping masks, isolation mode. No knockout/transparency groups</td></tr>
         <tr><th scope="row">Artboards, rulers, grid, guides</th><td>Shipped. No page reordering</td></tr>
-        <tr><th scope="row">Text</th><td>Point text only. Area, path, and threaded text are Phase 6</td></tr>
+        <tr><th scope="row">Text</th><td>Point, area, path, live-threaded, vertical, outlines, and missing-font resolution. No character/paragraph style presets</td></tr>
         <tr><th scope="row">File interchange</th><td>Native format only. SVG, PDF, and .ai are Phase 8</td></tr>
         <tr><th scope="row">React + Tailwind compiler</th><td>Phase 10</td></tr>
         <tr><th scope="row">macOS and Linux</th><td>Phase 9</td></tr>
@@ -121,9 +124,9 @@
   <div class="wrap">
     <h2>The road to the compiler.</h2>
     <ol class="road">
-      <li><b>5</b><span>Bézier paths, the Pen, anchor editing, Pathfinder, Shape Builder, width profiles, compound paths</span></li>
-      <li><b>6</b><span>Type: area, on a path, threaded, character and paragraph styles</span></li>
-      <li><b>7</b><span>Appearance stacks, transparency groups, effects, brushes, patterns, symbols</span></li>
+      <li><b>5</b><span>Done: Bézier paths, the Pen, anchor editing, Pathfinder, Shape Builder, width profiles, compound paths</span></li>
+      <li><b>6</b><span>Done: area text, text on a path, live threading, vertical type, outlines, missing-font resolution; character and paragraph styles deferred</span></li>
+      <li><b>7</b><span>In progress: appearance stacks, per-layer gradients, opacity masks; transparency groups, the effect gallery, brushes, patterns, and symbols remain</span></li>
       <li><b>8</b><span>SVG, PDF, and Illustrator file interchange with a published fidelity matrix</span></li>
       <li><b>9</b><span>Core parity gate: hardening, macOS and Linux, performance budgets, accessibility</span></li>
       <li class="goal"><b>10</b><span>The React + Tailwind compiler</span></li>
@@ -136,7 +139,7 @@
   <div class="wrap split">
     <div>
       <h2>Get started.</h2>
-      <p><strong>Windows:</strong> download <a href="https://github.com/lleoparden/vectr/releases">Vectr 0.6.8 Setup</a> - a per-user installer, one per phase. It is unsigned, so SmartScreen warns once and the release notes explain it.</p>
+      <p><strong>Windows:</strong> download <a href="https://github.com/lleoparden/vectr/releases">Vectr 0.6.8 Setup</a> - a per-user installer, one per shipped slice. It is unsigned, so SmartScreen warns once and the release notes explain it.</p>
 <p>Or build it from source: Node.js 22+ and npm. Windows is the reference platform today.</p>
       <p>If <code>npm run smoke</code> fails with <code>reading 'whenReady'</code>, your shell has <code>ELECTRON_RUN_AS_NODE=1</code> set. Clear it for the run. That is not a Vectr bug.</p>
     </div>

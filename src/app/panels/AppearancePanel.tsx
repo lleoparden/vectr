@@ -30,6 +30,9 @@ import {
   setSelectionBlendMode,
   setSelectionFill,
   setSelectionGradient,
+  setSelectionGroupBlendMode,
+  setSelectionGroupIsolated,
+  setSelectionGroupOpacity,
   setSelectionOpacity,
   setSelectionStroke,
   setSelectionStrokeAlign,
@@ -342,6 +345,22 @@ function GroupAppearance({ group }: { group: GroupNode }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
       <Section title="Transparency">
+        <PercentField
+          label="Opacity"
+          value={group.opacity ?? 1}
+          onChange={(percent) => setSelectionGroupOpacity(percent / 100)}
+        />
+        <SelectField
+          label="Blend"
+          value={group.blendMode ?? 'normal'}
+          options={BLEND_MODES}
+          onChange={(mode) => setSelectionGroupBlendMode(mode)}
+        />
+        <ToggleField
+          label="Isolate blending"
+          checked={group.isolated === true}
+          onChange={() => setSelectionGroupIsolated(group.isolated !== true)}
+        />
         <Readout label="Mask" value={maskChild === null ? 'none' : maskChild.name} />
         <Button
           variant="quiet"

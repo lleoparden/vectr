@@ -1107,6 +1107,50 @@ export function setStrokeLayerColor(index: number, color: string): void {
   updateStrokeLayer(index, { color })
 }
 
+/** Applies one group-transparency field to every selected group, one undo entry. */
+function applyGroupStyle(
+  patch: { opacity?: number; blendMode?: BlendMode; isolated?: boolean },
+  label: string,
+): void {
+  const { document, selection } = documentStore.getState()
+  const groups = selection
+    .map((id) => findNode(document, id))
+    .filter((node): node is GroupNode => node !== null && node.type === 'group')
+  if (groups.length === 0) return
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction(label)
+  for (const group of groups) {
+    // Send the complete trio so a partial edit never clears the fields it does not mention; the
+    // command normalises values back to their defaults (opacity 1, normal, false) into absent keys.
+    documentStore.dispatch(
+      {
+        type: 'setGroupStyle',
+        groupId: group.id,
+        opacity: patch.opacity ?? group.opacity ?? 1,
+        blendMode: patch.blendMode ?? group.blendMode ?? 'normal',
+        isolated: patch.isolated ?? group.isolated ?? false,
+      },
+      label,
+    )
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Sets the selected groups' own opacity (0..1), one undo entry. */
+export function setSelectionGroupOpacity(opacity: number): void {
+  applyGroupStyle({ opacity: Math.max(0, Math.min(1, opacity)) }, 'group opacity')
+}
+
+/** Sets how the selected groups composite with their parent, one undo entry. */
+export function setSelectionGroupBlendMode(mode: BlendMode): void {
+  applyGroupStyle({ blendMode: mode }, 'group blend mode')
+}
+
+/** Contains (or stops containing) children's blend modes inside the selected groups. */
+export function setSelectionGroupIsolated(isolated: boolean): void {
+  applyGroupStyle({ isolated }, 'group isolation')
+}
+
 const DEFAULT_SHADOW: DropShadow = { type: 'dropShadow', x: 6, y: 6, blur: 8, color: '#000000', opacity: 0.35 }
 const EFFECT_KINDS = new Set(['rect', 'ellipse', 'polygon', 'star', 'arc', 'path'])
 

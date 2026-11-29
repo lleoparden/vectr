@@ -2589,3 +2589,17 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **One validator:** `src/doc/effects.ts` checks stack size, single blur, ranges, finite values, and colours for both
   `setEffects` and file validation; effects are refused on text, images, groups, and lines rather than stored and
   ignored.
+
+## 2026-11-29 - Group transparency is one ordered layer chain
+
+- **Fields on the group, not a style object:** `GroupNode.opacity`, `blendMode`, and `isolated` are optional and absent
+  means the defaults. `setGroupStyle` takes a partial patch, normalises default values back to absent keys, and its
+  inverse sends the defaults, so undo restores the exact field layout rather than a rewritten group.
+- **One boundary chain instead of a mask-only chain:** `SceneShape.layers` lists group, mask-field, and mask-content
+  entries in document order. A group layer wraps its own mask, a nested group's layer lands inside its parent's mask
+  content, and nested masks still multiply. This is what lets group opacity, group blend, and masks compose without a
+  second renderer path.
+- **Isolation is a forced layer:** a group with `isolated` opens a layer even at opacity 1 and normal blend, which is
+  exactly Skia's containment of children's blend modes. Opacity and blend reuse the same layer's paint.
+- **Knockout is not guessed at:** it needs per-member compositing that the flattened scene does not carry yet, so it is
+  recorded as remaining rather than approximated with per-shape alpha.

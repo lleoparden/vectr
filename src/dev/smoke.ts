@@ -2709,18 +2709,20 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     .getState()
     .document.root.children.find((node) => node.type === 'group' && node.maskChildId === maskShape.id)
   const maskScene = buildScene(documentStore.getState().document).shapes.find((shape) => shape.id === maskContent.id)
+  const maskLayers = maskScene?.layers.filter((layer) => layer.kind === 'mask') ?? []
   record(
     'the topmost selected object becomes an opacity mask',
-    maskGroup !== undefined && maskScene !== undefined && maskScene.masks.length === 1 && maskScene.masks[0].invert === false,
-    maskGroup === undefined ? 'no masked group' : `${maskScene?.masks.length ?? 0} mask(s)`,
+    maskGroup !== undefined && maskScene !== undefined && maskLayers.length === 1 && maskLayers[0].kind === 'mask' && maskLayers[0].invert === false,
+    maskGroup === undefined ? 'no masked group' : `${maskLayers.length} mask(s)`,
   )
   runEditorAction('object.invertOpacityMask')
   await settle(100)
   const invertedScene = buildScene(documentStore.getState().document).shapes.find((shape) => shape.id === maskContent.id)
+  const invertedLayers = invertedScene?.layers.filter((layer) => layer.kind === 'mask') ?? []
   record(
     'the opacity mask inverts',
-    invertedScene !== undefined && invertedScene.masks[0]?.invert === true,
-    invertedScene === undefined ? 'no shape' : `invert ${String(invertedScene.masks[0]?.invert)}`,
+    invertedLayers[0]?.kind === 'mask' && invertedLayers[0].invert === true,
+    invertedScene === undefined ? 'no shape' : `invert ${String(invertedLayers[0]?.kind === 'mask' ? invertedLayers[0].invert : undefined)}`,
   )
   runEditorAction('object.releaseOpacityMask')
   await settle(100)
@@ -2858,6 +2860,43 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   )
   documentStore.undo()
   await settle(100)
+
+  // 44. Group transparency: a group's own opacity, blend mode, and isolate flag are document data
+  // and edit live in the Appearance panel.
+  const transparencyGroup = createGroup('Transparency group')
+  const transparencyA = createRect('Transparency A', 5100, 300, 120, 90)
+  const transparencyB = createRect('Transparency B', 5160, 340, 120, 90)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [transparencyGroup] }, 'transparency group')
+  documentStore.dispatch(
+    { type: 'insertNodes', parentId: transparencyGroup.id, index: 0, nodes: [transparencyA, transparencyB] },
+    'transparency children',
+  )
+  documentStore.setSelection([transparencyGroup.id])
+  await settle(120)
+  if (document.querySelector('[data-panel-body="appearance"]') === null) {
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+      .find((button) => button.textContent?.trim() === 'Appearance')
+      ?.click()
+    await settle(120)
+  }
+  setControl(document.querySelector<HTMLInputElement>('[data-panel-body="appearance"] input[aria-label="Opacity"]'), '50', 'input')
+  await settle(80)
+  setControl(document.querySelector<HTMLSelectElement>('[data-panel-body="appearance"] select[aria-label="Blend"]'), 'multiply', 'change')
+  await settle(80)
+  document.querySelector<HTMLInputElement>('[data-panel-body="appearance"] input[aria-label="Isolate blending"]')?.click()
+  await settle(120)
+  const transparentGroup = findNode(documentStore.getState().document, transparencyGroup.id)
+  record(
+    'a group carries opacity, blend, and isolation',
+    transparentGroup !== null &&
+      transparentGroup.type === 'group' &&
+      transparentGroup.opacity === 0.5 &&
+      transparentGroup.blendMode === 'multiply' &&
+      transparentGroup.isolated === true,
+    transparentGroup !== null && transparentGroup.type === 'group'
+      ? `opacity ${String(transparentGroup.opacity)}, blend ${String(transparentGroup.blendMode)}, isolated ${String(transparentGroup.isolated)}`
+      : 'no group',
+  )
 
   return { passed: steps.every((step) => step.ok), steps }
 }

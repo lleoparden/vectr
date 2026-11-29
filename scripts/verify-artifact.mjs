@@ -204,6 +204,8 @@ const SINCE = {
   'object.invertOpacityMask': '0.6.7',
   setOpacityMask: '0.6.7',
   maskChildId: '0.6.7',
+  setGroupStyle: '0.6.10',
+  isolated: '0.6.10',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

@@ -46,6 +46,16 @@ export type SceneMask = SceneClip & {
   invert: boolean
 }
 
+/**
+ * One transparency boundary around a shape, in document order (outermost first). A group layer
+ * composites its subtree as a unit; a mask layer builds the luminance field and its following
+ * `maskContent` layer composites the content into that field with SrcIn (Phase 7.2).
+ */
+export type SceneLayer =
+  | { kind: 'group'; id: string; opacity: number; blendMode: BlendMode | null; isolated: boolean }
+  | ({ kind: 'mask' } & SceneMask)
+  | { kind: 'maskContent'; id: string }
+
 export type SceneShape = {
   id: NodeId
   kind: 'rect' | 'ellipse' | 'line' | 'polygon' | 'star' | 'arc' | 'path' | 'text' | 'image'
@@ -94,8 +104,8 @@ export type SceneShape = {
   assetId: string | null
   /** The clip in force for this shape, or null (issue #71). */
   clip: SceneClip | null
-  /** Opacity masks in force, outermost first (Phase 7.2). */
-  masks: SceneMask[]
+  /** Transparency boundaries in force, outermost first (Phase 7.2). */
+  layers: SceneLayer[]
   /** Image-only source crop and optional raster alpha mask. */
   crop: ImageCrop | null
   maskAssetId: string | null
@@ -143,7 +153,7 @@ function walkShapes(
   root: NodeId,
   into: SceneShape[],
   clip: SceneClip | null = null,
-  masks: SceneMask[] = [],
+  layers: SceneLayer[] = [],
 ): void {
   const nextX = x + node.transform.x * scaleX
   const nextY = y + node.transform.y * scaleY
@@ -161,7 +171,18 @@ function walkShapes(
         nextClip = placedOutline(clipChild, nextX, nextY, nextScaleX, nextScaleY)
       }
     }
-    let nextMasks = masks
+    let nextLayers = layers
+    const groupOpacity = node.opacity ?? 1
+    const groupBlend = node.blendMode === undefined || node.blendMode === 'normal' ? null : node.blendMode
+    const isolated = node.isolated === true
+    // A transparent, blended, or isolated group composites as one unit; the layer also contains
+    // the children's blend modes, which is what isolation means.
+    if (groupOpacity < 1 || groupBlend !== null || isolated) {
+      nextLayers = [
+        ...nextLayers,
+        { kind: 'group', id: `group:${node.id}`, opacity: groupOpacity, blendMode: groupBlend, isolated },
+      ]
+    }
     const maskId = node.maskChildId ?? null
     if (maskId !== null) {
       const maskChild = node.children.find((child) => child.id === maskId) ?? null
@@ -170,14 +191,16 @@ function walkShapes(
         const rgb = toRgb(maskChild.style.fill)
         const luminance = rgb === null ? 0 : (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255
         const inverted = node.maskInverted === true
-        nextMasks = [
-          ...masks,
-          {
-            ...placedOutline(maskChild, nextX, nextY, nextScaleX, nextScaleY),
-            id: `${node.id}:${maskId}`,
-            luma: luminance * maskChild.style.opacity,
-            invert: inverted,
-          },
+        const mask = {
+          ...placedOutline(maskChild, nextX, nextY, nextScaleX, nextScaleY),
+          id: `${node.id}:${maskId}`,
+          luma: luminance * maskChild.style.opacity,
+          invert: inverted,
+        }
+        nextLayers = [
+          ...nextLayers,
+          { kind: 'mask', ...mask },
+          { kind: 'maskContent', id: `${mask.id}:content` },
         ]
       }
     }
@@ -185,7 +208,7 @@ function walkShapes(
       if (child.hidden) continue
       // Clip and mask objects are not drawn: they define appearance.
       if ((clipId !== null && child.id === clipId) || (maskId !== null && child.id === maskId)) continue
-      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextMasks)
+      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextLayers)
     }
     return
   }
@@ -234,7 +257,7 @@ function walkShapes(
         }
       : null,
     clip,
-    masks,
+    layers,
     assetId: node.type === 'image' ? node.assetId : null,
     crop: node.type === 'image' ? { ...node.crop } : null,
     maskAssetId: node.type === 'image' ? node.maskAssetId : null,

@@ -339,6 +339,15 @@ export function validateDocument(document: Document): ValidationResult {
     if (node.maskInverted !== undefined && typeof node.maskInverted !== 'boolean') {
       return fail('invalid-index', `Group ${node.id} has a non-boolean mask inversion.`, node.id)
     }
+    if (node.opacity !== undefined && (!Number.isFinite(node.opacity) || node.opacity < 0 || node.opacity > 1)) {
+      return fail('non-finite', `Group ${node.id} has an opacity outside 0..1.`, node.id)
+    }
+    if (node.blendMode !== undefined && !BLEND_MODES.includes(node.blendMode)) {
+      return fail('invalid-index', `Group ${node.id} has an unsupported blend mode.`, node.id)
+    }
+    if (node.isolated !== undefined && typeof node.isolated !== 'boolean') {
+      return fail('invalid-index', `Group ${node.id} has a non-boolean isolate flag.`, node.id)
+    }
     const next = new Set(ancestry)
     next.add(node.id)
     for (const child of node.children) {

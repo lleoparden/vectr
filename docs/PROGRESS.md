@@ -1,6 +1,27 @@
 # Progress
 
 
+## Phase 7.2: transparency groups (2026-11-29)
+
+- **A group now has its own transparency** (format v21): `opacity` 0..1, `blendMode`, and an `isolated` flag, set by
+  one `setGroupStyle` command with an exact inverse and validated at both the command and file doors. Group opacity
+  composites the subtree as one unit; group blend composites it with the parent; Isolate Blending forces a layer so
+  the children's blend modes stay inside the group.
+- **The mask chain became a general layer chain.** `SceneShape.layers` is now an ordered list of boundaries —
+  group layer, mask field, mask content — built in document order. A group layer wraps its own mask, nested groups and
+  masks interleave correctly, and nested masks still multiply. The existing mask implementation moved onto this chain.
+- **Appearance group view** gains Opacity, Blend, and Isolate blending beside the mask controls, each one undo entry.
+  The group view is now a real Transparency panel rather than a mask-only view.
+- **Evidence:** 433 unit tests (command round trip/inverse, lock/range/blend refusals, validator, layer-chain order with
+  group + mask, nested groups, signature, save/reopen, and the three actions) and **188 packaged steps**, including a
+  group edited to 50% opacity, multiply, and isolation through the real controls. The rendered proof
+  (`docs/evidence/transparency-groups-0.6.10.png`) shows a 50% group, a multiplied group, and a masked group; the mask
+  regression proof (`docs/evidence/masks-regression-0.6.10.png`) re-renders the earlier mask cases unchanged. **Memory:**
+  300 transparent groups (660 shapes, 60 masks, 300 group layers) measured **433 MiB working set / 579 MB private** on a
+  fresh profile, inside the 600 MiB idle budget.
+- **Declared limits:** knockout groups are not built; groups have no effects of their own; group blending uses the same
+  sixteen Skia modes as objects; and masks remain group-owned, vector-only, solid-fill luminance.
+
 ## Phase 7.1: reorderable effect stack (2026-11-29)
 
 - **`Style.effects` is a real stack now.** An object can carry multiple drop shadows and glows, add and remove them,

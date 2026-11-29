@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 14
-/** Versions this build still opens. v14 adds the blur effect (Phase 7.3). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+export const FORMAT_VERSION = 15
+/** Versions this build still opens. v15 adds the glow effect (Phase 7.3). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 
 export type NodeId = string
 
@@ -124,7 +124,16 @@ export type Blur = {
 }
 
 /** Non-destructive appearance effects, painted beneath or around the object (Phase 7). */
-export type Effect = DropShadow | Blur
+export type Glow = {
+  type: 'glow'
+  /** Gaussian radius in scene units. */
+  radius: number
+  color: string
+  /** 0..1 */
+  opacity: number
+}
+
+export type Effect = DropShadow | Blur | Glow
 
 export type Style = {
   /** CSS hex color, for example `#4f7cff`. */

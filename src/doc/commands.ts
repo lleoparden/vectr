@@ -906,6 +906,13 @@ export function applyCommand(document: Document, command: Command): CommandResul
             if (!Number.isFinite(effect.radius) || effect.radius < 0 || effect.radius > 100) {
               return rejected('invalid-index', 'A blur is out of range.')
             }
+          } else if (effect.type === 'glow') {
+            if (!Number.isFinite(effect.radius) || effect.radius < 0 || effect.radius > 100) {
+              return rejected('invalid-index', 'A glow radius is out of range.')
+            }
+            if (!Number.isFinite(effect.opacity) || effect.opacity < 0 || effect.opacity > 1) {
+              return rejected('invalid-index', 'A glow opacity is out of range.')
+            }
           } else {
             return rejected('invalid-index', 'Unknown effect.')
           }

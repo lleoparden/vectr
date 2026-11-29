@@ -196,6 +196,7 @@ const SINCE = {
   'object.shadow': '0.6.1',
   dropShadow: '0.6.1',
   'object.blur': '0.6.2',
+  'object.glow': '0.6.3',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

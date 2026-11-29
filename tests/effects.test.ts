@@ -45,6 +45,17 @@ test('a blur is stored alongside a shadow and refuses an out-of-range radius', (
   assert.equal(bad.ok, false)
 })
 
+test('a glow stores its colour and opacity and refuses bad ranges', () => {
+  const { document, id } = fixture()
+  const glow = { type: 'glow' as const, radius: 14, color: '#E07C7B', opacity: 0.6 }
+  const applied = applyCommand(document, { type: 'setEffects', nodeId: id, effects: [glow] })
+  assert.equal(applied.ok, true)
+  if (!applied.ok) return
+  assert.deepEqual((findNode(applied.document, id) as RectNode).style.effects, [glow])
+  assert.equal(applyCommand(applied.document, { type: 'setEffects', nodeId: id, effects: [{ ...glow, opacity: 2 }] }).ok, false)
+  assert.equal(applyCommand(applied.document, { type: 'setEffects', nodeId: id, effects: [{ ...glow, radius: 200 }] }).ok, false)
+})
+
 test('effects are refused on text, groups, and out-of-range shadows', () => {
   const { document } = fixture()
   const text = createText('Text', 0, 0, 'x')

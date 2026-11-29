@@ -60,7 +60,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 | Document, undo/redo, autosave, recovery | Shipped, 426 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
-| Appearance | Shipped: drop shadow, blur, glow, and appearance stacks; per-layer gradients. No effect gallery or effect reorder |
+| Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, appearance stacks, and per-layer gradients. No effect gallery |
 | Transparency | Shipped: opacity masks, clipping masks, isolation mode. No knockout/transparency groups |
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
 | Text | Point, area, path, live-threaded, vertical, outlines, and missing-font resolution. No character/paragraph style presets |

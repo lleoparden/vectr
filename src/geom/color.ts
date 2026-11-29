@@ -37,8 +37,70 @@ export function isLightColor(hex: string): boolean {
   return (rgb.r * 0.2126 + rgb.g * 0.7152 + rgb.b * 0.0722) / 255 > 0.55
 }
 
-/** The quick palette the panels offer, kept in one place so every colour control agrees. */
-export const PANEL_SWATCHES = [
+export type Hsl = { h: number; s: number; l: number }
+
+/** Converts a document hex colour to HSL; h is degrees, s and l are 0..1. */
+export function toHsl(hex: string): Hsl | null {
+  const rgb = toRgb(hex)
+  if (rgb === null) return null
+  const r = rgb.r / 255
+  const g = rgb.g / 255
+  const b = rgb.b / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  if (max === min) return { h: 0, s: 0, l }
+  const delta = max - min
+  const s = l > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+  let h: number
+  if (max === r) h = (g - b) / delta + (g < b ? 6 : 0)
+  else if (max === g) h = (b - r) / delta + 2
+  else h = (r - g) / delta + 4
+  return { h: h * 60, s, l }
+}
+
+/** Converts HSL back to a document hex colour, clamping every component. */
+export function fromHsl(hsl: Hsl): string {
+  const h = ((hsl.h % 360) + 360) % 360
+  const s = Math.max(0, Math.min(1, hsl.s))
+  const l = Math.max(0, Math.min(1, hsl.l))
+  const c = (1 - Math.abs(2 * l - 1)) * s
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
+  const m = l - c / 2
+  let rgb: [number, number, number]
+  if (h < 60) rgb = [c, x, 0]
+  else if (h < 120) rgb = [x, c, 0]
+  else if (h < 180) rgb = [0, c, x]
+  else if (h < 240) rgb = [0, x, c]
+  else if (h < 300) rgb = [x, 0, c]
+  else rgb = [c, 0, x]
+  const channel = (value: number) => Math.round(Math.max(0, Math.min(1, value + m)) * 255)
+  return `#${[channel(rgb[0]), channel(rgb[1]), channel(rgb[2])]
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('')}`
+}
+
+/** A hue rotation, saturation multiplier, and lightness offset applied to one colour. */
+export type RecolourShift = {
+  /** Degrees, -180..180. */
+  hue: number
+  /** Percent, 0..200. */
+  saturation: number
+  /** Percentage points, -100..100. */
+  lightness: number
+}
+
+export function recolourHex(hex: string, shift: RecolourShift): string {
+  const hsl = toHsl(hex)
+  if (hsl === null) return hex
+  return fromHsl({
+    h: hsl.h + shift.hue,
+    s: hsl.s * (shift.saturation / 100),
+    l: hsl.l + shift.lightness / 100,
+  })
+}
+
+/** The quick palette the panels offer, kept in one place so every colour control agrees. */export const PANEL_SWATCHES = [
   '#000000',
   '#1e1e23',
   '#3c3c45',

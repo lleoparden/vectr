@@ -69,6 +69,8 @@ export type WorkspaceState = {
   missingFontsOpen: boolean
   /** The Effect Gallery dialog, opened from Object ▸ Effect Gallery (Phase 7.3). */
   effectGalleryOpen: boolean
+  /** The Recolour Artwork dialog, opened from Object ▸ Recolour… (Phase 7.5). */
+  recolourOpen: boolean
   /** What the shape and text tools draw with, and which shape member is showing. */
   creationDefaults: CreationDefaults
   /** The artboard the status bar, Fit Artboard, and new objects use; null means the first one. */
@@ -131,6 +133,7 @@ export class WorkspaceStore {
   offsetDistance: 10,
   missingFontsOpen: false,
   effectGalleryOpen: false,
+  recolourOpen: false,
       creationDefaults: { ...INITIAL_CREATION_DEFAULTS },
       activeArtboardId: null,
       isolatedGroupId: null,
@@ -279,6 +282,11 @@ export class WorkspaceStore {
   /** Opens or closes the Effect Gallery dialog. */
   setEffectGalleryOpen(effectGalleryOpen: boolean) {
     this.update({ effectGalleryOpen })
+  }
+
+  /** Opens or closes the Recolour Artwork dialog. */
+  setRecolourOpen(recolourOpen: boolean) {
+    this.update({ recolourOpen })
   }
 
   setOffsetDistance(offsetDistance: number) {

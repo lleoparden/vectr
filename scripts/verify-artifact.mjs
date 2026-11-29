@@ -211,6 +211,8 @@ const SINCE = {
   effectGalleryOpen: '0.7.3',
   addPattern: '0.7.4',
   patternId: '0.7.4',
+  'object.recolour': '0.7.5',
+  recolourOpen: '0.7.5',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

@@ -2650,3 +2650,15 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   pattern is active and disables adding a fill layer, so the control the user sees matches what paints.
 - **Four built-in motifs only:** dots, stripes, grid, and checks. Arbitrary pattern artwork needs a pattern editor and
   vector tiles, which this slice does not pretend to have.
+
+## 2026-11-29 - Recolour is an HSL shift over the existing style, not a palette engine
+
+- **One mapping, no new model:** `recolourStyle` maps every colour the style can paint, then the action dispatches the
+  existing `setStyle`. History, locking, validation, and the exact inverse are the existing doors; no format change.
+- **Hue rotation plus saturation/lightness is the scope:** it covers the useful recolour job without promising
+  Illustrator's assign-colours, colour groups, or per-colour replacement. Those need a palette model this build does
+  not have.
+- **Patterns are skipped:** a pattern swatch is shared document data, so recolouring one patterned object would change
+  every use. The action reports and leaves them alone instead of surprising the user.
+- **No live preview:** Apply is one undo entry. A preview would need a non-destructive render overlay, which is a
+  separate interaction project.

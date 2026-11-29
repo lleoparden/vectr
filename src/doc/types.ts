@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 22
-/** Versions this build still opens. v22 adds knockout groups (Phase 7.2). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+export const FORMAT_VERSION = 23
+/** Versions this build still opens. v23 adds document pattern swatches (Phase 7.4). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
 
 export type NodeId = string
 
@@ -37,6 +37,20 @@ export type StrokeJoin = 'miter' | 'round' | 'bevel'
 export type StrokeAlign = 'center' | 'inside' | 'outside'
 /** A named colour in the document, optionally defined in CMYK or flagged as a spot ink. */
 export type Swatch = { id: string; name: string; color: string; cmyk?: Cmyk; spot?: boolean }
+
+/** The built-in pattern motifs a swatch can paint (Phase 7.4). */
+export type PatternMotif = 'dots' | 'stripes' | 'grid' | 'checks'
+
+/** A document pattern swatch: a two-colour tile repeated across a fill. */
+export type Pattern = {
+  id: string
+  name: string
+  motif: PatternMotif
+  foreground: string
+  background: string
+  /** Tile edge in scene units, 2..128. */
+  scale: number
+}
 
 export type Stroke = {
   color: string
@@ -177,6 +191,8 @@ export type Style = {
   gradient?: FillGradient | null
   /** Which part of the object the gradient paints; absent means the fill (issue #70). */
   gradientTarget?: 'fill' | 'stroke' | 'both'
+  /** A document pattern that paints the fill; takes precedence over the gradient (Phase 7.4). */
+  patternId?: string
   /** How the fill composites with what is beneath it; absent means normal (issue #71). */
   blendMode?: BlendMode
   /** 0..1, applied to the node and its subtree. */
@@ -404,6 +420,8 @@ export type Document = {
   guides?: Guide[]
   /** Named colours; absent in files written before swatches existed. */
   swatches?: Swatch[]
+  /** Pattern swatches; absent in files written before patterns existed (Phase 7.4). */
+  patterns?: Pattern[]
 }
 
 export function createTransform(x = 0, y = 0): Transform {

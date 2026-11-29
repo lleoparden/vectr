@@ -50,6 +50,7 @@ import type { Point } from '../geom/transform.ts'
 import { wrapText } from '../doc/textWrap.ts'
 import { availableFamilies, missingFontFamilies, textNodesWithMissingFonts } from '../doc/missingFonts.ts'
 import { effectPresetById } from '../doc/effectPresets.ts'
+import { MAX_PATTERNS, PATTERN_MOTIFS } from '../doc/patterns.ts'
 import type { DropShadow, Effect, Glow } from '../doc/types.ts'
 import { localToScene } from '../doc/pathEdit.ts'
 import { parseTrueType, textOutlineContours, type TrueTypeFont } from '../geom/ttf.ts'
@@ -1281,8 +1282,92 @@ export function updateSelectionGlow(patch: Partial<Glow>): void {
   if (own) documentStore.commitTransaction()
 }
 
-/** Opens the Effect Gallery dialog (Object ▸ Effect Gallery). */
-export function openEffectGallery(): void {
+/** Shapes a pattern fill can paint: filled vector leaves without a fill stack. */
+function patternTargets(): ShapeNode[] {
+  const { document, selection } = documentStore.getState()
+  return selection
+    .map((id) => findNode(document, id))
+    .filter(
+      (node): node is ShapeNode =>
+        node !== null &&
+        node.type !== 'group' &&
+        node.type !== 'text' &&
+        node.type !== 'image' &&
+        node.type !== 'line' &&
+        node.style.fills === undefined,
+    )
+}
+
+/** Creates a pattern swatch from the first selected shape and applies it to all targets. */
+export function newPatternFromSelection(): void {
+  const targets = patternTargets()
+  if (targets.length === 0) {
+    documentStore.reportError('invalid-parent', 'Select a filled vector shape to start a pattern.')
+    return
+  }
+  const document = documentStore.getState().document
+  const patterns = document.patterns ?? []
+  if (patterns.length >= MAX_PATTERNS) {
+    documentStore.reportError('invalid-index', `A document may hold ${MAX_PATTERNS} patterns.`)
+    return
+  }
+  let number = patterns.length + 1
+  while (patterns.some((pattern) => pattern.name === `Pattern ${number}`)) number += 1
+  const pattern = {
+    id: `pattern-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name: `Pattern ${number}`,
+    motif: PATTERN_MOTIFS[patterns.length % PATTERN_MOTIFS.length],
+    foreground: targets[0].style.fill,
+    background: '#F3EEE8',
+    scale: 12,
+  } as const
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('new pattern')
+  documentStore.dispatch({ type: 'addPattern', pattern }, 'new pattern')
+  for (const target of targets) {
+    documentStore.dispatch(
+      { type: 'setStyle', nodeId: target.id, style: { ...target.style, patternId: pattern.id } },
+      'new pattern',
+    )
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Applies a document pattern to the selection's fill, or clears it with null. */
+export function setSelectionPattern(patternId: string | null): void {
+  const targets = patternTargets()
+  if (targets.length === 0) {
+    documentStore.reportError('invalid-parent', 'Select a filled vector shape to apply a pattern.')
+    return
+  }
+  if (patternId !== null && !(documentStore.getState().document.patterns ?? []).some((pattern) => pattern.id === patternId)) {
+    documentStore.reportError('invalid-index', `Pattern ${patternId} does not exist.`)
+    return
+  }
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('pattern fill')
+  for (const target of targets) {
+    documentStore.dispatch(
+      {
+        type: 'setStyle',
+        nodeId: target.id,
+        style: { ...target.style, patternId: patternId === null ? undefined : patternId },
+      },
+      'pattern fill',
+    )
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Edits one pattern definition; every object using it updates. */
+export function updatePattern(
+  patternId: string,
+  patch: { name?: string; motif?: 'dots' | 'stripes' | 'grid' | 'checks'; foreground?: string; background?: string; scale?: number },
+): void {
+  documentStore.dispatch({ type: 'setPattern', patternId, ...patch }, 'pattern')
+}
+
+/** Opens the Effect Gallery dialog (Object ▸ Effect Gallery). */export function openEffectGallery(): void {
   workspaceStore.setEffectGalleryOpen(true)
 }
 

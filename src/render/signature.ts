@@ -28,6 +28,7 @@ function shapeSignature(shape: SceneShape): string {
   if (shape.clip !== null) signature += `,clip:${shape.clip}`
   if (shape.layers.length > 0) signature += `,layers:${JSON.stringify(shape.layers)}`
   if (shape.knockout) signature += ',knockout'
+  if (shape.pattern !== null) signature += `,pattern:${JSON.stringify(shape.pattern)}`
   // Text content and metrics affect pixels exactly as geometry does.
   if (shape.text !== null) {
     signature += `,${shape.text.content},${shape.text.fontSize},${shape.text.fontFamily},${shape.text.align},${shape.text.lineHeight}`

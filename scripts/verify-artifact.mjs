@@ -209,6 +209,8 @@ const SINCE = {
   knockout: '0.6.11',
   'object.effectGallery': '0.7.3',
   effectGalleryOpen: '0.7.3',
+  addPattern: '0.7.4',
+  patternId: '0.7.4',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

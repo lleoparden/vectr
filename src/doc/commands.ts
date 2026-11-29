@@ -26,6 +26,7 @@ import { validateDestination, validateRemovable, type ValidationCode } from './v
 import { strokeStyleProblem } from './strokeStyle.ts'
 import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
+import { MAX_PATTERNS, patternProblem } from './patterns.ts'
 import {
   BLEND_MODES,
   isGroup,
@@ -36,6 +37,8 @@ import {
   type Cmyk,
   type Effect,
   type FillLayer,
+  type Pattern,
+  type PatternMotif,
   type StrokeLayer,
   type Guide,
   type Swatch,
@@ -85,6 +88,18 @@ export type Command =
   | { type: 'addSwatch'; swatch: Swatch }
   | { type: 'removeSwatch'; swatchId: string }
   | { type: 'setSwatch'; swatchId: string; name?: string; color?: string; cmyk?: Cmyk | null; spot?: boolean }
+  /** Pattern swatches are document data (Phase 7.4). */
+  | { type: 'addPattern'; pattern: Pattern }
+  | { type: 'removePattern'; patternId: string }
+  | {
+      type: 'setPattern'
+      patternId: string
+      name?: string
+      motif?: PatternMotif
+      foreground?: string
+      background?: string
+      scale?: number
+    }
   | { type: 'removeGuide'; guideId: string }
   | { type: 'setGuide'; guideId: string; position: number }
   /** Replaces a path's anchors with a simplification of its flattened outline (Phase 5.6). */
@@ -516,6 +531,65 @@ export function applyCommand(document: Document, command: Command): CommandResul
           ),
         }),
         inverse: { type: 'setSwatch', swatchId: swatch.id, name: swatch.name, color: swatch.color, cmyk: swatch.cmyk ?? null, spot: swatch.spot },
+      }
+    }
+
+    case 'addPattern': {
+      const patterns = document.patterns ?? []
+      if (patterns.some((pattern) => pattern.id === command.pattern.id)) {
+        return rejected('duplicate-id', `Pattern ${command.pattern.id} already exists.`)
+      }
+      if (patterns.length >= MAX_PATTERNS) {
+        return rejected('invalid-index', `A document may hold ${MAX_PATTERNS} patterns.`)
+      }
+      const problem = patternProblem(command.pattern)
+      if (problem !== null) return rejected(problem.code, problem.message)
+      return {
+        ok: true,
+        document: withRevision({ ...document, patterns: [...patterns, { ...command.pattern }] }),
+        inverse: { type: 'removePattern', patternId: command.pattern.id },
+      }
+    }
+
+    case 'removePattern': {
+      const patterns = document.patterns ?? []
+      const pattern = patterns.find((candidate) => candidate.id === command.patternId)
+      if (pattern === undefined) return rejected('absent-node', `Pattern ${command.patternId} does not exist.`)
+      const inUse = (node: LayerNode): boolean =>
+        isGroup(node)
+          ? node.children.some(inUse)
+          : node.style.patternId === command.patternId
+      if (inUse(document.root)) {
+        return rejected('invalid-index', `Pattern ${command.patternId} is still used by artwork.`)
+      }
+      return {
+        ok: true,
+        document: withRevision({ ...document, patterns: patterns.filter((candidate) => candidate.id !== pattern.id) }),
+        inverse: { type: 'addPattern', pattern: { ...pattern } },
+      }
+    }
+
+    case 'setPattern': {
+      const patterns = document.patterns ?? []
+      const pattern = patterns.find((candidate) => candidate.id === command.patternId)
+      if (pattern === undefined) return rejected('absent-node', `Pattern ${command.patternId} does not exist.`)
+      const next: Pattern = {
+        ...pattern,
+        name: command.name === undefined ? pattern.name : command.name.trim(),
+        motif: command.motif ?? pattern.motif,
+        foreground: command.foreground ?? pattern.foreground,
+        background: command.background ?? pattern.background,
+        scale: command.scale ?? pattern.scale,
+      }
+      const problem = patternProblem(next)
+      if (problem !== null) return rejected(problem.code, problem.message)
+      return {
+        ok: true,
+        document: withRevision({
+          ...document,
+          patterns: patterns.map((candidate) => (candidate.id === pattern.id ? next : candidate)),
+        }),
+        inverse: { type: 'setPattern', patternId: pattern.id, ...pattern },
       }
     }
 

@@ -10,7 +10,7 @@ import { artboardRects, type ArtboardRect } from '../doc/artboards.ts'
 import { clipPolygon } from '../geom/shapeGeometry.ts'
 import { toRgb } from '../geom/color.ts'
 import type { PathAnchor } from '../geom/path.ts'
-import type { BlendMode, Effect, FillGradient, FillLayer, PathFillRule, Stroke, StrokeLayer } from '../doc/types.ts'
+import type { BlendMode, Effect, FillGradient, FillLayer, PathFillRule, Pattern, Stroke, StrokeLayer } from '../doc/types.ts'
 import { isGroup, isText, type Document, type ImageCrop, type LayerNode, type LeafNode, type NodeId, type TextAlign } from '../doc/types.ts'
 
 /** Everything the renderer needs to draw one text node (issue #16). */
@@ -108,6 +108,8 @@ export type SceneShape = {
   layers: SceneLayer[]
   /** True when an ancestor group is a knockout group; the renderer erases lower siblings first. */
   knockout: boolean
+  /** Resolved pattern swatch painting the fill, or null (Phase 7.4). */
+  pattern: Pattern | null
   /** Image-only source crop and optional raster alpha mask. */
   crop: ImageCrop | null
   maskAssetId: string | null
@@ -157,6 +159,7 @@ function walkShapes(
   clip: SceneClip | null = null,
   layers: SceneLayer[] = [],
   knockout = false,
+  patterns: Map<string, Pattern> = new Map(),
 ): void {
   const nextX = x + node.transform.x * scaleX
   const nextY = y + node.transform.y * scaleY
@@ -220,7 +223,7 @@ function walkShapes(
       if (child.hidden) continue
       // Clip and mask objects are not drawn: they define appearance.
       if ((clipId !== null && child.id === clipId) || (maskId !== null && child.id === maskId)) continue
-      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextLayers, nextKnockout)
+      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextLayers, nextKnockout, patterns)
     }
     return
   }
@@ -249,6 +252,7 @@ function walkShapes(
     fill: node.style.fill,
     gradient: node.style.gradient ?? null,
     gradientTarget: node.style.gradientTarget ?? null,
+    pattern: node.style.patternId === undefined ? null : (patterns.get(node.style.patternId) ?? null),
     stroke: node.style.stroke,
     opacity: opacity * node.style.opacity,
     blendMode: node.style.blendMode ?? null,
@@ -281,10 +285,11 @@ function walkShapes(
 export function buildScene(document: Document): Scene {
   const shapes: SceneShape[] = []
   const byRoot: Array<{ root: NodeId; shapes: SceneShape[] }> = []
+  const patternMap = new Map((document.patterns ?? []).map((pattern) => [pattern.id, pattern]))
   for (const root of document.root.children) {
     if (root.hidden) continue
     const rootShapes: SceneShape[] = []
-    walkShapes(root, 0, 0, 1, 1, 1, root.id, rootShapes)
+    walkShapes(root, 0, 0, 1, 1, 1, root.id, rootShapes, null, [], false, patternMap)
     shapes.push(...rootShapes)
     byRoot.push({ root: root.id, shapes: rootShapes })
   }

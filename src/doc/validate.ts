@@ -11,6 +11,7 @@ import { MAX_TEXT_LENGTH } from './document.ts'
 import { BLEND_MODES, isGroup, isImage, isShape, isText, SUPPORTED_FORMAT_VERSION_LIST, type Document, type GroupNode, type LayerNode, type NodeId } from './types.ts'
 import { strokeStyleProblem } from './strokeStyle.ts'
 import { gradientProblem } from './gradient.ts'
+import { effectsProblem } from './effects.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -110,8 +111,7 @@ export function validateShapeGeometry(node: LayerNode): ValidationResult | null 
       }
     }
     const strokes = node.style.strokes
-    if (strokes !== undefined) {
-      if (!Array.isArray(strokes) || strokes.length === 0 || strokes.length > 8) {
+    if (strokes !== undefined) {      if (!Array.isArray(strokes) || strokes.length === 0 || strokes.length > 8) {
         return fail('invalid-index', `Node ${node.id} has an unusable stroke stack.`, node.id)
       }
       for (const layer of strokes) {
@@ -130,6 +130,14 @@ export function validateShapeGeometry(node: LayerNode): ValidationResult | null 
           }
         }
       }
+    }
+    const effects = node.style.effects
+    if (effects !== undefined) {
+      if (isText(node) || isImage(node) || node.type === 'line') {
+        return fail('invalid-parent', `Node ${node.id} carries effects the renderer cannot apply.`, node.id)
+      }
+      const problem = effectsProblem(effects)
+      if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
     }
   }
   if (node.type === 'path') {

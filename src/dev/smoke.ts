@@ -2814,6 +2814,51 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     strokeGradientLayer?.gradient === undefined ? 'no gradient' : strokeGradientLayer.gradient.type,
   )
 
+  // 43. Effect stack: multiple shadows/glows keep their paint order, and a type toggle leaves the
+  // other effect types alone.
+  const effectRect = createRect('Effect stack fixture', 4900, 300, 140, 100)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [effectRect] }, 'effect stack fixture')
+  documentStore.setSelection([effectRect.id])
+  await settle(80)
+  if (document.querySelector('[data-panel-body="appearance"]') === null) {
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+      .find((button) => button.textContent?.trim() === 'Appearance')
+      ?.click()
+    await settle(120)
+  }
+  document.querySelector<HTMLButtonElement>('[data-add-shadow]')?.click()
+  await settle(80)
+  document.querySelector<HTMLButtonElement>('[data-add-shadow]')?.click()
+  await settle(80)
+  document.querySelector<HTMLButtonElement>('[data-add-glow]')?.click()
+  await settle(120)
+  const stackedEffectsNode = findNode(documentStore.getState().document, effectRect.id)
+  const stackedEffects =
+    stackedEffectsNode !== null && stackedEffectsNode.type !== 'group' ? stackedEffectsNode.style.effects : undefined
+  document.querySelector<HTMLButtonElement>('button[aria-label="Move Glow 1 down"]')?.click()
+  await settle(100)
+  const reorderedEffectsNode = findNode(documentStore.getState().document, effectRect.id)
+  const reorderedEffects =
+    reorderedEffectsNode !== null && reorderedEffectsNode.type !== 'group' ? reorderedEffectsNode.style.effects : undefined
+  record(
+    'two shadows and a glow stack and reorder',
+    stackedEffects?.map((effect) => effect.type).join(',') === 'dropShadow,dropShadow,glow' &&
+      reorderedEffects?.map((effect) => effect.type).join(',') === 'dropShadow,glow,dropShadow',
+    `${stackedEffects?.map((effect) => effect.type).join(',')} -> ${reorderedEffects?.map((effect) => effect.type).join(',')}`,
+  )
+  runEditorAction('object.shadow')
+  await settle(100)
+  const shadowToggled = findNode(documentStore.getState().document, effectRect.id)
+  const shadowToggledEffects =
+    shadowToggled !== null && shadowToggled.type !== 'group' ? shadowToggled.style.effects : undefined
+  record(
+    'turning shadows off leaves the glow in place',
+    shadowToggledEffects?.map((effect) => effect.type).join(',') === 'glow',
+    shadowToggledEffects?.map((effect) => effect.type).join(',') ?? 'no effects',
+  )
+  documentStore.undo()
+  await settle(100)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

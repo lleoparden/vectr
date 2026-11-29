@@ -25,6 +25,7 @@ import { ALLOWED_IMAGE_MIME, MAX_ASSETS } from './assets.ts'
 import { validateDestination, validateRemovable, type ValidationCode } from './validate.ts'
 import { strokeStyleProblem } from './strokeStyle.ts'
 import { gradientProblem } from './gradient.ts'
+import { effectsProblem } from './effects.ts'
 import {
   isGroup,
   isShape,
@@ -1075,37 +1076,13 @@ export function applyCommand(document: Document, command: Command): CommandResul
       const node = findNode(document, command.nodeId)
       if (node === null) return rejected('absent-node', `Node ${command.nodeId} does not exist.`)
       if (isGroup(node)) return rejected('invalid-parent', 'A group has no effects of its own.')
-      if (node.type === 'text' || node.type === 'image') {
-        return rejected('invalid-parent', 'Effects are supported on vector shapes in this build.')
+      if (node.type === 'text' || node.type === 'image' || node.type === 'line') {
+        return rejected('invalid-parent', 'Effects are supported on filled vector shapes in this build.')
       }
       if (isLocked(document, command.nodeId)) return rejected('locked', `Node ${command.nodeId} is locked.`)
       if (command.effects !== null) {
-        if (!Array.isArray(command.effects) || command.effects.length > 8) {
-          return rejected('invalid-index', 'An effect stack holds at most eight effects.')
-        }
-        for (const effect of command.effects) {
-          if (effect.type === 'dropShadow') {
-            if (![effect.x, effect.y, effect.blur, effect.opacity].every((value) => Number.isFinite(value))) {
-              return rejected('non-finite', 'A shadow needs finite numbers.')
-            }
-            if (effect.blur < 0 || effect.blur > 500 || effect.opacity < 0 || effect.opacity > 1) {
-              return rejected('invalid-index', 'A shadow is out of range.')
-            }
-          } else if (effect.type === 'blur') {
-            if (!Number.isFinite(effect.radius) || effect.radius < 0 || effect.radius > 100) {
-              return rejected('invalid-index', 'A blur is out of range.')
-            }
-          } else if (effect.type === 'glow') {
-            if (!Number.isFinite(effect.radius) || effect.radius < 0 || effect.radius > 100) {
-              return rejected('invalid-index', 'A glow radius is out of range.')
-            }
-            if (!Number.isFinite(effect.opacity) || effect.opacity < 0 || effect.opacity > 1) {
-              return rejected('invalid-index', 'A glow opacity is out of range.')
-            }
-          } else {
-            return rejected('invalid-index', 'Unknown effect.')
-          }
-        }
+        const problem = effectsProblem(command.effects)
+        if (problem !== null) return rejected(problem.code, problem.message)
       }
       const previous = node.style.effects === undefined ? null : node.style.effects.map((effect) => ({ ...effect }))
       return {

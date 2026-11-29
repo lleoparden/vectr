@@ -1122,16 +1122,22 @@ function shadowTargets(): Array<{ id: NodeId; effects: Effect[] | null }> {
   return targets
 }
 
-/** Toggles a default drop shadow on the selected vector shapes, one undo entry. */
+/** Toggles drop shadows on the selected vector shapes, one undo entry. */
 export function toggleSelectionShadow(): void {
   const targets = shadowTargets()
   if (targets.length === 0) return
-  const clearing = targets.some((target) => target.effects !== null && target.effects.length > 0)
+  const clearing = targets.some((target) => (target.effects ?? []).some((effect) => effect.type === 'dropShadow'))
   const own = !documentStore.inTransaction()
   if (own) documentStore.beginTransaction('drop shadow')
   for (const target of targets) {
+    const existing = target.effects ?? []
+    const blurs = existing.filter((effect) => effect.type === 'blur')
+    const stack = existing.filter((effect) => effect.type !== 'blur')
+    const next = clearing
+      ? [...stack.filter((effect) => effect.type !== 'dropShadow'), ...blurs]
+      : [...stack, { ...DEFAULT_SHADOW }, ...blurs]
     documentStore.dispatch(
-      { type: 'setEffects', nodeId: target.id, effects: clearing ? null : [{ ...DEFAULT_SHADOW }] },
+      { type: 'setEffects', nodeId: target.id, effects: next.length === 0 ? null : next },
       'drop shadow',
     )
   }
@@ -1164,9 +1170,9 @@ export function toggleSelectionBlur(): void {
   if (own) documentStore.beginTransaction('blur')
   for (const target of targets) {
     const existing = target.effects ?? []
-    const next = clearing
-      ? existing.filter((effect) => effect.type !== 'blur')
-      : [...existing, { type: 'blur' as const, radius: DEFAULT_BLUR }]
+    const blurs = existing.filter((effect) => effect.type === 'blur')
+    const stack = existing.filter((effect) => effect.type !== 'blur')
+    const next = clearing ? [...stack] : [...stack, ...blurs, { type: 'blur' as const, radius: DEFAULT_BLUR }]
     documentStore.dispatch({ type: 'setEffects', nodeId: target.id, effects: next.length === 0 ? null : next }, 'blur')
   }
   if (own) documentStore.commitTransaction()
@@ -1198,10 +1204,15 @@ export function toggleSelectionGlow(): void {
   if (own) documentStore.beginTransaction('glow')
   for (const target of targets) {
     const existing = target.effects ?? []
+    const blurs = existing.filter((effect) => effect.type === 'blur')
+    const stack = existing.filter((effect) => effect.type !== 'blur')
     const next = clearing
-      ? existing.filter((effect) => effect.type !== 'glow')
-      : [...existing, { ...DEFAULT_GLOW }]
-    documentStore.dispatch({ type: 'setEffects', nodeId: target.id, effects: next.length === 0 ? null : next }, 'glow')
+      ? [...stack.filter((effect) => effect.type !== 'glow'), ...blurs]
+      : [...stack, { ...DEFAULT_GLOW }, ...blurs]
+    documentStore.dispatch(
+      { type: 'setEffects', nodeId: target.id, effects: next.length === 0 ? null : next },
+      'glow',
+    )
   }
   if (own) documentStore.commitTransaction()
 }
@@ -1215,6 +1226,84 @@ export function updateSelectionGlow(patch: Partial<Glow>): void {
   for (const target of targets) {
     const next: Effect[] = (target.effects ?? []).map((effect) => (effect.type === 'glow' ? { ...effect, ...patch } : effect))
     documentStore.dispatch({ type: 'setEffects', nodeId: target.id, effects: next }, 'glow')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Appends one effect to the selection's stack, one undo entry. */
+export function addSelectionEffect(type: 'dropShadow' | 'glow'): void {
+  const targets = shadowTargets()
+  if (targets.length === 0) return
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction(type === 'dropShadow' ? 'add shadow' : 'add glow')
+  for (const target of targets) {
+    const existing = target.effects ?? []
+    if (existing.length >= 8) continue
+    const blurs = existing.filter((effect) => effect.type === 'blur')
+    const stack = existing.filter((effect) => effect.type !== 'blur')
+    const effect: Effect = type === 'dropShadow' ? { ...DEFAULT_SHADOW } : { ...DEFAULT_GLOW }
+    documentStore.dispatch(
+      {
+        type: 'setEffects',
+        nodeId: target.id,
+        effects: [...stack.map((entry) => ({ ...entry })), effect, ...blurs],
+      },
+      type === 'dropShadow' ? 'add shadow' : 'add glow',
+    )
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Edits one effect in the stack, one undo entry. */
+export function updateEffect(index: number, patch: Partial<DropShadow> & Partial<Glow>): void {
+  const targets = shadowTargets()
+  if (targets.length === 0) return
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('effect')
+  for (const target of targets) {
+    const existing = target.effects ?? []
+    if (index < 0 || index >= existing.length) continue
+    const next = existing.map((effect, i) => (i === index ? ({ ...effect, ...patch } as Effect) : effect))
+    documentStore.dispatch({ type: 'setEffects', nodeId: target.id, effects: next }, 'effect')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Removes one effect by index; the last removal clears the stack. */
+export function removeEffect(index: number): void {
+  const targets = shadowTargets()
+  if (targets.length === 0) return
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('remove effect')
+  for (const target of targets) {
+    const existing = target.effects ?? []
+    if (index < 0 || index >= existing.length) continue
+    const next = existing.filter((_, i) => i !== index)
+    documentStore.dispatch(
+      { type: 'setEffects', nodeId: target.id, effects: next.length === 0 ? null : next },
+      'remove effect',
+    )
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Moves one effect down or up the beneath-the-object stack, one undo entry. */
+export function moveEffect(index: number, delta: -1 | 1): void {
+  const targets = shadowTargets()
+  if (targets.length === 0) return
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('reorder effect')
+  for (const target of targets) {
+    const existing = target.effects ?? []
+    const stack = existing.filter((effect) => effect.type !== 'blur')
+    const blurs = existing.filter((effect) => effect.type === 'blur')
+    const nextIndex = index + delta
+    if (index < 0 || index >= stack.length || nextIndex < 0 || nextIndex >= stack.length) continue
+    const next = [...stack]
+    const moved = next[index]
+    next[index] = next[nextIndex]
+    next[nextIndex] = moved
+    documentStore.dispatch({ type: 'setEffects', nodeId: target.id, effects: [...next, ...blurs] }, 'reorder effect')
   }
   if (own) documentStore.commitTransaction()
 }

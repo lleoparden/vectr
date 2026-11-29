@@ -1,6 +1,28 @@
 # Progress
 
 
+## Phase 7.1: reorderable effect stack (2026-11-29)
+
+- **`Style.effects` is a real stack now.** An object can carry multiple drop shadows and glows, add and remove them,
+  edit each one independently, and reorder them; shadows and glows paint beneath the object in list order, so moving a
+  row changes the pixels. Appearance shows one bordered row per effect with up/down/remove and its own controls, plus
+  Add shadow and Add glow.
+- **Blur stays honest.** It is one object filter (at most one per object), shown as its own toggle and always applied
+  after the beneath-the-object stack; the panel says so rather than pretending its list position matters.
+- **Type-scoped toggles fix a real bug.** Object ▸ Drop Shadow used to clear the whole effect list, taking a glow and
+  blur with it; toggles now add or remove only their own effect type, and the stack keeps blurs at the end.
+- **One effect validator** (`src/doc/effects.ts`) is used by `setEffects` and document validation: at most eight
+  effects, at most one blur, finite/ranged values, hex colours, and refusal of text, image, group, and line targets.
+- **Evidence:** 426 unit tests (multiple effects round trip and inverse, refusals, tampered files, save/reopen,
+  signature order, and the add/edit/reorder/remove/toggle actions) and **187 packaged steps**, including a two-shadow
+  plus glow stack that reorders through the real controls and a shadow toggle that leaves the glow. The rendered proof
+  (`docs/evidence/effect-stack-0.6.9.png`) shows two shadows, a glow, and the three Appearance rows. **Memory:** 300
+  shapes carrying 1,200 effect entries measured **447 MiB working set / 525 MB private** on a fresh profile, inside the
+  600 MiB idle budget.
+- **Declared limits:** effects remain vector-shape only; there is no effect gallery or per-effect visibility switch;
+  blur is one filter after the stack rather than an ordered entry; effect paints and filters stay parameter-keyed
+  caches without budget eviction.
+
 ## Phase 7.1: per-layer gradients and fill-layer parity (2026-11-29)
 
 - **Every fill and stroke layer can paint its own gradient** (`FillLayer.gradient`, `StrokeLayer.gradient`, format

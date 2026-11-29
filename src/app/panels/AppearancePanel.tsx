@@ -8,20 +8,23 @@
  */
 
 import { findNode } from '../../doc/document.ts'
-import { isGroup, isImage, isLeaf, isText, type FillGradient, type FillLayer, type GroupNode } from '../../doc/types.ts'
+import { isGroup, isImage, isLeaf, isText, type DropShadow, type FillGradient, type FillLayer, type Glow, type GroupNode } from '../../doc/types.ts'
 import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
 import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
   addFillLayer,
+  addSelectionEffect,
   addStrokeLayer,
   gradientAngle,
   invertOpacityMask,
   linearGradientFrom,
   makeOpacityMask,
+  moveEffect,
   moveFillLayer,
   moveStrokeLayer,
   releaseOpacityMask,
+  removeEffect,
   removeFillLayer,
   removeStrokeLayer,
   setSelectionBlendMode,
@@ -31,12 +34,9 @@ import {
   setSelectionStroke,
   setSelectionStrokeAlign,
   toggleSelectionBlur,
-  toggleSelectionGlow,
-  toggleSelectionShadow,
+  updateEffect,
   updateFillLayer,
   updateSelectionBlur,
-  updateSelectionGlow,
-  updateSelectionShadow,
   updateStrokeLayer,
 } from '../actions.ts'
 import { ColorField, NumberField, PercentField, Readout, Section, SelectField, TextField, ToggleField } from '../ui/components/fields.tsx'
@@ -80,9 +80,9 @@ export function AppearancePanel() {
   const fills = node.style.fills ?? null
   const strokes = node.style.strokes ?? null
   const stroke = node.style.stroke
-  const shadow = node.style.effects?.find((effect) => effect.type === 'dropShadow') ?? null
-  const blur = node.style.effects?.find((effect) => effect.type === 'blur') ?? null
-  const glow = node.style.effects?.find((effect) => effect.type === 'glow') ?? null
+  const effects = node.style.effects ?? []
+  const stackEffects = effects.filter((effect) => effect.type !== 'blur')
+  const blur = effects.find((effect) => effect.type === 'blur') ?? null
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
@@ -171,27 +171,46 @@ export function AppearancePanel() {
       </Section>
 
       <Section title="Effects">
-        <ToggleField label="Drop shadow" checked={shadow !== null} onChange={() => toggleSelectionShadow()} />
-        <ToggleField label="Glow" checked={glow !== null} onChange={() => toggleSelectionGlow()} />
-        {glow !== null && (
-          <>
-            <NumberField
-              label="Radius"
-              value={glow.radius}
-              min={0}
-              max={100}
-              step={1}
-              suffix="px"
-              onChange={(radius) => updateSelectionGlow({ radius })}
-            />
-            <PercentField
-              label="Opacity"
-              value={glow.opacity}
-              onChange={(percent) => updateSelectionGlow({ opacity: percent / 100 })}
-            />
-            <ColorField label="Colour" value={glow.color} onChange={(color) => updateSelectionGlow({ color })} />
-          </>
-        )}
+        <p className="text-[10px] leading-snug text-ink-faint">
+          Shadows and glows paint in list order beneath the object. Blur is an object filter and always applies after
+          the stack.
+        </p>
+        {stackEffects.map((effect, stackIndex) => (
+          <EffectRow
+            key={effects.indexOf(effect)}
+            index={effects.indexOf(effect)}
+            stackIndex={stackIndex}
+            stackLength={stackEffects.length}
+            label={
+              effect.type === 'dropShadow'
+                ? `Drop shadow ${stackEffects.slice(0, stackIndex + 1).filter((entry) => entry.type === 'dropShadow').length}`
+                : `Glow ${stackEffects.slice(0, stackIndex + 1).filter((entry) => entry.type === 'glow').length}`
+            }
+            effect={effect}
+          />
+        ))}
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button
+            variant="quiet"
+            size="sm"
+            label="Add drop shadow"
+            data={{ 'data-add-shadow': 'true' }}
+            disabled={effects.length >= 8}
+            onClick={() => addSelectionEffect('dropShadow')}
+          >
+            Add shadow
+          </Button>
+          <Button
+            variant="quiet"
+            size="sm"
+            label="Add glow"
+            data={{ 'data-add-glow': 'true' }}
+            disabled={effects.length >= 8}
+            onClick={() => addSelectionEffect('glow')}
+          >
+            Add glow
+          </Button>
+        </div>
         <ToggleField label="Blur" checked={blur !== null} onChange={() => toggleSelectionBlur()} />
         {blur !== null && (
           <NumberField
@@ -204,43 +223,6 @@ export function AppearancePanel() {
             onChange={(radius) => updateSelectionBlur(radius)}
           />
         )}
-        {shadow !== null && (
-          <>
-            <NumberField
-              label="X"
-              value={shadow.x}
-              min={-200}
-              max={200}
-              step={1}
-              suffix="px"
-              onChange={(x) => updateSelectionShadow({ x })}
-            />
-            <NumberField
-              label="Y"
-              value={shadow.y}
-              min={-200}
-              max={200}
-              step={1}
-              suffix="px"
-              onChange={(y) => updateSelectionShadow({ y })}
-            />
-            <NumberField
-              label="Blur"
-              value={shadow.blur}
-              min={0}
-              max={100}
-              step={1}
-              suffix="px"
-              onChange={(blur) => updateSelectionShadow({ blur })}
-            />
-            <PercentField
-              label="Opacity"
-              value={shadow.opacity}
-              onChange={(percent) => updateSelectionShadow({ opacity: percent / 100 })}
-            />
-            <ColorField label="Colour" value={shadow.color} onChange={(color) => updateSelectionShadow({ color })} />
-          </>
-        )}
       </Section>
 
       {isText(node) && (
@@ -249,6 +231,100 @@ export function AppearancePanel() {
           <Readout label="Size" value={`${node.fontSize} px`} />
           <Readout label="Align" value={node.align} />
         </Section>
+      )}
+    </div>
+  )
+}
+
+/**
+ * One shadow or glow in the effects stack. The stack paints beneath the object in list order, so
+ * reordering here is a real paint-order change; blur is handled separately as an object filter.
+ */
+function EffectRow({
+  index,
+  stackIndex,
+  stackLength,
+  label,
+  effect,
+}: {
+  index: number
+  stackIndex: number
+  stackLength: number
+  label: string
+  effect: DropShadow | Glow
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-ui border border-hairline/70 p-1.5" data-effect-index={index}>
+      <div className="flex min-w-0 items-center gap-0.5">
+        <span className="min-w-0 flex-1 truncate text-[10px] font-medium uppercase tracking-wide text-ink-faint">{label}</span>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Move ${label} up`}
+          disabled={stackIndex >= stackLength - 1}
+          onClick={() => moveEffect(stackIndex, 1)}
+        >
+          ↑
+        </Button>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Move ${label} down`}
+          disabled={stackIndex === 0}
+          onClick={() => moveEffect(stackIndex, -1)}
+        >
+          ↓
+        </Button>
+        <Button variant="quiet" size="xs" label={`Remove ${label}`} onClick={() => removeEffect(index)}>
+          ×
+        </Button>
+      </div>
+      {effect.type === 'dropShadow' ? (
+        <>
+          <NumberField label="X" value={effect.x} min={-200} max={200} step={1} suffix="px" onChange={(x) => updateEffect(index, { x })} />
+          <NumberField label="Y" value={effect.y} min={-200} max={200} step={1} suffix="px" onChange={(y) => updateEffect(index, { y })} />
+          <NumberField
+            label="Blur"
+            value={effect.blur}
+            min={0}
+            max={100}
+            step={1}
+            suffix="px"
+            onChange={(radius) => updateEffect(index, { blur: radius })}
+          />
+          <NumberField
+            label="Opacity"
+            value={Math.round(effect.opacity * 100)}
+            min={0}
+            max={100}
+            step={1}
+            suffix="%"
+            onChange={(percent) => updateEffect(index, { opacity: percent / 100 })}
+          />
+          <ColorField label="Colour" value={effect.color} onChange={(color) => updateEffect(index, { color })} />
+        </>
+      ) : (
+        <>
+          <NumberField
+            label="Radius"
+            value={effect.radius}
+            min={0}
+            max={100}
+            step={1}
+            suffix="px"
+            onChange={(radius) => updateEffect(index, { radius })}
+          />
+          <NumberField
+            label="Opacity"
+            value={Math.round(effect.opacity * 100)}
+            min={0}
+            max={100}
+            step={1}
+            suffix="%"
+            onChange={(percent) => updateEffect(index, { opacity: percent / 100 })}
+          />
+          <ColorField label="Colour" value={effect.color} onChange={(color) => updateEffect(index, { color })} />
+        </>
       )}
     </div>
   )

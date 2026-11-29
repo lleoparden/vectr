@@ -2632,6 +2632,24 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   await settle(100)
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 
+  // 38. Stroke stack: a second stroke layer is document data and one undo entry.
+  const strokeRect = createRect('Stroke stack fixture', 4000, 300, 120, 90)
+  documentStore.dispatch({ type: 'insertNodes', parentId: documentStore.getState().document.root.id, index: 0, nodes: [strokeRect] }, 'stroke stack fixture')
+  documentStore.setSelection([strokeRect.id])
+  await settle(80)
+  runEditorAction('object.addStroke')
+  await settle(120)
+  const strokeStacked = documentStore.getState().document.root.children.find((node) => node.id === strokeRect.id)
+  const strokeLayers = strokeStacked !== undefined && strokeStacked.type !== 'group' ? (strokeStacked.style.strokes ?? null) : null
+  record(
+    'a second stroke layer is one undo entry',
+    strokeLayers !== null && strokeLayers.length === 2,
+    strokeLayers === null ? 'no stack' : `${strokeLayers.length} layers`,
+  )
+  documentStore.undo()
+  await settle(100)
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

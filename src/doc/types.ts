@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 16
-/** Versions this build still opens. v16 adds stacked fills (Phase 7.1). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+export const FORMAT_VERSION = 17
+/** Versions this build still opens. v17 adds stacked strokes (Phase 7.1). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 
 export type NodeId = string
 
@@ -135,6 +135,14 @@ export type Glow = {
 
 export type Effect = DropShadow | Blur | Glow
 
+export type StrokeLayer = {
+  color: string
+  width: number
+  /** 0..1 */
+  opacity: number
+  blendMode?: BlendMode
+}
+
 export type FillLayer = {
   /** CSS hex colour. */
   color: string
@@ -148,6 +156,8 @@ export type Style = {
   fill: string
   /** Optional fill stack painted bottom-to-top; when present it replaces `fill` (Phase 7.1). */
   fills?: FillLayer[]
+  /** Optional stroke stack painted bottom-to-top; replaces `stroke` when present (Phase 7.1). */
+  strokes?: StrokeLayer[]
   stroke: Stroke | null
   /** When set, it paints the fill and `fill` is the fallback colour (issue #70). */
   gradient?: FillGradient | null

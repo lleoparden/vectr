@@ -2519,3 +2519,8 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Solid layers first:** gradients remain on the single-fill path for now; per-layer gradients need a layer-level
   shader model and are a follow-up rather than a half-supported field.
 - **Format v16, optional:** older documents have no `fills`, and older builds refuse v16 cleanly.
+
+## 2026-11-29 - Stroke stacks mirror fill stacks
+
+- Same rule as fills: when `style.strokes` exists it replaces `style.stroke`, solid layers only for now, and the stack
+  is a flat array so undo and serialization stay simple. Per-layer dashes/caps and reorder are follow-ups.

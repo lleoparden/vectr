@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 20
-/** Versions this build still opens. v20 adds per-layer gradients in appearance stacks (Phase 7.1). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+export const FORMAT_VERSION = 21
+/** Versions this build still opens. v21 adds group transparency (Phase 7.2). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 
 export type NodeId = string
 
@@ -342,6 +342,12 @@ export type GroupNode = BaseNode & {
   maskChildId?: string | null
   /** Inverts the opacity mask: black reveals, white hides (Illustrator's Invert Mask). */
   maskInverted?: boolean
+  /** Group opacity 0..1; absent means 1. The group composites as a unit (Phase 7.2). */
+  opacity?: number
+  /** How the group composites with its parent; absent means normal. */
+  blendMode?: BlendMode
+  /** Contain the children's blend modes inside this group, Illustrator's Isolate Blending. */
+  isolated?: boolean
 }
 
 export type LayerNode =

@@ -27,10 +27,12 @@ import { strokeStyleProblem } from './strokeStyle.ts'
 import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
 import {
+  BLEND_MODES,
   isGroup,
   isShape,
   isText,
   type Artboard,
+  type BlendMode,
   type Cmyk,
   type Effect,
   type FillLayer,
@@ -68,6 +70,8 @@ export type Command =
   | { type: 'setClip'; groupId: NodeId; clipChildId: NodeId | null }
   /** Makes a direct child's luminance mask its group, or releases/inverts the mask (Phase 7.2). */
   | { type: 'setOpacityMask'; groupId: NodeId; maskChildId: NodeId | null; inverted?: boolean }
+  /** Sets a group's own opacity, blend mode, and isolate flag (Phase 7.2). */
+  | { type: 'setGroupStyle'; groupId: NodeId; opacity?: number; blendMode?: BlendMode; isolated?: boolean }
   /** Guide lines are document data (issue #67); positions are scene units. */
   | { type: 'addGuide'; guide: Guide }
   /** Named colours are document data (issue #69). */
@@ -583,6 +587,62 @@ export function applyCommand(document: Document, command: Command): CommandResul
           groupId: group.id,
           maskChildId: previousChild,
           inverted: previousInverted,
+        },
+      }
+    }
+
+    case 'setGroupStyle': {
+      const group = findNode(document, command.groupId)
+      if (group === null) return rejected('absent-node', `Group ${command.groupId} does not exist.`)
+      if (!isGroup(group)) return rejected('invalid-parent', `Node ${command.groupId} is not a group.`)
+      if (isLocked(document, command.groupId)) return rejected('locked', `Group ${command.groupId} is locked.`)
+      if (command.opacity !== undefined) {
+        if (!Number.isFinite(command.opacity) || command.opacity < 0 || command.opacity > 1) {
+          return rejected('non-finite', 'A group opacity must be between 0 and 1.')
+        }
+      }
+      if (command.blendMode !== undefined && !BLEND_MODES.includes(command.blendMode)) {
+        return rejected('invalid-index', `Unsupported blend mode ${String(command.blendMode)}.`)
+      }
+      if (command.isolated !== undefined && typeof command.isolated !== 'boolean') {
+        return rejected('invalid-index', 'The isolate flag must be a boolean.')
+      }
+      return {
+        ok: true,
+        document: withRevision(
+          replaceNode(document, group.id, (current) => {
+            if (current.type !== 'group') return current
+            const next: GroupNode = { ...current }
+            if (command.opacity === undefined) {
+              // Leave the field alone; the inverse normalises cleared values below.
+            } else if (command.opacity === 1) {
+              delete next.opacity
+            } else {
+              next.opacity = command.opacity
+            }
+            if (command.blendMode === undefined) {
+              // Leave the field alone.
+            } else if (command.blendMode === 'normal') {
+              delete next.blendMode
+            } else {
+              next.blendMode = command.blendMode
+            }
+            if (command.isolated === undefined) {
+              // Leave the field alone.
+            } else if (!command.isolated) {
+              delete next.isolated
+            } else {
+              next.isolated = true
+            }
+            return next
+          }),
+        ),
+        inverse: {
+          type: 'setGroupStyle',
+          groupId: group.id,
+          opacity: group.opacity ?? 1,
+          blendMode: group.blendMode ?? 'normal',
+          isolated: group.isolated ?? false,
         },
       }
     }

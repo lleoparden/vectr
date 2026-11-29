@@ -48,7 +48,7 @@ import fontUrl from '../assets/fonts/Inter-Variable.ttf?url'
 import type { NodeId } from '../doc/types.ts'
 import { DEFAULT_FONT_FAMILY } from '../doc/document.ts'
 import { clampCornerRadius, outlinePoints } from '../geom/shapeGeometry.ts'
-import type { Scene, SceneMask, SceneShape } from './scene.ts'
+import type { Scene, SceneLayer, SceneShape } from './scene.ts'
 
 export type EditorRendererInfo = {
   backend: 'webgl' | 'cpu-fallback'
@@ -529,20 +529,31 @@ export class EditorRenderer {
   }
 
   /**
-   * Applies one opacity mask by opening its layer: a solid mask has one luminance, so the layer's
-   * field is that luminance inside the outline and transparent outside — or, when inverted, opaque
-   * outside and 1 − luminance inside. The group's content is then composited into the field with
-   * SrcIn, which keeps the group as one composite and makes nested masks multiply naturally.
+   * Opens one transparency boundary. A group layer composites its subtree as a unit; a mask layer
+   * builds a one-value luminance field (opaque outside and 1 − luminance inside when inverted); the
+   * following maskContent layer composites the group's content into that field with SrcIn.
    */
-  private openMask(recording: Canvas, mask: SceneMask, depth: number): void {
+  private openLayer(recording: Canvas, layer: SceneLayer): void {
+    if (layer.kind === 'group') {
+      const paint = new this.kit.Paint()
+      paint.setColor(this.kit.Color4f(1, 1, 1, 1))
+      if (layer.opacity < 1) paint.setAlphaf(Math.max(0, Math.min(1, layer.opacity)))
+      if (layer.blendMode !== null) paint.setBlendMode(this.blendModeFor(layer.blendMode))
+      recording.saveLayer(paint)
+      paint.delete()
+      return
+    }
+    if (layer.kind === 'maskContent') {
+      const paint = new this.kit.Paint()
+      paint.setColor(this.kit.Color4f(1, 1, 1, 1))
+      paint.setBlendMode(this.kit.BlendMode.SrcIn)
+      recording.saveLayer(paint)
+      paint.delete()
+      return
+    }
+    const mask = layer
     const clamped = Math.max(0, Math.min(1, mask.luma))
-    const layerPaint = new this.kit.Paint()
-    layerPaint.setColor(this.kit.Color4f(1, 1, 1, 1))
-    // An inner mask multiplies into its parent's field instead of painting over it.
-    if (depth > 0) layerPaint.setBlendMode(this.kit.BlendMode.SrcIn)
-    recording.saveLayer(layerPaint)
-    layerPaint.delete()
-
+    recording.saveLayer()
     const path = this.outlinePath(mask)
     if (mask.invert) {
       // Start opaque everywhere, then cut the mask's luminance out of the field.
@@ -568,44 +579,24 @@ export class EditorRenderer {
     path.delete()
   }
 
-  /** Opens the layer the masked group's shapes composite into, against the mask field. */
-  private openMaskContent(recording: Canvas): void {
-    const paint = new this.kit.Paint()
-    paint.setColor(this.kit.Color4f(1, 1, 1, 1))
-    paint.setBlendMode(this.kit.BlendMode.SrcIn)
-    recording.saveLayer(paint)
-    paint.delete()
-  }
-
   private recordBucket(bucket: Bucket): void {
     const recorder = new this.kit.PictureRecorder()
     const recording = recorder.beginRecording(this.kit.XYWHRect(0, 0, 4096, 4096))
-    // Opacity masks are layers that span every shape of their group; the scene keeps a group's
-    // shapes contiguous, so a run of shapes with the same mask chain opens exactly one layer.
-    const openMasks: SceneMask[] = []
-    let contentOpen = false
+    // Group transparency and masks are boundaries that span every shape of their group; the scene
+    // keeps a group's shapes contiguous, so a run with the same layer chain opens one set of layers.
+    const openLayers: SceneLayer[] = []
     for (let index = 0; index < bucket.shapes.length; index += 1) {
       const shape = bucket.shapes[index]
       const path = bucket.paths[index]
       let shared = 0
-      while (shared < openMasks.length && shared < shape.masks.length && openMasks[shared].id === shape.masks[shared].id) {
+      while (shared < openLayers.length && shared < shape.layers.length && openLayers[shared].id === shape.layers[shared].id) {
         shared += 1
       }
-      if (shared !== openMasks.length || shared !== shape.masks.length) {
-        if (contentOpen) {
-          recording.restore()
-          contentOpen = false
-        }
-        for (let depth = openMasks.length - 1; depth >= shared; depth -= 1) recording.restore()
-        openMasks.length = shared
-        for (let depth = shared; depth < shape.masks.length; depth += 1) {
-          this.openMask(recording, shape.masks[depth], depth)
-          openMasks.push(shape.masks[depth])
-        }
-        if (shape.masks.length > 0) {
-          this.openMaskContent(recording)
-          contentOpen = true
-        }
+      for (let depth = openLayers.length - 1; depth >= shared; depth -= 1) recording.restore()
+      openLayers.length = shared
+      for (let depth = shared; depth < shape.layers.length; depth += 1) {
+        this.openLayer(recording, shape.layers[depth])
+        openLayers.push(shape.layers[depth])
       }
       // A clipped shape draws inside its group's clip, resolved to world space by the scene
       // builder (issue #71). The clip wraps this shape's own save/restore, so paint state cannot
@@ -684,8 +675,7 @@ export class EditorRenderer {
       recording.restore()
       if (shape.clip !== null) recording.restore()
     }
-    if (contentOpen) recording.restore()
-    for (let depth = openMasks.length - 1; depth >= 0; depth -= 1) recording.restore()
+    for (let depth = openLayers.length - 1; depth >= 0; depth -= 1) recording.restore()
     bucket.picture?.delete()
     bucket.picture = recorder.finishRecordingAsPicture()
     recorder.delete()

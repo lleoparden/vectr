@@ -9,9 +9,13 @@ import test from 'node:test'
 import { applyCommand } from '../src/doc/commands.ts'
 import { createDocument, createGroup, createRect, createText, duplicateSubtree, findNode, insertNodes } from '../src/doc/document.ts'
 import { validateDocument } from '../src/doc/validate.ts'
-import { buildScene } from '../src/render/scene.ts'
+import { buildScene, type SceneShape } from '../src/render/scene.ts'
 import { deserializeDocument, serializeDocument } from '../src/file/serialize.ts'
 import type { Document, GroupNode } from '../src/doc/types.ts'
+
+function maskLayers(shape: SceneShape | undefined) {
+  return shape?.layers.filter((layer) => layer.kind === 'mask') ?? []
+}
 
 function fixture(): { document: Document; group: GroupNode; content: string; mask: string } {
   const base = createDocument('Mask')
@@ -39,16 +43,17 @@ test('a group masks to its child, the scene carries the luminance, and the inver
 
   const scene = buildScene(result.document)
   assert.equal(scene.shapes.length, 1, 'the mask object itself is not painted')
-  assert.equal(scene.shapes[0].masks.length, 1)
-  assert.equal(scene.shapes[0].masks[0].id, `${group.id}:${mask}`)
-  assert.ok(Math.abs(scene.shapes[0].masks[0].luma - 0.486) < 0.001, 'luminance of #4f7cff')
-  assert.equal(scene.shapes[0].masks[0].invert, false)
+  const masks = maskLayers(scene.shapes[0])
+  assert.equal(masks.length, 1)
+  assert.equal(masks[0].kind === 'mask' ? masks[0].id : '', `${group.id}:${mask}`)
+  assert.ok(masks[0].kind === 'mask' && Math.abs(masks[0].luma - 0.486) < 0.001, 'luminance of #4f7cff')
+  assert.equal(masks[0].kind === 'mask' ? masks[0].invert : null, false)
 
   const undone = applyCommand(result.document, result.inverse)
   assert.equal(undone.ok, true)
   if (!undone.ok) return
   assert.equal((findNode(undone.document, group.id) as GroupNode).maskChildId, null)
-  assert.equal(buildScene(undone.document).shapes[0].masks.length, 0)
+  assert.equal(maskLayers(buildScene(undone.document).shapes[0]).length, 0)
 })
 
 test('inverting the mask is stored and reaches the scene', () => {
@@ -57,7 +62,8 @@ test('inverting the mask is stored and reaches the scene', () => {
   const node = findNode(inverted, group.id) as GroupNode
   assert.equal(node.maskChildId, mask)
   assert.equal(node.maskInverted, true)
-  assert.equal(buildScene(inverted).shapes[0].masks[0].invert, true)
+  const invertedMask = maskLayers(buildScene(inverted).shapes[0])[0]
+  assert.equal(invertedMask?.kind === 'mask' ? invertedMask.invert : null, true)
 
   const restored = masked(inverted, group.id, mask, false)
   assert.equal((findNode(restored, group.id) as GroupNode).maskInverted, undefined)
@@ -133,9 +139,10 @@ test('nested masks both reach a descendant, outermost first', () => {
 
   const scene = buildScene(nested)
   const leaf = scene.shapes.find((shape) => shape.id === innerContent.id)
-  assert.equal(leaf?.masks.length, 2)
-  assert.equal(leaf?.masks[0].id, `${group.id}:${mask}`)
-  assert.equal(leaf?.masks[1].id, `${inner.id}:${innerMask.id}`)
+  const nestedMasks = maskLayers(leaf)
+  assert.equal(nestedMasks.length, 2)
+  assert.equal(nestedMasks[0].kind === 'mask' ? nestedMasks[0].id : '', `${group.id}:${mask}`)
+  assert.equal(nestedMasks[1].kind === 'mask' ? nestedMasks[1].id : '', `${inner.id}:${innerMask.id}`)
 })
 
 test('duplicating a masked group remaps the mask into the copy', () => {
@@ -150,7 +157,7 @@ test('duplicating a masked group remaps the mask into the copy', () => {
   assert.equal(validateDocument(inserted).ok, true)
   const scene = buildScene(inserted)
   const copiedContent = copy.children[0]
-  assert.equal(scene.shapes.find((shape) => shape.id === copiedContent.id)?.masks.length, 1)
+  assert.equal(maskLayers(scene.shapes.find((shape) => shape.id === copiedContent.id)).length, 1)
 })
 
 test('deleting the mask object clears the relationship, and undo restores both', () => {

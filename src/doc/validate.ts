@@ -10,6 +10,7 @@ import { findNode, findParent, findWithin } from './document.ts'
 import { MAX_TEXT_LENGTH } from './document.ts'
 import { BLEND_MODES, isGroup, isImage, isShape, isText, SUPPORTED_FORMAT_VERSION_LIST, type Document, type GroupNode, type LayerNode, type NodeId } from './types.ts'
 import { strokeStyleProblem } from './strokeStyle.ts'
+import { gradientProblem } from './gradient.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -77,30 +78,8 @@ export function validateShapeGeometry(node: LayerNode): ValidationResult | null 
     }
     const gradient = node.style.gradient ?? null
     if (gradient !== null) {
-      if (gradient.type !== 'linear' && gradient.type !== 'radial') {
-        return fail('invalid-index', `Node ${node.id} has an unsupported gradient type.`, node.id)
-      }
-      if (gradient.stops.length < 2 || gradient.stops.length > 8) {
-        return fail('invalid-index', `Gradient needs two to eight stops.`, node.id)
-      }
-      for (const stop of gradient.stops) {
-        if (!Number.isFinite(stop.offset) || stop.offset < 0 || stop.offset > 1) {
-          return fail('non-finite', `Gradient ${node.id} has a stop outside 0..1.`, node.id)
-        }
-        if (!/^#[0-9a-fA-F]{6}$/.test(stop.color)) {
-          return fail('invalid-index', `Gradient ${node.id} has an unusable colour.`, node.id)
-        }
-      }
-      if (![gradient.from.x, gradient.from.y, gradient.to.x, gradient.to.y].every((value) => Number.isFinite(value))) {
-        return fail('non-finite', `Gradient ${node.id} has non-finite endpoints.`, node.id)
-      }
-      if (gradient.from.x === gradient.to.x && gradient.from.y === gradient.to.y) {
-        return fail('invalid-index', `Gradient ${node.id} has identical endpoints.`, node.id)
-      }
-      if (gradient.type === 'radial') {
-        const radius = Math.hypot(gradient.to.x - gradient.from.x, gradient.to.y - gradient.from.y)
-        if (!(radius > 0)) return fail('invalid-index', `Radial gradient ${node.id} has no radius.`, node.id)
-      }
+      const problem = gradientProblem(gradient)
+      if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
     }
   }
   if (!isGroup(node)) {
@@ -124,6 +103,10 @@ export function validateShapeGeometry(node: LayerNode): ValidationResult | null 
         if (layer.blendMode !== undefined && !BLEND_MODES.includes(layer.blendMode)) {
           return fail('invalid-index', `Node ${node.id} has an unsupported fill blend mode.`, node.id)
         }
+        if (layer.gradient !== undefined) {
+          const problem = gradientProblem(layer.gradient)
+          if (problem !== null) return fail(problem.code, `Node ${node.id} fill layer: ${problem.message}`, node.id)
+        }
       }
     }
     const strokes = node.style.strokes
@@ -140,6 +123,12 @@ export function validateShapeGeometry(node: LayerNode): ValidationResult | null 
         }
         const problem = strokeStyleProblem(layer)
         if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
+        if (layer.gradient !== undefined) {
+          const gradientIssue = gradientProblem(layer.gradient)
+          if (gradientIssue !== null) {
+            return fail(gradientIssue.code, `Node ${node.id} stroke layer: ${gradientIssue.message}`, node.id)
+          }
+        }
       }
     }
   }

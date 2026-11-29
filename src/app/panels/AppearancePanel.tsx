@@ -8,16 +8,18 @@
  */
 
 import { findNode } from '../../doc/document.ts'
-import { isGroup, isImage, isLeaf, isText, type GroupNode } from '../../doc/types.ts'
+import { isGroup, isImage, isLeaf, isText, type FillGradient, type FillLayer, type GroupNode } from '../../doc/types.ts'
 import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
 import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
   addFillLayer,
   addStrokeLayer,
+  gradientAngle,
   invertOpacityMask,
   linearGradientFrom,
   makeOpacityMask,
+  moveFillLayer,
   moveStrokeLayer,
   releaseOpacityMask,
   removeFillLayer,
@@ -26,12 +28,12 @@ import {
   setSelectionFill,
   setSelectionGradient,
   setSelectionOpacity,
-  setFillLayerColor,
   setSelectionStroke,
   setSelectionStrokeAlign,
   toggleSelectionBlur,
   toggleSelectionGlow,
   toggleSelectionShadow,
+  updateFillLayer,
   updateSelectionBlur,
   updateSelectionGlow,
   updateSelectionShadow,
@@ -89,18 +91,7 @@ export function AppearancePanel() {
           <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
         ) : (
           fills.map((layer, index) => (
-            <div key={index} className="flex items-end gap-2">
-              <div className="min-w-0 flex-1">
-                <ColorField
-                  label={index === 0 ? 'Base fill' : `Fill ${index + 1}`}
-                  value={layer.color}
-                  onChange={(color) => setFillLayerColor(index, color)}
-                />
-              </div>
-              <Button variant="quiet" size="sm" data={{ 'data-remove-fill': String(index) }} onClick={() => removeFillLayer(index)}>
-                Remove
-              </Button>
-            </div>
+            <FillLayerRow key={index} index={index} count={fills.length} layer={layer} />
           ))
         )}
         {fills === null && (
@@ -310,6 +301,144 @@ function GroupAppearance({ group }: { group: GroupNode }) {
 }
 
 /**
+ * One row of the fill stack: the same per-layer controls strokes have had, plus a two-stop gradient.
+ * The solid colour is the fallback the gradient is seeded from and what returns when it is removed.
+ */
+function FillLayerRow({ index, count, layer }: { index: number; count: number; layer: FillLayer }) {
+  const number = index + 1
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-ui border border-hairline/70 p-1.5" data-fill-layer={index}>
+      <div className="flex min-w-0 items-center gap-0.5">
+        <span className="min-w-0 flex-1 truncate text-[10px] font-medium uppercase tracking-wide text-ink-faint">
+          Fill {number}
+        </span>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Move fill ${number} up`}
+          disabled={index >= count - 1}
+          onClick={() => moveFillLayer(index, 1)}
+        >
+          ↑
+        </Button>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Move fill ${number} down`}
+          disabled={index === 0}
+          onClick={() => moveFillLayer(index, -1)}
+        >
+          ↓
+        </Button>
+        <Button
+          variant="quiet"
+          size="xs"
+          label={`Remove fill ${number}`}
+          data={{ 'data-remove-fill': String(index) }}
+          onClick={() => removeFillLayer(index)}
+        >
+          ×
+        </Button>
+      </div>
+      {layer.gradient === undefined && (
+        <ColorField label="Colour" value={layer.color} onChange={(color) => updateFillLayer(index, { color })} />
+      )}
+      <LayerGradientFields
+        gradient={layer.gradient}
+        baseColor={layer.color}
+        onChange={(gradient) =>
+          updateFillLayer(index, {
+            gradient,
+            ...(gradient === null ? {} : { color: gradient.stops[0]?.color ?? layer.color }),
+          })
+        }
+      />
+      <NumberField
+        label="Opacity"
+        value={Math.round(layer.opacity * 100)}
+        min={0}
+        max={100}
+        step={1}
+        suffix="%"
+        onChange={(percent) => updateFillLayer(index, { opacity: percent / 100 })}
+      />
+      <SelectField
+        label="Blend"
+        value={layer.blendMode ?? 'normal'}
+        options={BLEND_MODES}
+        onChange={(blendMode) => updateFillLayer(index, { blendMode })}
+      />
+    </div>
+  )
+}
+
+/**
+ * The per-layer gradient controls shared by fills and strokes. Deliberately two stops: the full
+ * multi-stop editor still belongs to the single gradient in Properties until a row-selection model
+ * exists, and a two-stop gradient is honest about that.
+ */
+function LayerGradientFields({
+  gradient,
+  baseColor,
+  onChange,
+}: {
+  gradient: FillGradient | undefined
+  baseColor: string
+  onChange: (gradient: FillGradient | null) => void
+}) {
+  const first = gradient?.stops[0]?.color ?? baseColor
+  const last = gradient === undefined ? '#ffffff' : (gradient.stops[gradient.stops.length - 1]?.color ?? '#ffffff')
+  const angle = gradient === undefined ? 90 : gradientAngle(gradient)
+  const setStop = (position: 'first' | 'last', color: string) => {
+    if (gradient === undefined) return
+    onChange({
+      ...gradient,
+      stops: gradient.stops.map((stop, index) =>
+        position === 'first' ? (index === 0 ? { ...stop, color } : stop) : index === gradient.stops.length - 1 ? { ...stop, color } : stop,
+      ),
+    })
+  }
+  return (
+    <>
+      <ToggleField
+        label="Gradient"
+        checked={gradient !== undefined}
+        onChange={(checked) => onChange(checked ? linearGradientFrom(90, baseColor, '#ffffff') : null)}
+      />
+      {gradient !== undefined && (
+        <>
+          <SelectField
+            label="Type"
+            value={gradient.type}
+            options={['linear' as const, 'radial' as const]}
+            onChange={(type) =>
+              onChange(
+                type === 'radial'
+                  ? { ...gradient, type, from: { x: 0.5, y: 0.5 }, to: { x: 1, y: 0.5 } }
+                  : { ...gradient, ...linearGradientFrom(gradientAngle(gradient), first, last), type, stops: gradient.stops },
+              )
+            }
+          />
+          {gradient.type === 'linear' && (
+            <NumberField
+              label="Angle"
+              value={angle}
+              min={-360}
+              max={360}
+              step={15}
+              suffix="°"
+              onChange={(next) => onChange({ ...linearGradientFrom(next, first, last), stops: gradient.stops })}
+            />
+          )}
+          <ColorField label="From" value={first} onChange={(color) => setStop('first', color)} />
+          <ColorField label="To" value={last} onChange={(color) => setStop('last', color)} />
+        </>
+      )}
+    </>
+  )
+}
+
+/**
  * One row of the stroke stack. Every field Illustrator's Stroke panel offers is here per layer,
  * because a stack of identical solid strokes is not an appearance stack — the ends, dashes, and
  * alignment are what make a second stroke look like a second stroke.
@@ -350,7 +479,19 @@ function StrokeLayerRow({ index, count, layer }: { index: number; count: number;
           ×
         </Button>
       </div>
-      <ColorField label="Colour" value={layer.color} onChange={(color) => updateStrokeLayer(index, { color })} />
+      {layer.gradient === undefined && (
+        <ColorField label="Colour" value={layer.color} onChange={(color) => updateStrokeLayer(index, { color })} />
+      )}
+      <LayerGradientFields
+        gradient={layer.gradient}
+        baseColor={layer.color}
+        onChange={(gradient) =>
+          updateStrokeLayer(index, {
+            gradient,
+            ...(gradient === null ? {} : { color: gradient.stops[0]?.color ?? layer.color }),
+          })
+        }
+      />
       <NumberField
         label="Weight"
         value={layer.width}

@@ -2560,3 +2560,19 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   but mask luminance is continuous, so a threshold would be a new, arbitrary rule. Recorded as a limit.
 - **Clipping masks were not wired:** the Phase 2.8 catalog claim was true of the model and renderer but not of the
   action hub — no case handled `object.makeClip`. The shared mask planner now backs both, and both menu commands act.
+
+## 2026-11-29 - Per-layer gradients belong to the layer
+
+- **The gradient is layer data:** `FillLayer.gradient` and `StrokeLayer.gradient` are optional `FillGradient`s, and
+  the renderer builds the shader in the node's own box exactly as the single gradient does. Absent means solid, so a
+  v19 file opens with identical pixels.
+- **Fill layers got the controls strokes already had:** colour, opacity, blend, reorder, and Remove. Leaving fill rows
+  as colour-only while stroke rows had a full line style was a parity hole, not a design choice.
+- **Two stops per layer, deliberately:** the multi-stop editor stays on the single gradient in Properties. Editing
+  eight stops for one row needs a selected appearance row, which is a larger interaction; a compact, honest two-stop
+  editor ships now and the limit is in the catalog and release notes.
+- **Shared validation:** `src/doc/gradient.ts` is the one place a gradient is judged, used by `setFills`, `setStrokes`,
+  and the document validator. The per-layer fields had to be validated at both doors from the start.
+- **Stacks inherit the appearance they replace:** converting a gradient-filled shape to a fill stack (or a
+  gradient-stroked shape to a stroke stack) seeds the first layer from the single gradient, so the act of adding a
+  layer does not erase the visible paint.

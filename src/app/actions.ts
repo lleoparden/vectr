@@ -29,7 +29,7 @@ import { planDrop } from './editing/layerDrag.ts'
 import { unionBounds } from '../doc/transform.ts'
 import { normaliseAngle, nudgedTransform, scaledTransform } from '../geom/transform.ts'
 import { artboardRect, artboardRects } from '../doc/artboards.ts'
-import type { BlendMode, FillGradient, StrokeCap, StrokeJoin, StrokeLayer } from '../doc/types.ts'
+import type { BlendMode, FillGradient, FillLayer, StrokeCap, StrokeJoin, StrokeLayer } from '../doc/types.ts'
 import { ACTION_IDS, type EditorActionId } from './commands/registry.ts'
 import { cmykToHex, hexToCmyk } from '../geom/cmyk.ts'
 import { groupToIsolate } from './editing/isolation.ts'
@@ -912,7 +912,7 @@ export function applyWidthProfile(preset: 'uniform' | 'taperStart' | 'taperEnd' 
 
 /** Threads two or more selected area frames, distributing the story's lines across them once. */
 /** Toggles selected point text between horizontal and vertical, one undo entry. */
-/** Adds a solid fill layer above the existing one(s), one undo entry. */
+/** Adds a fill layer above the existing one(s), one undo entry. */
 export function addFillLayer(): void {
   const { document, selection } = documentStore.getState()
   const own = !documentStore.inTransaction()
@@ -920,9 +920,12 @@ export function addFillLayer(): void {
   for (const id of selection) {
     const node = findNode(document, id)
     if (node === null || node.type === 'group') continue
-    const fills = node.style.fills === undefined ? [{ color: node.style.fill, opacity: 1 }] : node.style.fills.map((layer) => ({ ...layer }))
+    const fills = node.style.fills === undefined
+      ? [{ color: node.style.fill, opacity: 1, ...(node.style.gradient === undefined || node.style.gradient === null ? {} : { gradient: node.style.gradient }) }]
+      : node.style.fills.map((layer) => ({ ...layer }))
     if (fills.length >= 8) continue
-    fills.push({ color: node.style.fill, opacity: 1 })
+    const first = fills[0]
+    fills.push({ color: node.style.fill, opacity: 1, ...(first.gradient === undefined ? {} : { gradient: first.gradient }) })
     documentStore.dispatch({ type: 'setFills', nodeId: id, fills }, 'add fill layer')
   }
   if (own) documentStore.commitTransaction()
@@ -942,18 +945,52 @@ export function removeFillLayer(index: number): void {
   if (own) documentStore.commitTransaction()
 }
 
-/** Recolours one layer in the stack. */
-export function setFillLayerColor(index: number, color: string): void {
+/** Edits one field of one fill layer; a null gradient removes it. */
+export function updateFillLayer(
+  index: number,
+  patch: Partial<Omit<FillLayer, 'gradient'>> & { gradient?: FillGradient | null },
+): void {
   const { document, selection } = documentStore.getState()
   const own = !documentStore.inTransaction()
-  if (own) documentStore.beginTransaction('fill layer colour')
+  if (own) documentStore.beginTransaction('fill layer')
   for (const id of selection) {
     const node = findNode(document, id)
     if (node === null || node.type === 'group' || node.style.fills === undefined) continue
-    const fills = node.style.fills.map((layer, layerIndex) => (layerIndex === index ? { ...layer, color } : layer))
-    documentStore.dispatch({ type: 'setFills', nodeId: id, fills }, 'fill layer colour')
+    const fills = node.style.fills.map((layer, i) => {
+      if (i !== index) return layer
+      const { gradient, ...rest } = patch
+      const next: FillLayer = { ...layer, ...rest }
+      if (gradient === null) delete next.gradient
+      else if (gradient !== undefined) next.gradient = gradient
+      return next
+    })
+    documentStore.dispatch({ type: 'setFills', nodeId: id, fills }, 'fill layer')
   }
   if (own) documentStore.commitTransaction()
+}
+
+/** Moves one fill layer up or down the stack; the ends of the stack are a no-op. */
+export function moveFillLayer(index: number, delta: -1 | 1): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('reorder fill layer')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group' || node.style.fills === undefined) continue
+    const target = index + delta
+    if (target < 0 || target >= node.style.fills.length) continue
+    const fills = node.style.fills.map((layer) => ({ ...layer }))
+    const moved = fills[index]
+    fills[index] = fills[target]
+    fills[target] = moved
+    documentStore.dispatch({ type: 'setFills', nodeId: id, fills }, 'reorder fill layer')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Recolours one layer in the stack. */
+export function setFillLayerColor(index: number, color: string): void {
+  updateFillLayer(index, { color })
 }
 
 /** Adds a stroke layer that starts from the current stroke's line style, one undo entry. */
@@ -965,18 +1002,23 @@ export function addStrokeLayer(): void {
     const node = findNode(document, id)
     if (node === null || node.type === 'group') continue
     const base = node.style.stroke
+    const baseGradient =
+      node.style.gradient !== null && node.style.gradient !== undefined &&
+      (node.style.gradientTarget === 'stroke' || node.style.gradientTarget === 'both')
+        ? node.style.gradient
+        : undefined
     const layers = node.style.strokes === undefined
-      ? [strokeLayerSeed(base?.color ?? node.style.fill, base?.width ?? 1, base?.cap, base?.join, base?.dash, base?.align)]
+      ? [strokeLayerSeed(base?.color ?? node.style.fill, base?.width ?? 1, base?.cap, base?.join, base?.dash, base?.align, baseGradient)]
       : node.style.strokes.map((layer) => ({ ...layer }))
     if (layers.length >= 8) continue
     const first = layers[0]
-    layers.push(strokeLayerSeed(first.color, Math.max(1, first.width), first.cap, first.join, first.dash, first.align))
+    layers.push(strokeLayerSeed(first.color, Math.max(1, first.width), first.cap, first.join, first.dash, first.align, first.gradient))
     documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'add stroke layer')
   }
   if (own) documentStore.commitTransaction()
 }
 
-/** A new layer inherits the ends, dashes, and alignment of the stroke it was added above. */
+/** A new layer inherits the ends, dashes, alignment, and gradient of the stroke it was added above. */
 function strokeLayerSeed(
   color: string,
   width: number,
@@ -984,12 +1026,14 @@ function strokeLayerSeed(
   join: StrokeJoin | undefined,
   dash: number[] | undefined,
   align: StrokeLayer['align'],
+  gradient?: FillGradient,
 ): StrokeLayer {
   const layer: StrokeLayer = { color, width, opacity: 1 }
   if (cap !== undefined) layer.cap = cap
   if (join !== undefined) layer.join = join
   if (dash !== undefined && dash.length > 0) layer.dash = dash.slice()
   if (align !== undefined) layer.align = align
+  if (gradient !== undefined) layer.gradient = { ...gradient, stops: gradient.stops.map((stop) => ({ ...stop })) }
   return layer
 }
 
@@ -1012,7 +1056,10 @@ export function removeStrokeLayer(index: number): void {
  * removes the key rather than storing an empty list, so a solid layer serializes like a plain
  * stroke. (Layer order stays put: this is the Appearance panel's per-row control, not a reorder.)
  */
-export function updateStrokeLayer(index: number, patch: Partial<StrokeLayer>): void {
+export function updateStrokeLayer(
+  index: number,
+  patch: Partial<Omit<StrokeLayer, 'gradient'>> & { gradient?: FillGradient | null },
+): void {
   const { document, selection } = documentStore.getState()
   const own = !documentStore.inTransaction()
   if (own) documentStore.beginTransaction('stroke layer')
@@ -1021,8 +1068,14 @@ export function updateStrokeLayer(index: number, patch: Partial<StrokeLayer>): v
     if (node === null || node.type === 'group' || node.style.strokes === undefined) continue
     const layers = node.style.strokes.map((layer, i) => {
       if (i !== index) return layer
-      const next: StrokeLayer = { ...layer, ...patch }
-      if (patch.dash !== undefined && patch.dash.length === 0) delete next.dash
+      const { gradient, dash, ...rest } = patch
+      const next: StrokeLayer = { ...layer, ...rest }
+      if (dash !== undefined) {
+        if (dash.length === 0) delete next.dash
+        else next.dash = dash
+      }
+      if (gradient === null) delete next.gradient
+      else if (gradient !== undefined) next.gradient = gradient
       return next
     })
     documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'stroke layer')

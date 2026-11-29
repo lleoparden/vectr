@@ -2,28 +2,27 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** — the vector editor that reads like Illustrator and writes React. **Knockout groups** finish the
-transparency work: inside a knockout group, each object clears its siblings beneath it instead of blending. The native
-format moves to **v22**.
+**Vectr <version>** closes **Phase 7.2 — Transparency**. Appearance stacks, per-layer gradients, opacity and clipping
+masks, group opacity/blend/isolate, and knockout groups are all in this build. Release numbering now names the phase and
+slice directly: this is Phase 7, slice 2.
 
 ### What changed
 
-- **Knockout groups**: a group in Appearance can be marked Knockout. Each direct child erases the parts of the
-  siblings beneath it before painting, so a 50% overlap shows only the top member instead of a darker blend. The flag is
-  one undo entry and composes with group opacity, group blend, isolate, and masks.
-- **Refused when ambiguous**: knockout needs vector-shape direct children. Enabling it with a group, text, or image
-  child is refused, and inserting or dragging such a child into a knockout group is refused by the destination
-  validator; a hand-edited file is rejected on load. The panel explains the rule instead of showing a dead control.
-- **Format v22**: `knockout` is an optional group flag; older documents open unchanged and older builds refuse v22
-  cleanly. The renderer opens a group layer even at opacity 1 so erasing happens against the group's own backdrop.
+- **Transparency is complete in scope**: group opacity, group blend mode, Isolate Blending, and knockout groups for
+  vector-shape children, alongside group-owned luminance opacity masks and clipping masks. Groups composite as one unit,
+  so overlapping children no longer darken twice.
+- **Knockout**: each direct vector-shape child erases the siblings beneath it before painting. The shape-only rule is
+  enforced on enable, insert, move, and load rather than approximated.
+- **Appearance stacks**: multiple fills and strokes with per-layer colour, opacity, blend, line style, two-stop
+  gradients, and reorder; a reorderable shadow/glow stack with one object blur.
+- **Format v22**: group transparency and knockout fields are optional; older documents open unchanged.
 
 ### What is in this build
 
-Everything from **0.6.10** — group opacity/blend/isolate, opacity and clipping masks, reorderable effects, per-layer
-gradients, paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles,
-point/area/path/threaded/vertical text, Create Outlines, missing-font resolution, drop shadow, blur, glow, stacked
-fills, and stacked strokes — plus transforms, gradients, blend modes, artboards, layers, images, autosave, and crash
-recovery.
+Everything from **7.1** — paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles,
+point/area/path/threaded/vertical text, Create Outlines, missing-font resolution, effects, stacked fills and strokes,
+per-layer gradients, and group transparency — plus transforms, gradients, blend modes, artboards, layers, images,
+autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -41,12 +40,12 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **Knockout is vector-shape only.** Group, text, and image children are refused rather than approximated; effects are
-  not part of the knocked-out silhouette, and stroke bands are cleared at the centred width.
-- Groups have no effects of their own; effects remain on filled vector shapes. Masks are group-owned, vector-only,
-  solid-fill luminance; hit testing ignores masked-out alpha.
-- Per-layer gradients are two stops; a per-layer radial is centred with a fixed radius. The effect stack is
-  reorderable, but there is no effect gallery or per-effect visibility switch.
+- **Knockout is vector-shape only**; group, text, and image children are refused. Effects are not part of the
+  knocked-out silhouette, and stroke bands are erased centred.
+- Groups have no effects of their own. Masks are group-owned, vector-only, solid-fill luminance; hit testing ignores
+  masked-out alpha.
+- Per-layer gradients are two stops; a per-layer radial is centred with a fixed radius. There is no effect gallery or
+  per-effect visibility switch.
 - Character/paragraph styles remain the Phase 6 exception; threading has no unlink UI; Create Outlines uses the
   default variation master and ignores kerning.
 
@@ -56,12 +55,10 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <summary><strong>Evidence</strong></summary>
 
 - Typecheck, layer check, **439 unit tests**, production build, and **189 packaged steps** across six reports.
-- New packaged step turns a group into a knockout group through the real Appearance control.
-- Unit tests pin the flag round trip and inverse, the enable/insert/move/load refusals, the scene layer and member
-  flags, save/reopen, and the action with undo.
-- The rendered proof (`docs/evidence/knockout-groups-0.6.11.png`) compares a normal 50% group with a knockout 50%
-  group: the overlap is darker in the first and shows only the top member in the second.
-- A 300-knockout-group fixture (600 shapes) measured **414 MiB working set / 488 MB private** on a fresh profile,
-  inside the 600 MiB idle budget.
+- Artifact verification: 67 checks against the packaged ASAR from this source.
+- Rendered proofs for knockout groups, transparency groups, opacity-mask regression, per-layer gradients, effect
+  stacks, and stroke styles are in `docs/evidence/`.
+- Memory fixtures: 300 knockout groups at 414 MiB working set, 300 transparent groups at 433 MiB, 1,200 gradient layer
+  paints at 418 MiB, and 1,200 effect entries at 447 MiB, all inside the 600 MiB idle budget.
 
 </details>

@@ -2617,3 +2617,12 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   siblings must happen against the group's own transparent backdrop, not against the pasteboard.
 - **Effects are not in the silhouette:** a knocked-out member's shadow or glow paints over the erased area instead of
   erasing lower content. That is recorded rather than guessed, and stroke silhouettes are cleared at the centred band.
+
+## 2026-11-29 - Release numbers name the phase and slice
+
+- **From 7.2 onward the version mirrors the phase and slice:** `0.7.2` is Phase 7, slice 2; 7.3, 7.4, and 7.5 will
+  ship as `0.7.3`, `0.7.4`, and `0.7.5`. This makes the release number match the plan row the owner reads.
+- **Earlier tags are immutable:** 0.6.6-0.6.11 already exist and stay where they are. 0.7.2 carries the same Phase 7.2
+  code as 0.6.11 and supersedes it in the release list; no tag moves.
+- **Why the jump:** the previous patch-per-slice sequence encoded the build count, not the phase. The owner asked for
+  the phase/slice number, and this is the last point where the code and the notes are identical.

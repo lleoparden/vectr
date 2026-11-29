@@ -1,6 +1,14 @@
 # Progress
 
 
+## Phase 7.2 closed with 0.7.2 (2026-11-29)
+
+- **0.7.2 is the Phase 7.2 close**, carrying the same code as 0.6.11: appearance stacks, per-layer gradients, opacity
+  and clipping masks, group opacity/blend/isolate, and knockout groups. Release numbers now name the phase and slice
+  (0.7.2 = Phase 7, slice 2); 7.3, 7.4, and 7.5 will be 0.7.3, 0.7.4, and 0.7.5. Earlier tags stay where they are.
+- **Evidence:** the 0.6.11 code and evidence carry over unchanged — 439 tests, 189 packaged steps, format v22,
+  artifact receipt, and the four memory fixtures.
+
 ## Phase 7.2: knockout groups (2026-11-29)
 
 - **A group can be a knockout group** (`GroupNode.knockout`, format v22). Each direct child erases the parts of its

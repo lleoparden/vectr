@@ -9,6 +9,7 @@
 import { findNode, findParent, findWithin } from './document.ts'
 import { MAX_TEXT_LENGTH } from './document.ts'
 import { BLEND_MODES, isGroup, isImage, isText, SUPPORTED_FORMAT_VERSION_LIST, type Document, type GroupNode, type LayerNode, type NodeId } from './types.ts'
+import { strokeStyleProblem } from './strokeStyle.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -102,23 +103,44 @@ export function validateShapeGeometry(node: LayerNode): ValidationResult | null 
       }
     }
   }
-  const CAPS = new Set(['butt', 'round', 'square'])
-  const JOINS = new Set(['miter', 'round', 'bevel'])
   if (!isGroup(node)) {
     const stroke = node.style.stroke
-    if (stroke !== null && stroke.cap !== undefined && !CAPS.has(stroke.cap)) {
-      return fail('invalid-index', `Node ${node.id} has an unsupported stroke cap.`, node.id)
-    }
-    if (stroke !== null && stroke.dash !== undefined && stroke.dash.length > 0) {
-      if (stroke.dash.length > 8) {
-        return fail('invalid-index', `Node ${node.id} has too many dash entries.`, node.id)
+    if (stroke !== null) {
+      if (!Number.isFinite(stroke.width) || stroke.width < 0 || stroke.width > 1000) {
+        return fail('non-finite', `Node ${node.id} has an unusable stroke width.`, node.id)
       }
-      if (!stroke.dash.every((value) => Number.isFinite(value) && value > 0 && value <= 1000)) {
-        return fail('non-finite', `Node ${node.id} has an unusable dash pattern.`, node.id)
+      const problem = strokeStyleProblem(stroke)
+      if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
+    }
+    const fills = node.style.fills
+    if (fills !== undefined) {
+      if (!Array.isArray(fills) || fills.length === 0 || fills.length > 8) {
+        return fail('invalid-index', `Node ${node.id} has an unusable fill stack.`, node.id)
+      }
+      for (const layer of fills) {
+        if (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) {
+          return fail('non-finite', `Node ${node.id} has a fill opacity outside 0..1.`, node.id)
+        }
+        if (layer.blendMode !== undefined && !BLEND_MODES.includes(layer.blendMode)) {
+          return fail('invalid-index', `Node ${node.id} has an unsupported fill blend mode.`, node.id)
+        }
       }
     }
-    if (stroke !== null && stroke.join !== undefined && !JOINS.has(stroke.join)) {
-      return fail('invalid-index', `Node ${node.id} has an unsupported stroke join.`, node.id)
+    const strokes = node.style.strokes
+    if (strokes !== undefined) {
+      if (!Array.isArray(strokes) || strokes.length === 0 || strokes.length > 8) {
+        return fail('invalid-index', `Node ${node.id} has an unusable stroke stack.`, node.id)
+      }
+      for (const layer of strokes) {
+        if (!Number.isFinite(layer.width) || layer.width < 0 || layer.width > 1000) {
+          return fail('non-finite', `Node ${node.id} has a stroke layer width outside 0..1000.`, node.id)
+        }
+        if (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) {
+          return fail('non-finite', `Node ${node.id} has a stroke layer opacity outside 0..1.`, node.id)
+        }
+        const problem = strokeStyleProblem(layer)
+        if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
+      }
     }
   }
   if (node.type === 'path') {

@@ -22,6 +22,7 @@ import { flattenPath, segmentAt, simplifyPoints, splitCubicAt } from '../geom/pa
 import { localToScene, sceneToLocal, type PathEditCapture } from './pathEdit.ts'
 import { ALLOWED_IMAGE_MIME, MAX_ASSETS } from './assets.ts'
 import { validateDestination, validateRemovable, type ValidationCode } from './validate.ts'
+import { strokeStyleProblem } from './strokeStyle.ts'
 import {
   isGroup,
   isText,
@@ -904,6 +905,8 @@ export function applyCommand(document: Document, command: Command): CommandResul
           if (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) {
             return rejected('invalid-index', 'A stroke opacity is out of range.')
           }
+          const problem = strokeStyleProblem(layer)
+          if (problem !== null) return rejected(problem.code, problem.message)
         }
       }
       const previous = node.style.strokes === undefined ? null : node.style.strokes.map((layer) => ({ ...layer }))

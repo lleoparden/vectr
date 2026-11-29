@@ -1,6 +1,27 @@
 # Progress
 
 
+## Phase 7.1: per-layer stroke controls (2026-11-29)
+
+- **Every stroke layer now carries its own line style** (`StrokeLayer.cap/join/dash/align`, format v18), so a second
+  stroke can be dashed, rounded, and inside while the first is solid. Appearance gives each layer colour, weight,
+  opacity, align, cap, join, dashes, blend, up/down reorder, and Remove; a new layer inherits the style of the stroke
+  it was added above.
+- **The renderer applies stroke style at last.** Cap, join, dash, and inside/outside alignment are painted for the single
+  stroke and for each layer; alignment clips to the outline at double width, as the catalog always described. The
+  bucket signature now includes `fills` and `strokes`, fixing a real repaint bug where editing a stack changed the
+  document but not the picture.
+- **One definition of a valid line style** (`src/doc/strokeStyle.ts`) is used by `setStrokes` and by document
+  validation, so a hand-edited file cannot smuggle in an unknown cap or a zero-length dash.
+- **Evidence:** 404 unit tests (per-layer round trip/inverse, refusals for cap/join/align/blend/dash, a tampered
+  document refused by the validator, stack fields in the signature) and **177 packaged steps**, including two that
+  edit a layer's dashes and cap through the Appearance controls and reorder the stack. A rendered proof
+  (`docs/evidence/stroke-controls-0.6.6.png`) shows a dashed round-cap stroke, an inside stroke, and a two-layer stack
+  with an outside dashed layer.
+- **Declared limits:** layers are solid colour (no per-layer gradient, width profile, or pattern), reorder is arrows
+  rather than drag, text keeps its single fill and draws no stroke, and Properties points at Appearance instead of
+  editing a base stroke the stack hides.
+
 ## Phase 7.1: stacked strokes (2026-11-29)
 
 - **A shape can carry a stroke stack** (Style.strokes, format v17): one to eight layers with colour, width, opacity,

@@ -36,6 +36,9 @@ function shape(overrides: Partial<SceneShape> = {}): SceneShape {
     stroke: null,
     opacity: 1,
     blendMode: null,
+    effects: null,
+    fills: null,
+    strokes: null,
     text: null,
     clip: null,
     assetId: null,
@@ -79,4 +82,29 @@ test('opacity, blend mode, corner radius, and text all repaint', () => {
 
 test('an unchanged shape keeps its signature, so an idle bucket still reuses its picture', () => {
   assert.equal(contentSignature([shape()]), contentSignature([shape()]))
+})
+
+test('fill and stroke stacks repaint, including every per-layer line-style field', () => {
+  const base = contentSignature([shape()])
+  const fill = contentSignature([shape({ fills: [{ color: '#A94A4A', opacity: 1 }] })])
+  assert.notEqual(base, fill, 'a fill stack must re-record')
+  assert.notEqual(fill, contentSignature([shape({ fills: [{ color: '#A94A4A', opacity: 0.5 }] })]), 'fill layer opacity')
+
+  const stroke = contentSignature([shape({ strokes: [{ color: '#4F7CFF', width: 2, opacity: 1, cap: 'round' }] })])
+  assert.notEqual(base, stroke, 'a stroke stack must re-record')
+  assert.notEqual(
+    stroke,
+    contentSignature([shape({ strokes: [{ color: '#4F7CFF', width: 2, opacity: 1, cap: 'butt' }] })]),
+    'stroke layer cap',
+  )
+  assert.notEqual(
+    stroke,
+    contentSignature([shape({ strokes: [{ color: '#4F7CFF', width: 2, opacity: 1, cap: 'round', dash: [4, 2] }] })]),
+    'stroke layer dash',
+  )
+  assert.notEqual(
+    stroke,
+    contentSignature([shape({ strokes: [{ color: '#4F7CFF', width: 2, opacity: 1, cap: 'round', align: 'inside' }] })]),
+    'stroke layer alignment',
+  )
 })

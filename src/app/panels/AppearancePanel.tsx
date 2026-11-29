@@ -12,11 +12,14 @@ import { isImage, isLeaf, isText } from '../../doc/types.ts'
 import type { BlendMode } from '../../doc/types.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
+  addFillLayer,
   linearGradientFrom,
+  removeFillLayer,
   setSelectionBlendMode,
   setSelectionFill,
   setSelectionGradient,
   setSelectionOpacity,
+  setFillLayerColor,
   setSelectionStroke,
   toggleSelectionBlur,
   toggleSelectionGlow,
@@ -26,6 +29,7 @@ import {
   updateSelectionShadow,
 } from '../actions.ts'
 import { ColorField, NumberField, PercentField, Readout, Section, SelectField, ToggleField } from '../ui/components/fields.tsx'
+import { Button } from '../ui/components/Button.tsx'
 import { EmptyState } from '../ui/components/EmptyState.tsx'
 
 const BLENDS: readonly BlendMode[] = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten']
@@ -60,6 +64,7 @@ export function AppearancePanel() {
   }
 
   const gradient = node.style.gradient ?? null
+  const fills = node.style.fills ?? null
   const stroke = node.style.stroke
   const shadow = node.style.effects?.find((effect) => effect.type === 'dropShadow') ?? null
   const blur = node.style.effects?.find((effect) => effect.type === 'blur') ?? null
@@ -68,14 +73,36 @@ export function AppearancePanel() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
       <Section title="Fill">
-        <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
-        <ToggleField
-          label="Linear gradient"
-          checked={gradient !== null}
-          onChange={(checked) =>
-            setSelectionGradient(checked ? linearGradientFrom(90, node.style.fill, '#ffffff') : null)
-          }
-        />
+        {fills === null ? (
+          <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
+        ) : (
+          fills.map((layer, index) => (
+            <div key={index} className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <ColorField
+                  label={index === 0 ? 'Base fill' : `Fill ${index + 1}`}
+                  value={layer.color}
+                  onChange={(color) => setFillLayerColor(index, color)}
+                />
+              </div>
+              <Button variant="quiet" size="sm" data={{ 'data-remove-fill': String(index) }} onClick={() => removeFillLayer(index)}>
+                Remove
+              </Button>
+            </div>
+          ))
+        )}
+        {fills === null && (
+          <ToggleField
+            label="Linear gradient"
+            checked={gradient !== null}
+            onChange={(checked) =>
+              setSelectionGradient(checked ? linearGradientFrom(90, node.style.fill, '#ffffff') : null)
+            }
+          />
+        )}
+        <Button variant="quiet" size="sm" data={{ 'data-add-fill': 'true' }} onClick={() => addFillLayer()}>
+          Add fill layer
+        </Button>
       </Section>
 
       <Section title="Stroke">

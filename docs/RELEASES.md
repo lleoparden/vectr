@@ -2,16 +2,17 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** — the vector editor that reads like Illustrator and writes React. **Glow** completes the first
-set of appearance effects, and the native format moves to **v15**.
+**Vectr <version>** — the vector editor that reads like Illustrator and writes React. **Shapes can carry a stack of fills**
+now, and the native format moves to **v16**.
 
 ### What changed
 
-- **Glow** on vector shapes: radius, colour, and opacity, editable in **Appearance ▸ Effects** and available from
-  **Object ▸ Glow**. It stacks with a drop shadow and a blur in the same effect list, and each toggle is one undo entry.
-- **Rendered as a blurred silhouette** in the glow colour beneath the object, using Skia's blur filter; paints are
-  cached by radius/colour/opacity, like the shadow and blur paints.
-- **Format v15.** A glow in `effects` is unknown to v14 builds, so the bump lets them refuse the file cleanly.
+- **Stacked fills**: up to eight solid fill layers per shape, each with its own opacity (and blend field), painted
+  bottom-to-top. Appearance lists the layers with colour controls, Remove, and **Add fill layer**; Object also exposes
+  Add Fill Layer. Every change is one undo entry.
+- **Format v16**: `style.fills` is optional and replaces the single fill when present; older documents open unchanged
+  and older builds refuse v16 cleanly.
+- Rendering and the bucket signature both carry the stack, so a layer edit repaints instead of showing a cached picture.
 
 ### What is in this build
 
@@ -50,9 +51,9 @@ Download **`Vectr-<version>-arm64.dmg`** on Apple Silicon or **`Vectr-<version>-
 ```bash
 npm install
 npm run dev        # Vite + Electron with hot reload
-npm test           # layer check, 396 unit tests, UI standards
+npm test           # layer check, 398 unit tests, UI standards
 npm run build
-npm run smoke      # 173 packaged steps, six reports
+npm run smoke      # 174 packaged steps, six reports
 ```
 
 </details>
@@ -64,6 +65,7 @@ npm run smoke      # 173 packaged steps, six reports
   is one glow per object rather than a reorderable stack UI.
 - Shadow and glow do not expand selection bounds; the three effect caches are keyed by parameters rather than evicted
   by a memory budget.
+- **Stacked fills are solid layers only** (no stacked strokes, no per-layer gradients, no reorder);
 - Character/paragraph styles remain the Phase 6 exception; vertical Latin is an upright stack; threading has no unlink
   UI; Create Outlines uses the default variation master and ignores kerning.
 - Phase 5 limits stand: Live Paint paints regions not edges, Divide faces are flattened, width profiles are per
@@ -74,9 +76,10 @@ npm run smoke      # 173 packaged steps, six reports
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **396 unit tests**, production build, and **173 packaged steps** across six reports.
-- New packaged step toggles a glow, asserts its radius and opacity, and undoes.
-- A rendered proof confirmed the halo is visible.
+- Typecheck, layer check, **396 unit tests**, production build, and **174 packaged steps** across six reports.
+- New packaged step adds a second fill layer, asserts the stack, and undoes.
+- Unit tests cover the fill-stack command's round trip and inverse, and its refusals of an empty stack and an
+  out-of-range opacity.
 - Unit tests pin glow storage with colour/opacity, refusal of out-of-range opacity and radius, and validation of the
   combined effect list.
 

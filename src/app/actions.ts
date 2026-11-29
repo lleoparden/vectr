@@ -805,6 +805,50 @@ export function applyWidthProfile(preset: 'uniform' | 'taperStart' | 'taperEnd' 
 
 /** Threads two or more selected area frames, distributing the story's lines across them once. */
 /** Toggles selected point text between horizontal and vertical, one undo entry. */
+/** Adds a solid fill layer above the existing one(s), one undo entry. */
+export function addFillLayer(): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('add fill layer')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group') continue
+    const fills = node.style.fills === undefined ? [{ color: node.style.fill, opacity: 1 }] : node.style.fills.map((layer) => ({ ...layer }))
+    if (fills.length >= 8) continue
+    fills.push({ color: node.style.fill, opacity: 1 })
+    documentStore.dispatch({ type: 'setFills', nodeId: id, fills }, 'add fill layer')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Removes one fill layer by index; the last remaining layer clears the stack. */
+export function removeFillLayer(index: number): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('remove fill layer')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group' || node.style.fills === undefined) continue
+    const fills = node.style.fills.filter((_, layerIndex) => layerIndex !== index)
+    documentStore.dispatch({ type: 'setFills', nodeId: id, fills: fills.length === 0 ? null : fills }, 'remove fill layer')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Recolours one layer in the stack. */
+export function setFillLayerColor(index: number, color: string): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('fill layer colour')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group' || node.style.fills === undefined) continue
+    const fills = node.style.fills.map((layer, layerIndex) => (layerIndex === index ? { ...layer, color } : layer))
+    documentStore.dispatch({ type: 'setFills', nodeId: id, fills }, 'fill layer colour')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
 const DEFAULT_SHADOW: DropShadow = { type: 'dropShadow', x: 6, y: 6, blur: 8, color: '#000000', opacity: 0.35 }
 const EFFECT_KINDS = new Set(['rect', 'ellipse', 'polygon', 'star', 'arc', 'path'])
 
@@ -1344,6 +1388,11 @@ export function canRunAction(id: EditorActionId, editor: EditorState): boolean {
       const node = findNode(editor.document, id)
       return node !== null && isText(node)
     })
+  case 'object.addFill':
+    return editor.selection.some((id) => {
+      const node = findNode(editor.document, id)
+      return node !== null && node.type !== 'group'
+    })
   case 'object.glow':
     return editor.selection.some((id) => {
       const node = findNode(editor.document, id)
@@ -1837,6 +1886,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'type.orientation':
       toggleTextOrientation()
+      return
+    case 'object.addFill':
+      addFillLayer()
       return
     case 'object.glow':
       toggleSelectionGlow()

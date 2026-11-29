@@ -2510,3 +2510,12 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   radius. Budget-based eviction remains a follow-up for both caches.
 - **Format v14:** a blur in `effects` is unknown to v13 builds; the version bump makes them refuse the file cleanly
   instead of failing validation with a generic invalid-document error.
+
+## 2026-11-29 - Fill stacks replace the single fill instead of composing with it
+
+- **One source of truth:** when `style.fills` exists it is what the renderer paints; `style.fill` stays as the value
+  used when there is no stack and for compatibility with older files. Composing base fill plus stack would make the
+  first layer ambiguous and double-paint.
+- **Solid layers first:** gradients remain on the single-fill path for now; per-layer gradients need a layer-level
+  shader model and are a follow-up rather than a half-supported field.
+- **Format v16, optional:** older documents have no `fills`, and older builds refuse v16 cleanly.

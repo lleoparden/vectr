@@ -2614,6 +2614,24 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   await settle(100)
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
 
+  // 37. Fill stack: a second fill layer is document data and one undo entry.
+  const stackRect = createRect('Fill stack fixture', 3800, 300, 120, 90)
+  documentStore.dispatch({ type: 'insertNodes', parentId: documentStore.getState().document.root.id, index: 0, nodes: [stackRect] }, 'fill stack fixture')
+  documentStore.setSelection([stackRect.id])
+  await settle(80)
+  runEditorAction('object.addFill')
+  await settle(120)
+  const stacked = documentStore.getState().document.root.children.find((node) => node.id === stackRect.id)
+  const layers = stacked !== undefined && stacked.type !== 'group' ? (stacked.style.fills ?? null) : null
+  record(
+    'a second fill layer is one undo entry',
+    layers !== null && layers.length === 2 && layers[1].color.length > 0,
+    layers === null ? 'no stack' : `${layers.length} layers`,
+  )
+  documentStore.undo()
+  await settle(100)
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }))
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

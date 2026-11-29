@@ -28,6 +28,7 @@ import {
   type Artboard,
   type Cmyk,
   type Effect,
+  type FillLayer,
   type Guide,
   type Swatch,
   type AssetRef,
@@ -85,6 +86,8 @@ export type Command =
   | { type: 'addArtboard'; artboard: Artboard; index: number }
   | { type: 'removeArtboard'; artboardId: string }
   | { type: 'setArtboard'; artboardId: string; name?: string; width?: number; height?: number }
+  /** Replaces a node's fill stack, or clears it (Phase 7.1). */
+  | { type: 'setFills'; nodeId: NodeId; fills: FillLayer[] | null }
   /** Replaces a node's appearance effects, or clears them (Phase 7.1). */
   | { type: 'setEffects'; nodeId: NodeId; effects: Effect[] | null }
   /** Switches point text between horizontal and vertical (Phase 6.7). */
@@ -879,6 +882,37 @@ export function applyCommand(document: Document, command: Command): CommandResul
           width: node.width,
           height: node.height,
         },
+      }
+    }
+
+    case 'setFills': {
+      const node = findNode(document, command.nodeId)
+      if (node === null) return rejected('absent-node', `Node ${command.nodeId} does not exist.`)
+      if (isGroup(node)) return rejected('invalid-parent', 'A group has no fills of its own.')
+      if (isLocked(document, command.nodeId)) return rejected('locked', `Node ${command.nodeId} is locked.`)
+      if (command.fills !== null) {
+        if (!Array.isArray(command.fills) || command.fills.length === 0 || command.fills.length > 8) {
+          return rejected('invalid-index', 'A fill stack holds one to eight layers.')
+        }
+        for (const layer of command.fills) {
+          if (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) {
+            return rejected('invalid-index', 'A fill opacity is out of range.')
+          }
+        }
+      }
+      const previous = node.style.fills === undefined ? null : node.style.fills.map((layer) => ({ ...layer }))
+      return {
+        ok: true,
+        document: withRevision(
+          replaceNode(document, command.nodeId, (current) => {
+            if (isGroup(current)) return current
+            const style = { ...current.style }
+            if (command.fills === null) delete style.fills
+            else style.fills = command.fills.map((layer) => ({ ...layer }))
+            return { ...current, style }
+          }),
+        ),
+        inverse: { type: 'setFills', nodeId: command.nodeId, fills: previous },
       }
     }
 

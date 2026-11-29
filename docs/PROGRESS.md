@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 7.1: stacked fills, first version (2026-11-29)
+
+- **A shape can carry a fill stack** (`Style.fills`, format v16): one to eight solid layers painted bottom-to-top with
+  per-layer opacity and blend, replacing the single `fill` when present. Appearance lists the layers with colour
+  controls, a Remove button per layer, and Add fill layer; one undo entry per change.
+- **Rendering and cache:** each layer paints with its own opacity and blend, and the bucket signature carries the
+  stack so edits repaint (the shadow/blur lesson applied).
+- **Evidence:** 398 unit tests (stack round trip and inverse, empty stack and out-of-range opacity refused) and
+  **174 packaged steps**, including a second fill layer through Object > Add Fill Layer.
+- **Declared limits:** fills only (no stacked strokes yet), solid layers only (no per-layer gradients), no reorder
+  or drag, and the stack replaces the base fill rather than composing with it.
+
 ## Phase 7.3: glow, the third appearance effect (2026-11-29)
 
 - **Glow** lands in `Style.effects` (format v15): radius 0-100, colour, opacity 0-1, validated by the command and the

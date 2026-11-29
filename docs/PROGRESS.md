@@ -25,7 +25,8 @@
 - **Declared limits:** only a group carries a mask; the mask is its topmost direct child and must be a filled vector shape
   (not text, image, group, or line); the mask's luminance is its solid fill (a gradient or fill stack falls back to `style.fill`),
   the mask's stroke and effects are ignored; hit testing selects by geometry, not by masked-out pixels; no
-  isolation/knockout groups or feathered masks yet.
+  isolation/knockout groups or feathered masks yet. **Not yet measured:** each masked group adds one Skia layer while
+  its bucket records, and a mask-heavy stress fixture has not been put through the memory report.
 
 ## Phase 7.1: per-layer stroke controls (2026-11-29)
 

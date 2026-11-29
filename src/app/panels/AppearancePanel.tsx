@@ -13,13 +13,16 @@ import type { BlendMode } from '../../doc/types.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
   addFillLayer,
+  addStrokeLayer,
   linearGradientFrom,
   removeFillLayer,
+  removeStrokeLayer,
   setSelectionBlendMode,
   setSelectionFill,
   setSelectionGradient,
   setSelectionOpacity,
   setFillLayerColor,
+  setStrokeLayerColor,
   setSelectionStroke,
   toggleSelectionBlur,
   toggleSelectionGlow,
@@ -65,6 +68,7 @@ export function AppearancePanel() {
 
   const gradient = node.style.gradient ?? null
   const fills = node.style.fills ?? null
+  const strokes = node.style.strokes ?? null
   const stroke = node.style.stroke
   const shadow = node.style.effects?.find((effect) => effect.type === 'dropShadow') ?? null
   const blur = node.style.effects?.find((effect) => effect.type === 'blur') ?? null
@@ -120,6 +124,15 @@ export function AppearancePanel() {
           suffix="px"
           onChange={(width) => setSelectionStroke({ width })}
         />
+        {strokes !== null && strokes.map((layer, index) => (
+          <div key={index} className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <ColorField label={`Stroke ${index + 1}`} value={layer.color} onChange={(color) => setStrokeLayerColor(index, color)} />
+            </div>
+            <Button variant="quiet" size="sm" data={{ 'data-remove-stroke': String(index) }} onClick={() => removeStrokeLayer(index)}>Remove</Button>
+          </div>
+        ))}
+        <Button variant="quiet" size="sm" data={{ 'data-add-stroke': 'true' }} onClick={() => addStrokeLayer()}>Add stroke layer</Button>
       </Section>
 
       <Section title="Transparency">

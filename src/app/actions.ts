@@ -849,6 +849,53 @@ export function setFillLayerColor(index: number, color: string): void {
   if (own) documentStore.commitTransaction()
 }
 
+/** Adds a solid stroke layer, one undo entry. */
+export function addStrokeLayer(): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('add stroke layer')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group') continue
+    const base = node.style.stroke
+    const layers = node.style.strokes === undefined
+      ? [{ color: base?.color ?? node.style.fill, width: base?.width ?? 1, opacity: 1 }]
+      : node.style.strokes.map((layer) => ({ ...layer }))
+    if (layers.length >= 8) continue
+    layers.push({ color: layers[0].color, width: Math.max(1, layers[0].width), opacity: 1 })
+    documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'add stroke layer')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Removes one stroke layer; the last layer clears the stack. */
+export function removeStrokeLayer(index: number): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('remove stroke layer')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group' || node.style.strokes === undefined) continue
+    const layers = node.style.strokes.filter((_, i) => i !== index)
+    documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers.length === 0 ? null : layers }, 'remove stroke layer')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
+/** Recolours one stroke layer. */
+export function setStrokeLayerColor(index: number, color: string): void {
+  const { document, selection } = documentStore.getState()
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('stroke layer colour')
+  for (const id of selection) {
+    const node = findNode(document, id)
+    if (node === null || node.type === 'group' || node.style.strokes === undefined) continue
+    const layers = node.style.strokes.map((layer, i) => (i === index ? { ...layer, color } : layer))
+    documentStore.dispatch({ type: 'setStrokes', nodeId: id, strokes: layers }, 'stroke layer colour')
+  }
+  if (own) documentStore.commitTransaction()
+}
+
 const DEFAULT_SHADOW: DropShadow = { type: 'dropShadow', x: 6, y: 6, blur: 8, color: '#000000', opacity: 0.35 }
 const EFFECT_KINDS = new Set(['rect', 'ellipse', 'polygon', 'star', 'arc', 'path'])
 
@@ -1388,6 +1435,11 @@ export function canRunAction(id: EditorActionId, editor: EditorState): boolean {
       const node = findNode(editor.document, id)
       return node !== null && isText(node)
     })
+  case 'object.addStroke':
+    return editor.selection.some((id) => {
+      const node = findNode(editor.document, id)
+      return node !== null && node.type !== 'group'
+    })
   case 'object.addFill':
     return editor.selection.some((id) => {
       const node = findNode(editor.document, id)
@@ -1886,6 +1938,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'type.orientation':
       toggleTextOrientation()
+      return
+    case 'object.addStroke':
+      addStrokeLayer()
       return
     case 'object.addFill':
       addFillLayer()

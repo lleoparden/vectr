@@ -29,6 +29,7 @@ import {
   type Cmyk,
   type Effect,
   type FillLayer,
+  type StrokeLayer,
   type Guide,
   type Swatch,
   type AssetRef,
@@ -86,6 +87,8 @@ export type Command =
   | { type: 'addArtboard'; artboard: Artboard; index: number }
   | { type: 'removeArtboard'; artboardId: string }
   | { type: 'setArtboard'; artboardId: string; name?: string; width?: number; height?: number }
+  /** Replaces a node's stroke stack, or clears it (Phase 7.1). */
+  | { type: 'setStrokes'; nodeId: NodeId; strokes: StrokeLayer[] | null }
   /** Replaces a node's fill stack, or clears it (Phase 7.1). */
   | { type: 'setFills'; nodeId: NodeId; fills: FillLayer[] | null }
   /** Replaces a node's appearance effects, or clears them (Phase 7.1). */
@@ -882,6 +885,40 @@ export function applyCommand(document: Document, command: Command): CommandResul
           width: node.width,
           height: node.height,
         },
+      }
+    }
+
+    case 'setStrokes': {
+      const node = findNode(document, command.nodeId)
+      if (node === null) return rejected('absent-node', `Node ${command.nodeId} does not exist.`)
+      if (isGroup(node)) return rejected('invalid-parent', 'A group has no strokes of its own.')
+      if (isLocked(document, command.nodeId)) return rejected('locked', `Node ${command.nodeId} is locked.`)
+      if (command.strokes !== null) {
+        if (!Array.isArray(command.strokes) || command.strokes.length === 0 || command.strokes.length > 8) {
+          return rejected('invalid-index', 'A stroke stack holds one to eight layers.')
+        }
+        for (const layer of command.strokes) {
+          if (!Number.isFinite(layer.width) || layer.width < 0 || layer.width > 1000) {
+            return rejected('invalid-index', 'A stroke width is out of range.')
+          }
+          if (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) {
+            return rejected('invalid-index', 'A stroke opacity is out of range.')
+          }
+        }
+      }
+      const previous = node.style.strokes === undefined ? null : node.style.strokes.map((layer) => ({ ...layer }))
+      return {
+        ok: true,
+        document: withRevision(
+          replaceNode(document, command.nodeId, (current) => {
+            if (isGroup(current)) return current
+            const style = { ...current.style }
+            if (command.strokes === null) delete style.strokes
+            else style.strokes = command.strokes.map((layer) => ({ ...layer }))
+            return { ...current, style }
+          }),
+        ),
+        inverse: { type: 'setStrokes', nodeId: command.nodeId, strokes: previous },
       }
     }
 

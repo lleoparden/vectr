@@ -9,7 +9,7 @@
 import { artboardRects, type ArtboardRect } from '../doc/artboards.ts'
 import { clipPolygon } from '../geom/shapeGeometry.ts'
 import type { PathAnchor } from '../geom/path.ts'
-import type { BlendMode, Effect, FillGradient, FillLayer, PathFillRule, Stroke } from '../doc/types.ts'
+import type { BlendMode, Effect, FillGradient, FillLayer, PathFillRule, Stroke, StrokeLayer } from '../doc/types.ts'
 import { isGroup, isText, type Document, type ImageCrop, type LayerNode, type NodeId, type TextAlign } from '../doc/types.ts'
 
 /** Everything the renderer needs to draw one text node (issue #16). */
@@ -75,6 +75,7 @@ export type SceneShape = {
   blendMode: BlendMode | null
   effects: Effect[] | null
   fills: FillLayer[] | null
+  strokes: StrokeLayer[] | null
   /** Present exactly when `kind` is `text`. */
   text: SceneText | null
   /** Present exactly when `kind` is `image`: the asset the renderer must draw. */
@@ -176,6 +177,7 @@ function walkShapes(
     blendMode: node.style.blendMode ?? null,
     effects: node.style.effects === undefined ? null : node.style.effects.map((effect) => ({ ...effect })),
     fills: node.style.fills === undefined ? null : node.style.fills.map((layer) => ({ ...layer })),
+    strokes: node.style.strokes === undefined ? null : node.style.strokes.map((layer) => ({ ...layer })),
     text: isText(node)
       ? {
           content: node.text,

@@ -583,7 +583,13 @@ export class EditorRenderer {
           if (shape.blendMode !== null) fillPaint.setBlendMode(this.blendModeFor(shape.blendMode))
           recording.drawPath(path, fillPaint)
         }
-        if (shape.stroke !== null && shape.stroke.width > 0) {
+        if (shape.strokes !== null && shape.strokes.length > 0) {
+          for (const layer of shape.strokes) {
+            const paint = this.paintFor('stroke', layer.color, layer.width, shape.opacity * layer.opacity)
+            if (layer.blendMode !== undefined) paint.setBlendMode(this.blendModeFor(layer.blendMode))
+            recording.drawPath(path, paint)
+          }
+        } else if (shape.stroke !== null && shape.stroke.width > 0) {
           if (!this.drawVariableStroke(recording, shape)) {
             recording.drawPath(path, this.paintFor('stroke', shape.stroke.color, shape.stroke.width, shape.opacity))
           }

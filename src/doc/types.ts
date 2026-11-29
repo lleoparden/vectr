@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 19
-/** Versions this build still opens. v19 adds group opacity masks (Phase 7.2). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+export const FORMAT_VERSION = 20
+/** Versions this build still opens. v20 adds per-layer gradients in appearance stacks (Phase 7.1). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
 export type NodeId = string
 
@@ -151,14 +151,18 @@ export type StrokeLayer = {
   dash?: number[]
   /** Centre by default; inside/outside clip the stroke to the outline. */
   align?: StrokeAlign
+  /** Paints this layer with a gradient instead of its solid `color` (Phase 7.1). */
+  gradient?: FillGradient
 }
 
 export type FillLayer = {
-  /** CSS hex colour. */
+  /** CSS hex colour, used when the layer has no gradient. */
   color: string
   /** 0..1 */
   opacity: number
   blendMode?: BlendMode
+  /** Paints this layer with a gradient instead of its solid `color` (Phase 7.1). */
+  gradient?: FillGradient
 }
 
 export type Style = {

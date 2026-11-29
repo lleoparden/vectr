@@ -1,6 +1,28 @@
 # Progress
 
 
+## Phase 7.1: per-layer gradients and fill-layer parity (2026-11-29)
+
+- **Every fill and stroke layer can paint its own gradient** (`FillLayer.gradient`, `StrokeLayer.gradient`, format
+  v20): linear or radial, with the shader built in the node's own box and the layer's opacity and blend applied. A
+  layer without a gradient stays a solid colour, so older documents and stacks are unchanged.
+- **Appearance reaches parity between fills and strokes.** Fill rows now have colour, opacity, blend, up/down reorder,
+  and Remove; both fill and stroke rows have a two-stop gradient editor (type, angle for linear, From/To colours).
+  Starting a stack on a single-gradient shape seeds the first layer from that gradient instead of silently dropping it.
+- **One gradient definition:** `src/doc/gradient.ts` is called by `setFills`, `setStrokes`, and document validation, so
+  the command and the file reader agree on stops, offsets, colours, endpoints, and radial radius.
+- **Evidence:** 421 unit tests (command round trip/inverse for fill and stroke layers, refusals with specific codes, a
+  tampered document refused by validation, save/reopen, signature changes, seed inheritance, and Appearance actions
+  including fill reorder) and **185 packaged steps**, including a fill-layer gradient, a fill reorder, and a
+  stroke-layer gradient through the real controls. The rendered proof
+  (`docs/evidence/layer-gradients-0.6.8.png`) shows a radial fill over a translucent layer, a gradient stroke over a
+  solid base stroke, and a linear fill. **Memory:** 400 shapes carrying 1,200 gradient layer paints measured **418 MiB
+  working set / 477 MB private** on a fresh profile, inside the 600 MiB idle budget.
+- **Declared limits:** the per-layer editor is deliberately two stops (the single gradient in Properties still edits
+  up to eight); a per-layer radial is centred with a fixed radius (no centre/radius handles); a layer gradient always
+  paints its own fill or stroke, with no per-layer target, width profile, or pattern; reorder is arrows rather than
+  drag; and the effect stack is still three fixed toggles rather than a reorderable list.
+
 ## Phase 7.2: opacity masks (2026-11-29)
 
 - **A group can carry an opacity mask** (format v19): `maskChildId` names a direct vector child whose solid fill's

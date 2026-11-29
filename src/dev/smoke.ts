@@ -2757,6 +2757,63 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     releasedClip !== null && releasedClip !== undefined ? 'clip cleared' : 'no group',
   )
 
+  // 42. Per-layer gradients: a fill layer and a stroke layer each paint their own gradient, and
+  // fill layers reorder like stroke layers.
+  const gradientRect = createRect('Layer gradient fixture', 4700, 300, 160, 120)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [gradientRect] }, 'gradient fixture')
+  documentStore.setSelection([gradientRect.id])
+  runEditorAction('object.addFill')
+  await settle(120)
+  if (document.querySelector('[data-panel-body="appearance"]') === null) {
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+      .find((button) => button.textContent?.trim() === 'Appearance')
+      ?.click()
+    await settle(120)
+  }
+  document.querySelector<HTMLInputElement>('[data-fill-layer="1"] input[aria-label="Gradient"]')?.click()
+  await settle(120)
+  const angleSet = setControl(
+    document.querySelector<HTMLInputElement>('[data-fill-layer="1"] input[aria-label="Angle"]'),
+    '45',
+    'input',
+  )
+  const typeSet = setControl(
+    document.querySelector<HTMLSelectElement>('[data-fill-layer="1"] select[aria-label="Type"]'),
+    'radial',
+    'change',
+  )
+  await settle(120)
+  const gradientNode = findNode(documentStore.getState().document, gradientRect.id)
+  const gradientLayer = gradientNode !== null && gradientNode.type !== 'group' ? gradientNode.style.fills?.[1] : undefined
+  record(
+    'a fill layer carries its own gradient',
+    angleSet && typeSet && gradientLayer?.gradient?.type === 'radial',
+    gradientLayer?.gradient === undefined ? 'no gradient' : gradientLayer.gradient.type,
+  )
+  document.querySelector<HTMLButtonElement>('button[aria-label="Move fill 2 down"]')?.click()
+  await settle(100)
+  const reorderedFill = findNode(documentStore.getState().document, gradientRect.id)
+  const reorderedFillLayer = reorderedFill !== null && reorderedFill.type !== 'group' ? reorderedFill.style.fills?.[0] : undefined
+  record(
+    'a fill layer reorders without losing its gradient',
+    reorderedFillLayer?.gradient?.type === 'radial',
+    reorderedFillLayer?.gradient === undefined ? 'no gradient' : `bottom fill ${reorderedFillLayer.gradient.type}`,
+  )
+
+  documentStore.setSelection([gradientRect.id])
+  runEditorAction('object.addStroke')
+  await settle(120)
+  document.querySelector<HTMLInputElement>('[data-stroke-layer="1"] input[aria-label="Gradient"]')?.click()
+  await settle(120)
+  const strokeGradientNode = findNode(documentStore.getState().document, gradientRect.id)
+  const strokeGradientLayer =
+    strokeGradientNode !== null && strokeGradientNode.type !== 'group' ? strokeGradientNode.style.strokes?.[1] : undefined
+  record(
+    'a stroke layer carries its own gradient',
+    strokeGradientLayer?.gradient !== undefined,
+    strokeGradientLayer?.gradient === undefined ? 'no gradient' : strokeGradientLayer.gradient.type,
+  )
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

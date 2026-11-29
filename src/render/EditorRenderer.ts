@@ -19,7 +19,7 @@
  */
 
 import type { BlendMode as CanvasBlendMode, ImageFilter, Shader } from 'canvaskit-wasm'
-import type { BlendMode, DropShadow, Glow, StrokeCap, StrokeJoin } from '../doc/types.ts'
+import type { BlendMode, DropShadow, FillGradient, Glow, StrokeCap, StrokeJoin } from '../doc/types.ts'
 import type { ArtboardRect } from '../doc/artboards.ts'
 import { contentSignature } from './signature.ts'
 import { shaderColor, shaderColors } from './shaders.ts'
@@ -637,11 +637,12 @@ export class EditorRenderer {
         // without one (a hand-edited file), fall back to the fill colour so it stays visible.
         if (shape.strokes !== null && shape.strokes.length > 0) {
           for (const layer of shape.strokes) {
-            this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity)
+            this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity, layer.gradient ?? null)
           }
         } else {
           const stroke = shape.stroke ?? { color: shape.fill, width: 2 }
-          this.drawStroke(recording, shape, path, stroke, shape.opacity)
+          const gradient = shape.gradientTarget === 'stroke' || shape.gradientTarget === 'both' ? shape.gradient : null
+          this.drawStroke(recording, shape, path, stroke, shape.opacity, gradient)
         }
       } else {
         if (shape.effects !== null) {
@@ -655,7 +656,13 @@ export class EditorRenderer {
         if (blurPaint !== null) recording.saveLayer(blurPaint)
         if (shape.fills !== null && shape.fills.length > 0) {
           for (const layer of shape.fills) {
-            recording.drawPath(path, this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity, { blend: layer.blendMode }))
+            if (layer.gradient !== undefined) {
+              const paint = this.gradientPaintFor(shape, layer.gradient, shape.opacity * layer.opacity, layer.blendMode)
+              recording.drawPath(path, paint)
+              paint.delete()
+            } else {
+              recording.drawPath(path, this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity, { blend: layer.blendMode }))
+            }
           }
         } else {
           const fill = this.fillPaintFor(shape)
@@ -664,11 +671,11 @@ export class EditorRenderer {
         }
         if (shape.strokes !== null && shape.strokes.length > 0) {
           for (const layer of shape.strokes) {
-            this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity)
+            this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity, layer.gradient ?? null)
           }
         } else if (shape.stroke !== null && shape.stroke.width > 0) {
           if (!this.drawVariableStroke(recording, shape)) {
-            const gradient = shape.gradientTarget === 'stroke' || shape.gradientTarget === 'both'
+            const gradient = shape.gradientTarget === 'stroke' || shape.gradientTarget === 'both' ? shape.gradient : null
             this.drawStroke(recording, shape, path, shape.stroke, shape.opacity, gradient)
           }
         }
@@ -932,54 +939,52 @@ export class EditorRenderer {
         owned: false,
       }
     }
-    const colors = shaderColors(shape.gradient.stops.map((stop) => stop.color))
-    const positions = shape.gradient.stops.map((stop) => stop.offset)
-    const start: number[] = [shape.gradient.from.x * shape.width, shape.gradient.from.y * shape.height]
-    const end: number[] = [shape.gradient.to.x * shape.width, shape.gradient.to.y * shape.height]
-    const shader =
-      shape.gradient.type === 'radial'
-        ? this.kit.Shader.MakeRadialGradient(
-            start,
-            Math.max(1, Math.hypot(end[0] - start[0], end[1] - start[1])),
-            colors,
-            positions,
-            this.kit.TileMode.Clamp,
-          )
-        : this.kit.Shader.MakeLinearGradient(start, end, colors, positions, this.kit.TileMode.Clamp)
-    const paint = new this.kit.Paint()
-    paint.setAntiAlias(true)
-    paint.setShader(shader)
-    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
-    if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
-    return { paint, owned: true }
+    return {
+      paint: this.gradientPaintFor(shape, shape.gradient, shape.opacity, shape.blendMode ?? undefined),
+      owned: true,
+    }
   }
 
-  /** The gradient shader for a shape in its own box, or null when it has no gradient. */
-  private gradientShaderFor(shape: SceneShape): Shader | null {
-    if (shape.gradient === null) return null
-    const colors = shaderColors(shape.gradient.stops.map((stop) => stop.color))
-    const positions = shape.gradient.stops.map((stop) => stop.offset)
-    const start: number[] = [shape.gradient.from.x * shape.width, shape.gradient.from.y * shape.height]
-    const end: number[] = [shape.gradient.to.x * shape.width, shape.gradient.to.y * shape.height]
-    return shape.gradient.type === 'radial'
+  /** A fresh paint for one gradient layer, in the node's own box, released after its draw. */
+  private gradientPaintFor(
+    shape: SceneShape,
+    gradient: FillGradient,
+    opacity: number,
+    blend: BlendMode | undefined,
+  ): Paint {
+    const paint = new this.kit.Paint()
+    paint.setAntiAlias(true)
+    paint.setShader(this.shaderFor(shape, gradient))
+    if (opacity < 1) paint.setAlphaf(Math.round(opacity * 100) / 100)
+    if (blend !== undefined) paint.setBlendMode(this.blendModeFor(blend))
+    return paint
+  }
+
+  /** The gradient shader for a shape in its own box. */
+  private shaderFor(shape: SceneShape, gradient: FillGradient): Shader {
+    const colors = shaderColors(gradient.stops.map((stop) => stop.color))
+    const positions = gradient.stops.map((stop) => stop.offset)
+    const start: number[] = [gradient.from.x * shape.width, gradient.from.y * shape.height]
+    const end: number[] = [gradient.to.x * shape.width, gradient.to.y * shape.height]
+    return gradient.type === 'radial'
       ? this.kit.Shader.MakeRadialGradient(start, Math.max(1, Math.hypot(end[0] - start[0], end[1] - start[1])), colors, positions, this.kit.TileMode.Clamp)
       : this.kit.Shader.MakeLinearGradient(start, end, colors, positions, this.kit.TileMode.Clamp)
   }
 
-/**
- * The stroke paint for one stroke or stack layer, with its ends, dashes, gradient, and blend.
- *
- * A plain layer reuses the cached paint. A dash pattern, gradient, or blend mode is specific to
- * that layer, so those get a fresh paint and the caller releases it after recording.
- */
+  /**
+   * The stroke paint for one stroke or stack layer, with its ends, dashes, gradient, and blend.
+   *
+   * A plain layer reuses the cached paint. A dash pattern, gradient, or blend mode is specific to
+   * that layer, so those get a fresh paint and the caller releases it after recording.
+   */
   private strokePaintFor(
     shape: SceneShape,
     stroke: { color: string; width: number; cap?: StrokeCap; join?: StrokeJoin; dash?: number[]; blendMode?: BlendMode },
     opacity: number,
-    gradient: boolean,
+    gradient: FillGradient | null,
   ): { paint: Paint; owned: boolean } {
     const dashed = stroke.dash !== undefined && stroke.dash.length > 0
-    const shader = gradient ? this.gradientShaderFor(shape) : null
+    const shader = gradient === null ? null : this.shaderFor(shape, gradient)
     if (!dashed && shader === null && stroke.blendMode === undefined) {
       return {
         paint: this.paintFor('stroke', stroke.color, stroke.width, opacity, { cap: stroke.cap, join: stroke.join }),
@@ -1023,7 +1028,7 @@ export class EditorRenderer {
       blendMode?: BlendMode
     },
     opacity: number,
-    gradient = false,
+    gradient: FillGradient | null = null,
   ): void {
     if (!(stroke.width > 0) || opacity <= 0) return
     const align = stroke.align ?? 'center'

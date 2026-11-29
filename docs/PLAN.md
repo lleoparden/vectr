@@ -60,7 +60,7 @@ brushes/patterns/symbols, mesh and freeform gradients.
 
 | Slice | State |
 | --- | --- |
-| 7.1 Appearance effects and stacks | **Drop shadow, blur, glow, stacked fills, and stacked strokes ship** (formats v13-v18); per-layer stroke ends, dashes, alignment, blend, and reorder ship; per-layer gradients remain |
+| 7.1 Appearance effects and stacks | **Drop shadow, blur, glow, stacked fills, and stacked strokes ship** (formats v13-v20); per-layer stroke line style, per-layer fill/stroke gradients, and fill/stroke reorder ship; effect-stack reorder remains |
 | 7.2 Transparency | **Opacity masks ship** (format v19): a group-owned luminance mask made from the topmost child, with make/release/invert; isolation and knockout groups remain |
 | 7.3 Raster effects | **Drop shadow, blur, and glow ship** (formats v13/v14/v15); a gallery remains |
 | 7.4 Brushes, patterns, symbols | Not started |

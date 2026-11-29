@@ -2,29 +2,29 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** — the vector editor that reads like Illustrator and writes React. **Opacity masks** arrive: a
-group's topmost object now controls what shows through, with make, invert, and release in the Object menu and the
-Appearance panel. The native format moves to **v19**.
+**Vectr <version>** — the vector editor that reads like Illustrator and writes React. **Every fill and stroke layer can
+now paint its own gradient**, and fill layers finally get the per-layer controls strokes already had. The native format
+moves to **v20**.
 
 ### What changed
 
-- **Opacity masks**: select two objects (or a group) and make a mask; the topmost art becomes the mask, white reveals,
-  black hides, grey is partial, and Invert Swap flips it. The group renders as one composite, so overlapping children
-  darken once and nested masks multiply. Object ▸ Make/Release/Invert Opacity Mask and the Transparency section of
-  Appearance all act in one undo entry.
-- **Per-layer stroke controls** (carried from 0.6.6): every stroke layer carries its own cap, join, dashes, alignment,
-  opacity, and blend, with up/down reorder in Appearance — and the renderer now actually paints them.
-- **Clipping masks work from the menu**: the catalog described Make/Release Clipping Mask, but no action handled the
-  command. The same planner now backs both masks, so clipping is reachable and clips paths by their real outline.
-- **Format v19**: groups gain optional `maskChildId` and `maskInverted`; older documents open unchanged and older builds
-  refuse v19 cleanly.
+- **Per-layer gradients**: any layer in a fill or stroke stack can be solid or a linear/radial gradient with its own
+  opacity and blend. Appearance edits the type, angle, and From/To colours; the renderer builds the shader in the
+  node's own box, so a gradient travels with the object.
+- **Fill-layer parity**: fill rows now carry colour, opacity, blend, up/down reorder, and Remove — the same per-layer
+  treatment stroke rows have. Adding a layer to a gradient-filled or gradient-stroked shape seeds the stack from that
+  gradient instead of dropping it.
+- **One gradient definition**: the command that accepts a layer gradient and the document validator use the same
+  checks for stops, offsets, colours, endpoints, and radial radius.
+- **Format v20**: `FillLayer.gradient` and `StrokeLayer.gradient` are optional; older documents open unchanged and
+  older builds refuse v20 cleanly.
 
 ### What is in this build
 
-Everything from **0.6.6** — paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles,
-point/area/path/threaded/vertical text, Create Outlines, missing-font resolution, drop shadow, blur, glow, stacked
-fills, and stacked strokes with per-layer line style — plus transforms, gradients, blend modes, artboards, layers,
-images, autosave, and crash recovery.
+Everything from **0.6.7** — opacity masks, clipping masks, paths, booleans, compound paths, Simplify/Outline/Offset,
+live shapes, width profiles, point/area/path/threaded/vertical text, Create Outlines, missing-font resolution, drop
+shadow, blur, glow, stacked fills, and stacked strokes with per-layer line style — plus transforms, gradients, blend
+modes, artboards, layers, images, autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -35,20 +35,20 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (414 tests); `npm run smoke` (182 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (421 tests); `npm run smoke` (185 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **Masks are group-owned and solid-fill**: the mask is the group's topmost direct child, must be a filled leaf (not a
-  group or line), and its luminance is its solid fill — a gradient or fill stack falls back to the fill colour. The
-  mask's own stroke and effects are ignored, there is no feathering or mask editing, and hit testing selects by
-  geometry rather than masked-out pixels.
-- Isolation blend groups and knockout/transparency groups are not built; they are the rest of Phase 7.2.
-- **Stack layers are solid colours**: no per-layer gradients, patterns, width profiles, or image fills. Reorder is
-  arrows in Appearance, not drag, and each stack replaces its single fill/stroke rather than composing with it.
+- **Per-layer gradients are two stops** (type, angle, From, To), and a per-layer radial is centred with a fixed
+  radius. The single gradient in Properties still edits up to eight stops; a per-row eight-stop editor needs a
+  selected appearance row, which is later work.
+- A layer gradient always paints its own fill or stroke: no per-layer gradient target, width profile, pattern, or drag
+  reordering. The effect stack is still three fixed toggles, not a reorderable list.
+- **Masks are group-owned, vector-only, solid-fill luminance**: text/image/gradient masks are refused, mask stroke and
+  effects are ignored, and hit testing ignores masked-out alpha. Isolation and knockout groups are not built.
 - Effects apply to vector shapes only; caches are parameter-keyed rather than budget-evicted.
 - Character/paragraph styles remain the Phase 6 exception; threading has no unlink UI; Create Outlines uses the
   default variation master and ignores kerning.
@@ -60,15 +60,14 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **414 unit tests**, production build, and **182 packaged steps** across six reports.
-- New packaged steps make an opacity mask from two objects, invert it, release it, and make and release a clipping
-  mask from the Object menu commands.
-- Unit tests pin the mask command round trip and inverse, inverted state, refusals (non-group, outsider, group, line),
-  validator rejection, two nested masks, save/reopen, and the mask fields in the content signature.
-- A rendered proof (`docs/evidence/opacity-masks-0.6.7.png`) shows a white mask clipped to an ellipse, a 50% grey mask,
-  and an inverted mask with its hole. A second proof (`docs/evidence/stroke-controls-0.6.6.png`) shows dashed,
-  inside, and stacked outside strokes.
-- A 300-masked-group memory fixture (900 shapes) measured **425 MiB working set / 505 MB private** on a fresh profile,
-  inside the 600 MiB idle budget.
+- Typecheck, layer check, **421 unit tests**, production build, and **185 packaged steps** across six reports.
+- New packaged steps turn on a fill layer's gradient, change its type and angle, reorder the fill, and turn on a
+  stroke layer's gradient through the real Appearance controls.
+- Unit tests pin the per-layer round trip and inverse, the shared gradient refusals, a tampered document rejected by
+  validation, save/reopen, signature changes, stack seeding from the single gradient, and the fill/stroke actions.
+- The rendered proof (`docs/evidence/layer-gradients-0.6.8.png`) shows a radial fill over a translucent layer, a
+  gradient stroke over a solid base stroke, and a linear fill.
+- A 400-shape fixture carrying 1,200 gradient layer paints measured **418 MiB working set / 477 MB private** on a
+  fresh profile, inside the 600 MiB idle budget.
 
 </details>

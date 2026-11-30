@@ -228,6 +228,7 @@ const SINCE = {
   fillOpacity: '0.8.2',
   'Export PDF…': '0.8.3',
   'Import PDF…': '0.8.4',
+  'data-pdf-export': '0.8.5',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

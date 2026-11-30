@@ -2768,7 +2768,7 @@ export function runEditorAction(id: EditorActionId): void {
       void importSvgFile()
       return
     case 'file.exportPdf':
-      void exportPdfFile()
+      workspaceStore.setPdfExportOpen(true)
       return
     case 'file.importPdf':
       void importPdfFile()

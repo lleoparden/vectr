@@ -1,6 +1,17 @@
 # Progress
 
 
+## Phase 8.3: PDF print marks and bleed (2026-11-30)
+
+- **File ▸ Export PDF…** now opens an options dialog: Bleed (0..20 mm) and Crop marks. Bleed enlarges MediaBox/BleedBox
+  and sets a TrimBox; crop marks draw in the margin at the four trim corners. Export is still one page, one undo-free
+  file action.
+- **Evidence:** 495 unit tests (bleed geometry, TrimBox, crop-mark operators, plus the existing PDF suite) and **203
+  packaged steps**, including a 10,409-byte PDF with 5 mm bleed and marks written through the bridge. The artifacts are
+  `docs/evidence/pdf-print-marks-0.8.5.pdf` and `docs/evidence/pdf-print-marks-0.8.5.png` (the options dialog).
+- **Declared limits:** bleed is millimetres only, crop marks are simple corner rules (no registration/colour bars), and
+  TrimBox-aware PDF import is not implemented — importing such a PDF uses the full MediaBox as the artboard.
+
 ## Phase 8.3: PDF import (2026-11-30)
 
 - **File ▸ Import PDF…** reads a one-page, uncompressed vector PDF through the desktop bridge. A strict content-stream

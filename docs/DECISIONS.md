@@ -2769,3 +2769,12 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   glyph metrics are out of scope. The PDF exporter has the same font limit, so Vectr's own round trip is honest.
 - **`.ai` remains separate:** Illustrator files are PDF containers with private editing data; importing their visible
   PDF page is not the same as an editable `.ai` round trip.
+
+## 2026-11-30 - Print marks are crop rules plus a real TrimBox
+
+- **Page boxes:** bleed is converted from millimetres to points, MediaBox/BleedBox grow by the bleed, and TrimBox marks
+  the artboard. The content stream is offset by the bleed so the artwork stays on the trim.
+- **Crop marks are explicit rules:** four corner rules sit outside the trim with a small offset, drawn in PDF user space
+  after the flipped content. No registration marks, colour bars, or slug are claimed.
+- **Import limitation:** PDF import still uses MediaBox, so re-importing a bleed PDF gives a larger artboard; reading
+  TrimBox and offsetting content is a follow-up, recorded rather than silently guessed.

@@ -3162,12 +3162,12 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   // 54. PDF export: the same document writes a one-page vector PDF through the bridge.
   if (scratch !== null && svgApi !== undefined) {
     const pdfPath = `${scratch}\\smoke-export.pdf`
-    const pdfText = documentToPdf(documentStore.getState().document)
+    const pdfText = documentToPdf(documentStore.getState().document, null, { bleedMm: 5, cropMarks: true })
     const pdfWritten = await svgApi.exportFile({ suggestedName: 'smoke-export.pdf', content: pdfText, path: pdfPath, extension: 'pdf', filterName: 'PDF' })
     const pdfRead = await svgApi.readTextAt(pdfPath)
     record(
-      'PDF export writes a one-page vector document',
-      pdfWritten.ok === true && pdfRead.ok === true && pdfRead.content.startsWith('%PDF-1.4') && pdfRead.content.includes('/Type /Page'),
+      'PDF export writes a one-page vector document with bleed and marks',
+      pdfWritten.ok === true && pdfRead.ok === true && pdfRead.content.startsWith('%PDF-1.4') && pdfRead.content.includes('/Type /Page') && pdfRead.content.includes('/TrimBox') && pdfRead.content.includes('0 0 0 RG'),
       pdfWritten.ok === true && pdfRead.ok === true ? `${pdfRead.content.length} bytes` : 'no file',
     )
     newDocument()

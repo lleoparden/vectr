@@ -16,6 +16,14 @@ const num = (value: number): string => {
   return Number.isFinite(rounded) ? String(rounded) : '0'
 }
 
+export type PdfExportOptions = {
+  /** Bleed in millimetres, 0..20. */
+  bleedMm?: number
+  cropMarks?: boolean
+}
+
+const MM_TO_POINTS = 72 / 25.4
+
 const escapeText = (value: string): string =>
   value
     .replace(/\\/g, '\\\\')
@@ -63,20 +71,50 @@ class PdfWriter {
   private readonly ops: string[] = []
   private readonly gstates = new Map<string, GState>()
   private readonly artboard: Artboard
+  private readonly bleed: number
+  private readonly cropMarks: boolean
   private nextGState = 6
 
-  constructor(artboard: Artboard) {
+  constructor(artboard: Artboard, bleed = 0, cropMarks = false) {
     this.artboard = artboard
+    this.bleed = bleed
+    this.cropMarks = cropMarks
   }
 
   content(): string {
+    const pageHeight = this.artboard.height + this.bleed * 2
     const ops = [
       'q',
-      `1 0 0 -1 0 ${num(this.artboard.height)} cm`,
-      `1 0 0 1 ${num(-(this.artboard.x ?? 0))} ${num(this.artboard.y ?? 0)} cm`,
+      `1 0 0 -1 0 ${num(pageHeight)} cm`,
+      `1 0 0 1 ${num(this.bleed - (this.artboard.x ?? 0))} ${num((this.artboard.y ?? 0) - this.bleed)} cm`,
       ...this.ops,
       'Q',
     ]
+    if (this.cropMarks) {
+      const left = this.bleed
+      const bottom = this.bleed
+      const right = this.bleed + this.artboard.width
+      const top = this.bleed + this.artboard.height
+      const offset = 4
+      const length = 12
+      const marks = [
+        `0 0 0 RG`,
+        `0.5 w`,
+        // Bottom-left
+        `${num(left - offset - length)} ${num(bottom)} m ${num(left - offset)} ${num(bottom)} l S`,
+        `${num(left)} ${num(bottom - offset - length)} m ${num(left)} ${num(bottom - offset)} l S`,
+        // Bottom-right
+        `${num(right + offset)} ${num(bottom)} m ${num(right + offset + length)} ${num(bottom)} l S`,
+        `${num(right)} ${num(bottom - offset - length)} m ${num(right)} ${num(bottom - offset)} l S`,
+        // Top-left
+        `${num(left - offset - length)} ${num(top)} m ${num(left - offset)} ${num(top)} l S`,
+        `${num(left)} ${num(top + offset)} m ${num(left)} ${num(top + offset + length)} l S`,
+        // Top-right
+        `${num(right + offset)} ${num(top)} m ${num(right + offset + length)} ${num(top)} l S`,
+        `${num(right)} ${num(top + offset)} m ${num(right)} ${num(top + offset + length)} l S`,
+      ]
+      ops.push(...marks)
+    }
     return ops.join('\n')
   }
 
@@ -250,12 +288,16 @@ function pdfString(value: string): string {
 }
 
 /** Builds a one-page PDF for the requested artboard. */
-export function documentToPdf(document: Document, artboardId?: string | null): string {
+export function documentToPdf(document: Document, artboardId?: string | null, options: PdfExportOptions = {}): string {
   const artboard: Artboard =
     document.artboards.find((candidate) => candidate.id === artboardId) ?? document.artboards[0]
   const width = artboard?.width ?? 1200
   const height = artboard?.height ?? 800
-  const writer = new PdfWriter({ ...artboard, width, height })
+  const bleedMm = Math.max(0, Math.min(20, options.bleedMm ?? 0))
+  const bleed = bleedMm * MM_TO_POINTS
+  const pageWidth = width + bleed * 2
+  const pageHeight = height + bleed * 2
+  const writer = new PdfWriter({ ...artboard, width, height }, bleed, options.cropMarks === true)
   for (const child of document.root.children) writer.draw(child, 1)
   const content = writer.content()
 
@@ -275,7 +317,7 @@ export function documentToPdf(document: Document, artboardId?: string | null): s
   const objects: string[] = []
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>'
   objects[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>'
-  objects[3] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(width)} ${num(height)}] /Resources << /Font << /F1 5 0 R >>${gstateResource} >> /Contents 4 0 R >>`
+  objects[3] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] /BleedBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] /TrimBox [${num(bleed)} ${num(bleed)} ${num(bleed + width)} ${num(bleed + height)}] /Resources << /Font << /F1 5 0 R >>${gstateResource} >> /Contents 4 0 R >>`
   objects[4] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
   objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
   for (let index = 0; index < gstateObjects.length; index += 1) objects[6 + index] = gstateObjects[index]

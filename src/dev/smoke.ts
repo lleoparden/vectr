@@ -23,6 +23,7 @@ import { deepHitWithin, groupToIsolate } from '../app/editing/isolation.ts'
 import { getActiveRenderer } from '../render/activeRenderer.ts'
 import { buildScene } from '../render/scene.ts'
 import { documentToSvg } from '../file/svg.ts'
+import { importSvgFile } from '../app/files/svgImport.ts'
 import { planGroup } from '../app/editing/arrange.ts'
 import { addCmykSwatch, addGradientStop, addGuide, applySwatch, linearGradientFrom, nudgeSelection, placeImage, removeGradientStop, removeSwatch, runEditorAction, setSelectionBlendMode, setSelectionCornerRadius, setSelectionGradient, setSelectionGradientTarget, setSelectionGradientType, setSelectionRotation, setSelectionStrokeAlign } from '../app/actions.ts'
 import {
@@ -3142,6 +3143,19 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
       readBack.content.includes('<rect'),
     written?.ok === true && readBack?.ok === true ? `${readBack.content.length} bytes` : 'no file',
   )
+
+  // 53. SVG import: a fresh document reads the exported file back into editable nodes.
+  if (svgPath !== null) {
+    newDocument()
+    await settle(100)
+    const imported = await importSvgFile({ path: svgPath })
+    const importedDocument = documentStore.getState().document
+    record(
+      'SVG import opens the exported file as editable nodes',
+      imported && importedDocument.root.children.length > 0 && documentStore.getState().lastError === null,
+      `${importedDocument.root.children.length} top-level node(s), ${importedDocument.name}`,
+    )
+  }
 
   return { passed: steps.every((step) => step.ok), steps }
 }

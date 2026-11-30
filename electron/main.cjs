@@ -307,6 +307,31 @@ app.whenReady().then(() => {
     }
   })
 
+  /** SVG import (Phase 8.2): the dialog and read stay in main; the text goes to the renderer. */
+  ipcMain.handle('file:import-svg', async (_event, payload) => {
+    const settings = payload || {}
+    let filePath = typeof settings.path === 'string' && settings.path !== '' ? settings.path : null
+    if (filePath === null) {
+      const result = await dialog.showOpenDialog(mainWindow, {
+        title: 'Import SVG',
+        properties: ['openFile'],
+        filters: [{ name: 'SVG', extensions: ['svg'] }],
+      })
+      if (result.canceled || result.filePaths.length === 0) return { ok: true, canceled: true }
+      filePath = result.filePaths[0]
+    }
+    try {
+      return {
+        ok: true,
+        canceled: false,
+        name: path.basename(filePath),
+        text: await fs.promises.readFile(filePath, 'utf8'),
+      }
+    } catch (cause) {
+      return failure(cause)
+    }
+  })
+
   /** A scratch directory under user data, so automated runs never litter the user's folders. */
   ipcMain.handle('file:scratch-directory', () => path.join(app.getPath('userData'), 'scratch'))
 

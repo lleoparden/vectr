@@ -35,6 +35,7 @@ function shape(overrides: Partial<SceneShape> = {}): SceneShape {
     gradientTarget: null,
     stroke: null,
     opacity: 1,
+    fillOpacity: 1,
     blendMode: null,
     effects: null,
     fills: null,

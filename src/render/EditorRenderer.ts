@@ -703,11 +703,11 @@ export class EditorRenderer {
         if (shape.fills !== null && shape.fills.length > 0) {
           for (const layer of shape.fills) {
             if (layer.gradient !== undefined) {
-              const paint = this.gradientPaintFor(shape, layer.gradient, shape.opacity * layer.opacity, layer.blendMode)
+              const paint = this.gradientPaintFor(shape, layer.gradient, shape.opacity * shape.fillOpacity * layer.opacity, layer.blendMode)
               recording.drawPath(path, paint)
               paint.delete()
             } else {
-              recording.drawPath(path, this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity, { blend: layer.blendMode }))
+              recording.drawPath(path, this.paintFor('fill', layer.color, 0, shape.opacity * shape.fillOpacity * layer.opacity, { blend: layer.blendMode }))
             }
           }
         } else if (shape.pattern === null && shape.mesh !== null) {
@@ -837,7 +837,7 @@ export class EditorRenderer {
     if (text === null || text.content.length === 0) return
     const font = this.fontFor(text.fontFamily, text.fontSize)
     if (font === null) return
-    const paint = this.paintFor('fill', shape.fill, 0, shape.opacity)
+    const paint = this.paintFor('fill', shape.fill, 0, shape.opacity * shape.fillOpacity)
     if (text.textPath !== null) {
       // Text on a path: each glyph is placed at its arc distance with the tangent angle, so curves
       // turn the letters. The path is a copy in the text node's space (Phase 6.3).
@@ -1040,12 +1040,12 @@ export class EditorRenderer {
     }
     if (shape.gradient === null) {
       return {
-        paint: this.paintFor('fill', shape.fill, 0, shape.opacity, { blend: shape.blendMode ?? undefined }),
+        paint: this.paintFor('fill', shape.fill, 0, shape.opacity * shape.fillOpacity, { blend: shape.blendMode ?? undefined }),
         owned: false,
       }
     }
     return {
-      paint: this.gradientPaintFor(shape, shape.gradient, shape.opacity, shape.blendMode ?? undefined),
+      paint: this.gradientPaintFor(shape, shape.gradient, shape.opacity * shape.fillOpacity, shape.blendMode ?? undefined),
       owned: true,
     }
   }
@@ -1062,7 +1062,7 @@ export class EditorRenderer {
     const paint = new this.kit.Paint()
     paint.setAntiAlias(true)
     paint.setShader(shader)
-    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
+    if (shape.opacity * shape.fillOpacity < 1) paint.setAlphaf(Math.round(shape.opacity * shape.fillOpacity * 100) / 100)
     if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
     return paint
   }
@@ -1133,7 +1133,7 @@ export class EditorRenderer {
     if (image === null) return
     const paint = new this.kit.Paint()
     paint.setAntiAlias(true)
-    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
+    if (shape.opacity * shape.fillOpacity < 1) paint.setAlphaf(Math.round(shape.opacity * shape.fillOpacity * 100) / 100)
     if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
     recording.save()
     recording.clipPath(path, this.kit.ClipOp.Intersect, true)
@@ -1209,7 +1209,7 @@ export class EditorRenderer {
     if (image === null) return
     const paint = new this.kit.Paint()
     paint.setAntiAlias(true)
-    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
+    if (shape.opacity * shape.fillOpacity < 1) paint.setAlphaf(Math.round(shape.opacity * shape.fillOpacity * 100) / 100)
     if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
     recording.save()
     recording.clipPath(path, this.kit.ClipOp.Intersect, true)

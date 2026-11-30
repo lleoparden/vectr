@@ -114,8 +114,11 @@ export type SceneShape = {
   brushId: string | null
   /** Resolved brush artwork in local coordinates, or null. */
   brushArt: SceneShape | null
+  /** Object opacity multiplied into the fill only; 1 when absent. */
   /** Freeform gradient points in the object's box, or null (Phase 7.5). */
   freeform: FreeformStop[] | null
+  /** Object opacity multiplied into the fill only; 1 when absent. */
+  fillOpacity: number
   /** Rectangular grid mesh gradient, or null (Phase 7.5). */
   mesh: MeshGradient | null
   /** Image-only source crop and optional raster alpha mask. */
@@ -268,6 +271,7 @@ function walkShapes(
     mesh: node.style.mesh === undefined ? null : { ...node.style.mesh, colors: [...node.style.mesh.colors] },
     stroke: node.style.stroke,
     opacity: opacity * node.style.opacity,
+    fillOpacity: node.style.fillOpacity ?? 1,
     blendMode: node.style.blendMode ?? null,
     effects: node.style.effects === undefined ? null : node.style.effects.map((effect) => ({ ...effect })),
     fills: node.style.fills === undefined ? null : node.style.fills.map((layer) => ({ ...layer })),

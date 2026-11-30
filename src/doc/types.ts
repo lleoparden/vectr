@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 27
-/** Versions this build still opens. v27 adds grid mesh gradients (Phase 7.5). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+export const FORMAT_VERSION = 28
+/** Versions this build still opens. v28 adds fill opacity for SVG import fidelity. */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
 
 export type NodeId = string
 
@@ -236,6 +236,8 @@ export type Style = {
   blendMode?: BlendMode
   /** 0..1, applied to the node and its subtree. */
   opacity: number
+  /** Fill-only opacity; absent means 1. SVG `fill="none"` imports as 0 (format v28). */
+  fillOpacity?: number
   /** Effects painted under the object; absent means none. */
   effects?: Effect[]
 }

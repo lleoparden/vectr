@@ -75,13 +75,14 @@ type Paint = { fill: string | null; opacity: number }
 function fillPaint(style: Style, defs: string[], counter: { value: number }): Paint {
   const layer = style.fills?.[0]
   const gradient = layer?.gradient ?? style.gradient ?? null
+  const fillOpacity = (style.fillOpacity ?? 1) * (layer?.opacity ?? 1)
   if (gradient !== null) {
     counter.value += 1
     const id = `gradient-${counter.value}`
     defs.push(gradientMarkup(gradient, id))
-    return { fill: `url(#${id})`, opacity: layer?.opacity ?? 1 }
+    return { fill: `url(#${id})`, opacity: fillOpacity }
   }
-  return { fill: layer?.color ?? style.fill, opacity: layer?.opacity ?? 1 }
+  return { fill: layer?.color ?? style.fill, opacity: fillOpacity }
 }
 
 function strokeAttributes(style: Style): Array<[string, string | null]> {
@@ -220,11 +221,12 @@ export function documentToSvg(document: Document, options: SvgExportOptions = {}
   const body = document.root.children
     .map((child) => nodeMarkup(child, defs, counter, 0))
     .join('')
+  const content = x === 0 && y === 0 ? body : `<g transform="translate(${number(-x)} ${number(-y)})">${body}</g>`
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<svg xmlns="http://www.w3.org/2000/svg" width="${number(width)}" height="${number(height)}" viewBox="0 0 ${number(width)} ${number(height)}">`,
     defs.length > 0 ? `<defs>${defs.join('')}</defs>` : '',
-    `<g transform="translate(${number(-x)} ${number(-y)})">${body}</g>`,
+    content,
     '</svg>',
   ]
     .filter(Boolean)

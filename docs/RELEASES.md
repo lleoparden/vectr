@@ -33,7 +33,7 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (464 tests); `npm run smoke` (195 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (465 tests); `npm run smoke` (195 packaged steps).
 
 </details>
 
@@ -55,7 +55,7 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **464 unit tests**, production build, and **195 packaged steps** across six reports.
+- Typecheck, layer check, **465 unit tests**, production build, and **195 packaged steps** across six reports.
 - New packaged steps create a symbol from a group, place an instance, and detach it through the real Symbols dialog.
 - Unit tests pin the definition/inverse, fresh child ids per instance, detach/undo, the removal guard, validator
   reference refusal, save/reopen, scene unchanged, and create/place/detach actions.

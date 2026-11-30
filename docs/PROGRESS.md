@@ -9,7 +9,7 @@
 - **Object ▸ Symbols…** creates a symbol from one selected group, places instances at the active artboard's centre,
   and detaches an instance into an ordinary group. `defineSymbol` is one command with an exact batch inverse;
   `setSymbolRef` detaches/restores; a symbol still placed cannot be removed.
-- **Evidence:** 464 unit tests (definition/inverse, placement with fresh ids, detach/undo, removal guard, validator
+- **Evidence:** 465 unit tests (definition/inverse, placement with fresh ids, detach/undo, removal guard, validator
   reference, save/reopen, scene unchanged, unique instance ids, and create/place/detach actions) and **195 packaged
   steps**, including creating a symbol, placing an instance, and detaching it through the real dialog. The rendered
   proof (`docs/evidence/symbols-0.7.6.png`) shows the dialog with two instances and the Detach action. **Memory:** 300

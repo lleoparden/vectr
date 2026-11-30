@@ -57,9 +57,9 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 464 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 465 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
-| Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
+| Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, symbols and instances, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
 | Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients |
 | Transparency | Shipped: opacity masks, clipping masks, group opacity/blend/isolate, knockout groups (vector-shape children), isolation mode |
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
@@ -119,7 +119,7 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 464 unit tests + layer rule + UI standards
+npm test             # 465 unit tests + layer rule + UI standards
 npm run build        # vite build
 npm run smoke        # packaged evidence: 159 steps across six reports
 ```

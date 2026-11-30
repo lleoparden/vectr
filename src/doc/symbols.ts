@@ -69,6 +69,13 @@ export function createSymbolInstance(
   x: number,
   y: number,
 ): GroupNode {
+  const transform = symbol.art.transform
+  const identity =
+    transform.x === 0 &&
+    transform.y === 0 &&
+    transform.rotation === 0 &&
+    transform.scaleX === 1 &&
+    transform.scaleY === 1
   return {
     id: newId('group'),
     type: 'group',
@@ -76,7 +83,11 @@ export function createSymbolInstance(
     transform: { x, y, rotation: 0, scaleX: 1, scaleY: 1 },
     locked: false,
     hidden: false,
-    children: symbol.art.children.map((child) => duplicateSubtree(child)),
+    // A transformed definition keeps its own group as the snapshot wrapper, so rotation and scale
+    // survive placement; an identity definition exposes the children directly.
+    children: identity
+      ? symbol.art.children.map((child) => duplicateSubtree(child))
+      : [duplicateSubtree(symbol.art)],
     symbolId: symbol.id,
   }
 }

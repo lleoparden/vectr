@@ -1,17 +1,17 @@
 {
   "tool": "verify-artifact",
-  "generatedAt": "2026-11-30T13:42:38.220Z",
+  "generatedAt": "2026-11-30T13:45:33.422Z",
   "asar": {
     "path": "L:\\vectr\\release\\win-unpacked\\resources\\app.asar",
     "version": "0.7.6",
-    "sha256": "c9a60a8b991a9feb615301d83fa316aa18c71fecfb72450a3d1e15ac28af0c56",
-    "bytes": 50951873
+    "sha256": "2119922e53c59d0f137a2a9ff21d244562f8313708bc66f4b8afb3bb6fa7f844",
+    "bytes": 50951974
   },
   "expectedVersion": "0.7.6",
   "bundle": {
-    "path": "dist/assets/index-Dw4hq8eR.js",
-    "sha256": "70967a10ca0ed562687940e2c753bdde2c89b08bc5d827bf7e8259cb5e699db4",
-    "bytes": 837867
+    "path": "dist/assets/index-Ct__EKG-.js",
+    "sha256": "205d65bc09511d21029e37a5cd4a468d61db330161a636c5b29b14312b5b7e20",
+    "bytes": 837968
   },
   "checks": [
     {

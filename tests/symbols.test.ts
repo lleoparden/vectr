@@ -147,6 +147,30 @@ test('defining a symbol does not change the scene, and every placed instance has
   assert.equal(validateDocument(placed.document).ok, true)
 })
 
+test('a transformed definition keeps its rotation and scale in a placed instance', () => {
+  const { document, group } = fixture()
+  const transformed = applyCommand(document, {
+    type: 'setTransform',
+    nodeId: group.id,
+    transform: { x: 40, y: 30, rotation: 30, scaleX: 2, scaleY: 2 },
+  })
+  assert.equal(transformed.ok, true)
+  if (!transformed.ok) return
+  const symbolDocument = defined(transformed.document, group.id)
+  const symbol = symbolDocument.symbols?.[0]
+  assert.ok(symbol !== undefined)
+  if (symbol === undefined) return
+  const instance = createSymbolInstance(symbol, 0, 0)
+  assert.equal(instance.children.length, 1)
+  const wrapper = instance.children[0]
+  assert.ok(wrapper !== undefined && wrapper.type === 'group')
+  if (wrapper !== undefined && wrapper.type === 'group') {
+    assert.equal(wrapper.transform.rotation, 30)
+    assert.equal(wrapper.transform.scaleX, 2)
+    assert.equal(wrapper.children.length, 2)
+  }
+})
+
 test('the dialog actions create, place, and detach an instance', () => {
   const { document, group } = fixture()
   documentStore.replaceDocument(document)

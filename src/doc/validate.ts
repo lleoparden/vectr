@@ -16,6 +16,7 @@ import { patternsProblem } from './patterns.ts'
 import { symbolsProblem } from './symbols.ts'
 import { brushesProblem } from './brushes.ts'
 import { freeformProblem } from './freeform.ts'
+import { meshProblem } from './mesh.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -354,6 +355,13 @@ export function validateDocument(document: Document): ValidationResult {
           return fail('invalid-parent', `Node ${node.id} cannot use a freeform gradient.`, node.id)
         }
         const problem = freeformProblem(node.style.freeform)
+        if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
+      }
+      if (node.style.mesh !== undefined) {
+        if (node.type === 'line' || node.type === 'text' || node.type === 'image') {
+          return fail('invalid-parent', `Node ${node.id} cannot use a mesh gradient.`, node.id)
+        }
+        const problem = meshProblem(node.style.mesh)
         if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
       }
       return ok

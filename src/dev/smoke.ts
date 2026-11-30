@@ -3099,6 +3099,30 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   documentStore.undo()
   await settle(100)
 
+  // 51. Mesh gradients: a regular colour-node grid sampled bilinearly across the fill.
+  const meshRect = createRect('Mesh fixture', 6500, 300, 140, 100)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [meshRect] }, 'mesh fixture')
+  documentStore.setSelection([meshRect.id])
+  await settle(100)
+  document.querySelector<HTMLInputElement>('[data-panel-body="appearance"] input[aria-label="Mesh gradient"]')?.click()
+  await settle(120)
+  const meshNode = findNode(documentStore.getState().document, meshRect.id)
+  const mesh =
+    meshNode !== null && meshNode.type !== 'group' ? meshNode.style.mesh : undefined
+  setControl(document.querySelector<HTMLInputElement>('[data-panel-body="appearance"] input[aria-label="Rows"]'), '2', 'input')
+  await settle(120)
+  const resizedNode = findNode(documentStore.getState().document, meshRect.id)
+  const resized =
+    resizedNode !== null && resizedNode.type !== 'group' ? resizedNode.style.mesh : undefined
+  record(
+    'a mesh gradient starts at 3x3 and resizes to 2x2',
+    mesh?.rows === 3 && mesh.columns === 3 && mesh.colors.length === 9 &&
+      resized?.rows === 2 && resized.columns === 3 && resized.colors.length === 6,
+    `${mesh?.rows ?? 0}x${mesh?.columns ?? 0} -> ${resized?.rows ?? 0}x${resized?.columns ?? 0}`,
+  )
+  documentStore.undo()
+  await settle(100)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

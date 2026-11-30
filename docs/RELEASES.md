@@ -2,27 +2,33 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** adds **freeform gradients**: 2–16 colour points normalised to the object, edited in Appearance and
-interpolated into one smooth fill. The native format moves to **v26**.
+**Vectr <version> closes Phase 7.** The final feature is **rectangular grid mesh gradients**: a rows × columns grid of
+colour nodes interpolated across the fill. The native format moves to **v27**.
 
 ### What changed
 
-- **Freeform gradient** in the Fill section seeds three points from the current fill; each point has a colour and X/Y
-  percentages, with add/remove (2–16). Every edit is one undo entry and the fill updates live.
-- **Rendering** bakes an inverse-distance-weighted colour field into a small cached image, clips it to the shape, and
-  draws it with the object's opacity and blend. Precedence is fills stack, pattern, freeform, gradient, solid.
-- **Format v26**: `freeform` is an optional style field; older documents open unchanged and older builds refuse v26
+- **Mesh gradient** in the Fill section: Rows and Columns (2–6 each) and one colour field per node. Every edit is one
+  undo entry and the fill updates live.
+- **Rendering** samples the grid bilinearly into a cached 96×96 image, clips it to the shape, and draws it with the
+  object's opacity and blend. Precedence is fill stack, pattern, mesh, freeform, gradient, solid.
+- **Format v27**: `mesh` is an optional style field; older documents open unchanged and older builds refuse v27
   cleanly.
-- **Honest limits:** points are edited numerically in Appearance, not with on-canvas handles; the field is a 64×64
-  raster scaled to the box, so extreme zoom can soften it; freeform paints the single fill only; mesh gradients remain.
+- **Honest limits:** a regular rectangular grid with implicit node positions — no arbitrary mesh lines, warping, or
+  per-patch handles; a bounded raster field, so extreme zoom can soften it; single fill only.
+
+### Phase 7 is complete in scope
+
+Appearance stacks, per-layer gradients, transparency/knockout/opacity masks, effects and the Effect Gallery, patterns,
+symbols and grid sets, art brushes, Recolour, freeform gradients, and grid mesh gradients all ship. Deliberate limits
+are recorded per feature rather than implied.
 
 ### What is in this build
 
-Everything from **0.7.8** — art brushes, symbols and grid sets, Recolour Artwork, pattern swatches/fills, Effect
-Gallery, Phase 7.2 transparency (group opacity/blend/isolate, knockout groups, opacity and clipping masks), per-layer
-gradients, reorderable effects, paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles,
-point/area/path/threaded/vertical text, Create Outlines, missing-font resolution, stacked fills, and stacked strokes —
-plus transforms, gradients, blend modes, artboards, layers, images, autosave, and crash recovery.
+Everything from **0.7.9** plus mesh gradients: art brushes, symbols and grid sets, Recolour Artwork, pattern
+swatches/fills, freeform gradients, Effect Gallery, Phase 7.2 transparency, per-layer gradients, reorderable effects,
+paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles, point/area/path/threaded/vertical
+text, Create Outlines, missing-font resolution, stacked fills, and stacked strokes — plus transforms, gradients, blend
+modes, artboards, layers, images, autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -33,15 +39,15 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (476 tests); `npm run smoke` (198 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (482 tests); `npm run smoke` (199 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **Freeform points have no on-canvas handles**; they are colour/X/Y fields. The interpolated field is a bounded raster.
-- Mesh gradients are not built; 7.5 remains in progress.
+- **Mesh is a regular grid**, not Illustrator's arbitrary mesh; no mesh warp or per-patch handles.
+- Freeform points are colour/X/Y fields, not on-canvas handles; both fields are bounded rasters.
 - Art brushes stamp one shape and do not stretch around a path; scatter/pattern brushes remain out of scope.
 - Symbol instances are snapshots; sets are grids.
 - Recolour is an HSL shift only; patterns paint the single fill only.
@@ -54,12 +60,10 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **476 unit tests**, production build, and **198 packaged steps** across six reports.
-- New packaged step toggles a freeform gradient, asserts three points, adds a fourth, and undoes.
-- Unit tests pin point validation, scene and signature changes, save/reopen, text refusal, and the one-entry
-  set/clear/undo action.
-- The rendered proof (`docs/evidence/freeform-gradients-0.7.9.png`) shows a rose and a blue freeform fill with the point
-  controls.
-- A 120-freeform-shape fixture measured **380 MiB working set / 438 MB private** on a fresh profile.
+- Typecheck, layer check, **482 unit tests**, production build, and **199 packaged steps** across six reports.
+- New packaged step toggles a 3×3 mesh, changes it to 2×3 through Appearance, and undoes.
+- Unit tests pin mesh validation, corner/centre bilinear sampling, resize mapping, scene/signature changes,
+  save/reopen, text refusal, and the one-entry set/clear/undo action.
+- The rendered proof (`docs/evidence/mesh-gradients-0.8.0.png`) shows a 3×3 and a 3×4 mesh with the node grid.
 
 </details>

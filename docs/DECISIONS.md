@@ -2708,3 +2708,14 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   slice complete and testable.
 - **A bounded raster field:** the 64x64 image is cached by point set and capped, trading some zoom sharpness for a
   small, predictable renderer. Precedence is documented: fill stack, pattern, freeform, gradient, solid.
+
+## 2026-11-30 - Phase 7 closes at 0.8.0, and the mesh is a regular grid
+
+- **Phase close:** Phase 7 shipped in slices 0.6.6 through 0.7.9; with the last 7.5 feature the phase closes at
+  **0.8.0**. Earlier phase/slice numbering (0.7.2/0.7.3) could not survive multi-slice phases once 0.7.5 was used for
+  Recolour; the release gate's phase-close minor bump is the authority.
+- **Regular-grid mesh:** `Style.mesh` is rows × columns colour nodes evenly spaced in the object's box, sampled
+  bilinearly. Arbitrary mesh lines, warping, and per-patch Bezier handles are not modelled; they would need a mesh
+  topology and a direct-manipulation editor. The limit is recorded instead of pretending a full Illustrator mesh.
+- **Raster field:** like freeform, mesh samples into a bounded 96x96 image cached by definition. Precedence is fill
+  stack > pattern > mesh > freeform > gradient > solid.

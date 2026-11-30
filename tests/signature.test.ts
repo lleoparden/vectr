@@ -47,6 +47,7 @@ function shape(overrides: Partial<SceneShape> = {}): SceneShape {
     brushId: null,
     brushArt: null,
     freeform: null,
+    mesh: null,
     assetId: null,
     crop: null,
     maskAssetId: null,

@@ -55,6 +55,7 @@ import { recolourStyle, type RecolourShift } from '../doc/recolour.ts'
 import { createSymbolInstance, MAX_SYMBOLS } from '../doc/symbols.ts'
 import { MAX_BRUSHES } from '../doc/brushes.ts'
 import { freeformProblem } from '../doc/freeform.ts'
+import { meshProblem } from '../doc/mesh.ts'
 import type { DropShadow, Effect, Glow } from '../doc/types.ts'
 import { localToScene } from '../doc/pathEdit.ts'
 import { parseTrueType, textOutlineContours, type TrueTypeFont } from '../geom/ttf.ts'
@@ -1492,6 +1493,50 @@ export function setSelectionFreeform(stops: Array<{ x: number; y: number; color:
         style: { ...target.style, freeform: stops === null ? undefined : stops.map((stop) => ({ ...stop })) },
       },
       'freeform gradient',
+    )
+  }
+  if (own) documentStore.commitTransaction()
+  return true
+}
+
+/** Applies a rectangular grid mesh gradient to the selected fills, or clears it. */
+export function setSelectionMesh(mesh: { rows: number; columns: number; colors: string[] } | null): boolean {
+  if (mesh !== null) {
+    const problem = meshProblem(mesh)
+    if (problem !== null) {
+      documentStore.reportError(problem.code, problem.message)
+      return false
+    }
+  }
+  const { document, selection } = documentStore.getState()
+  const targets = selection
+    .map((id) => findNode(document, id))
+    .filter(
+      (node): node is ShapeNode =>
+        node !== null &&
+        node.type !== 'group' &&
+        node.type !== 'text' &&
+        node.type !== 'image' &&
+        node.type !== 'line' &&
+        node.style.fills === undefined,
+    )
+  if (targets.length === 0) {
+    documentStore.reportError('invalid-parent', 'Select a filled vector shape without a fill stack.')
+    return false
+  }
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('mesh gradient')
+  for (const target of targets) {
+    documentStore.dispatch(
+      {
+        type: 'setStyle',
+        nodeId: target.id,
+        style: {
+          ...target.style,
+          mesh: mesh === null ? undefined : { ...mesh, colors: [...mesh.colors] },
+        },
+      },
+      'mesh gradient',
     )
   }
   if (own) documentStore.commitTransaction()

@@ -47,6 +47,8 @@ import wasmUrl from 'canvaskit-wasm/bin/canvaskit.wasm?url'
 import fontUrl from '../assets/fonts/Inter-Variable.ttf?url'
 import type { NodeId } from '../doc/types.ts'
 import type { Pattern } from '../doc/types.ts'
+import type { MeshGradient } from '../doc/types.ts'
+import { meshColorAt } from '../doc/mesh.ts'
 import { toRgb } from '../geom/color.ts'
 import { DEFAULT_FONT_FAMILY } from '../doc/document.ts'
 import { clampCornerRadius, outlinePoints } from '../geom/shapeGeometry.ts'
@@ -105,6 +107,8 @@ export class EditorRenderer {
   private readonly patternShaders = new Map<string, Shader>()
   /** Freeform gradient fields by point set; bounded because edits create new keys. */
   private readonly freeformImages = new Map<string, Image>()
+  /** Mesh gradient fields by mesh definition; bounded like the freeform cache. */
+  private readonly meshImages = new Map<string, Image>()
   /** Glow paints (colour + opacity + radius), kept alive for the recording. */
   private readonly glowPaints = new Map<string, { paint: Paint; filter: ImageFilter }>()
   private readonly substituted = new Set<string>()
@@ -706,6 +710,8 @@ export class EditorRenderer {
               recording.drawPath(path, this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity, { blend: layer.blendMode }))
             }
           }
+        } else if (shape.pattern === null && shape.mesh !== null) {
+          this.drawMeshFill(recording, shape, path)
         } else if (shape.pattern === null && shape.freeform !== null) {
           this.drawFreeformFill(recording, shape, path)
         } else {
@@ -1196,6 +1202,64 @@ export class EditorRenderer {
     return image
   }
 
+  private drawMeshFill(recording: Canvas, shape: SceneShape, path: Path): void {
+    const mesh = shape.mesh
+    if (mesh === null) return
+    const image = this.meshImage(mesh)
+    if (image === null) return
+    const paint = new this.kit.Paint()
+    paint.setAntiAlias(true)
+    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
+    if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
+    recording.save()
+    recording.clipPath(path, this.kit.ClipOp.Intersect, true)
+    recording.drawImageRect(
+      image,
+      this.kit.XYWHRect(0, 0, 96, 96),
+      this.kit.XYWHRect(0, 0, shape.width, shape.height),
+      paint,
+      true,
+    )
+    recording.restore()
+    paint.delete()
+  }
+
+  private meshImage(mesh: MeshGradient): Image | null {
+    const key = JSON.stringify(mesh)
+    const cached = this.meshImages.get(key)
+    if (cached !== undefined) return cached
+    const size = 96
+    const data = new Uint8ClampedArray(size * size * 4)
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const color = meshColorAt(mesh, (x + 0.5) / size, (y + 0.5) / size)
+        const offset = (y * size + x) * 4
+        data[offset] = color.r
+        data[offset + 1] = color.g
+        data[offset + 2] = color.b
+        data[offset + 3] = 255
+      }
+    }
+    const image = this.kit.MakeImage(
+      {
+        width: size,
+        height: size,
+        colorType: this.kit.ColorType.RGBA_8888,
+        alphaType: this.kit.AlphaType.Unpremul,
+        colorSpace: this.kit.ColorSpace.SRGB,
+      },
+      data,
+      size * 4,
+    )
+    if (image === null) return null
+    if (this.meshImages.size >= 16) {
+      for (const old of this.meshImages.values()) old.delete()
+      this.meshImages.clear()
+    }
+    this.meshImages.set(key, image)
+    return image
+  }
+
   /** A fresh paint for one gradient layer, in the node's own box, released after its draw. */
   private gradientPaintFor(
     shape: SceneShape,
@@ -1609,6 +1673,8 @@ export class EditorRenderer {
     this.patternShaders.clear()
     for (const image of this.freeformImages.values()) image.delete()
     this.freeformImages.clear()
+    for (const image of this.meshImages.values()) image.delete()
+    this.meshImages.clear()
     this.surface.dispose()
     if (this.context) {
       this.context.releaseResourcesAndAbandonContext()

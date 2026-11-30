@@ -68,7 +68,7 @@
       <div><dt>Precision canvas</dt><dd>Multiple artboards with size presets, rulers, a grid under the artwork, and guides that snap and live in the file.</dd></div>
       <div><dt>Appearance stacks</dt><dd>Multiple drop shadows and glows in a reorderable stack, each with its own controls, plus one object blur and a seven-preset Effect Gallery; up to eight fills or strokes per object, each with its own colour, gradient, opacity, blend, and line style, editable in Appearance with one undo per edit.</dd></div>
       <div><dt>Transparency</dt><dd>Group opacity, blend mode, Isolate Blending, and knockout groups for vector-shape children; group opacity masks (luminance, invertible); clipping masks; and isolation mode.</dd></div>
-      <div><dt>Paint that behaves</dt><dd>Strokes with caps, joins, dashes, alignment, and width profiles with the Shift+W Width tool. Solid or two-stop gradient layers, linear, radial, and freeform gradients, named pattern swatches and fills, art brushes stamped along strokes, Recolour Artwork, sixteen blend modes, and CMYK or spot swatches.</dd></div>
+      <div><dt>Paint that behaves</dt><dd>Strokes with caps, joins, dashes, alignment, and width profiles with the Shift+W Width tool. Solid or two-stop gradient layers, linear, radial, freeform, and grid mesh gradients, named pattern swatches and fills, art brushes stamped along strokes, Recolour Artwork, sixteen blend modes, and CMYK or spot swatches.</dd></div>
       <div><dt>Composition</dt><dd>Curve-preserving Pathfinder booleans, Divide, Shape Builder, Live Paint, compound paths, symbols, instances, and grid symbol sets, clipping masks, opacity masks, isolation mode, nested groups, Arrange, Align and distribute, and cut, copy, paste.</dd></div>
       <div><dt>Type and images</dt><dd>Point text, area text (drag a frame; it wraps and clips), text on a path (click a filled path), threaded frames with live reflow (Thread Text), vertical text, Create Outlines, and missing-font resolution, with in-place editing and missing-font reporting. Embedded and linked images, relink, crop, and raster alpha masks.</dd></div>
       <div><dt>Layers you can work in</dt><dd>Reorder, rename, nest, lock and hide with inheritance, live thumbnails, a locate column for the group that owns the selection, and drag-into-group.</dd></div>
@@ -81,11 +81,11 @@
 
 <section id="status" class="dark">
   <div class="wrap">
-    <h2>Phase 7.4 is complete in scope. Phase 7.5 recolour and freeform gradients ship; mesh gradients remain.</h2>
+    <h2>Phase 7 is complete in scope. Phase 8, SVG/PDF/Illustrator interchange, is next.</h2>
     <table>
       <thead><tr><th scope="col">Area</th><th scope="col">State</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Document, undo/redo, autosave, recovery</th><td>Shipped, 476 tests</td></tr>
+        <tr><th scope="row">Document, undo/redo, autosave, recovery</th><td>Shipped, 482 tests</td></tr>
         <tr><th scope="row">Tools, transforms, rotation, zoom</th><td>Shipped as state machines</td></tr>
         <tr><th scope="row">Paint: fills, strokes, gradients, blends, swatches</th><td>Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches</td></tr>
         <tr><th scope="row">Appearance</th><td>Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients</td></tr>
@@ -126,7 +126,7 @@
     <ol class="road">
       <li><b>5</b><span>Done: Bézier paths, the Pen, anchor editing, Pathfinder, Shape Builder, width profiles, compound paths</span></li>
       <li><b>6</b><span>Done: area text, text on a path, live threading, vertical type, outlines, missing-font resolution; character and paragraph styles deferred</span></li>
-      <li><b>7</b><span>Done through 7.4, Recolour, and freeform gradients: appearance stacks, per-layer gradients, transparency groups, knockout groups, the Effect Gallery, pattern swatches/fills, symbols, grid sets, art brushes, Recolour Artwork, and freeform gradients; mesh gradients remain</span></li>
+      <li><b>7</b><span>Done: Phase 7 in scope — appearance stacks, per-layer gradients, transparency groups, knockout groups, the Effect Gallery, pattern swatches/fills, symbols, grid sets, art brushes, Recolour Artwork, freeform gradients, and grid mesh gradients</span></li>
       <li><b>8</b><span>SVG, PDF, and Illustrator file interchange with a published fidelity matrix</span></li>
       <li><b>9</b><span>Core parity gate: hardening, macOS and Linux, performance budgets, accessibility</span></li>
       <li class="goal"><b>10</b><span>The React + Tailwind compiler</span></li>
@@ -139,7 +139,7 @@
   <div class="wrap split">
     <div>
       <h2>Get started.</h2>
-      <p><strong>Windows:</strong> download <a href="https://github.com/lleoparden/vectr/releases">Vectr 0.7.9 Setup</a> - a per-user installer, one per shipped slice. It is unsigned, so SmartScreen warns once and the release notes explain it.</p>
+      <p><strong>Windows:</strong> download <a href="https://github.com/lleoparden/vectr/releases">Vectr 0.8.0 Setup</a> - a per-user installer, one per shipped slice. It is unsigned, so SmartScreen warns once and the release notes explain it.</p>
 <p>Or build it from source: Node.js 22+ and npm. Windows is the reference platform today.</p>
       <p>If <code>npm run smoke</code> fails with <code>reading 'whenReady'</code>, your shell has <code>ELECTRON_RUN_AS_NODE=1</code> set. Clear it for the run. That is not a Vectr bug.</p>
     </div>
@@ -148,9 +148,9 @@ npm start          # build and launch the editor
 
 # verify it
 npm run typecheck  # tsc --noEmit
-npm test           # 476 tests + layer rule + UI standards
+npm test           # 482 tests + layer rule + UI standards
 npm run build      # vite build
-npm run smoke      # 198 packaged steps, six reports</code></pre>
+npm run smoke      # 199 packaged steps, six reports</code></pre>
   </div>
 </section>
 </main>
@@ -159,7 +159,7 @@ npm run smoke      # 198 packaged steps, six reports</code></pre>
   <div class="wrap">
     <p><strong>Contributing.</strong> Read AGENTS.md first. Every change starts on its own branch and ships with typecheck, the full suite, a build, and packaged evidence. Each pull request states which layer it touches, what it leaves out, and its residual doubt.</p>
     <p>Docs: <a href="https://github.com/lleoparden/vectr/blob/main/CONTRIBUTING.md">CONTRIBUTING</a>, PLAN, PROGRESS, AUDIT, DECISIONS, PARITY_CATALOG, PARITY_ROADMAP, and MASTER_PLAN.</p>
-<p>Vectr alpha 0.7.9 - MIT licensed, not affiliated with Adobe.</p>
+<p>Vectr alpha 0.8.0 - MIT licensed, not affiliated with Adobe.</p>
     <p class="fine">MIT licensed. Illustrator and Adobe are trademarks of Adobe Inc.; Vectr is not affiliated with Adobe. VectorCraft is a separate project used only as behavioural and architectural reference.</p>
   </div>
 </footer>

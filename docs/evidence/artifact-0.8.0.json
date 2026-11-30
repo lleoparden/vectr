@@ -1,0 +1,435 @@
+{
+  "tool": "verify-artifact",
+  "generatedAt": "2026-11-30T14:51:08.555Z",
+  "asar": {
+    "path": "L:\\vectr\\release\\win-unpacked\\resources\\app.asar",
+    "version": "0.8.0",
+    "sha256": "8c98e80b3c8c3633c094ec417725c4a2314670091fbe110a30d014a4cf393d06",
+    "bytes": 50972092
+  },
+  "expectedVersion": "0.8.0",
+  "bundle": {
+    "path": "dist/assets/index-CWK7BE4b.js",
+    "sha256": "73ce3a32cf88f922c3eafaec5b0f04caedd96a089d760f483466dc22423aba00",
+    "bytes": 858061
+  },
+  "checks": [
+    {
+      "name": "repository and artifact versions match",
+      "ok": true,
+      "detail": "artifact 0.8.0, expected 0.8.0"
+    },
+    {
+      "name": "phase-1-4 edit.undo",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 edit.redo",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 file.save",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 object.group",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 object.ungroup",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 object.makeClip",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 object.alignLeft",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 tool.select",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 tool.rect",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 tool.ellipse",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-1-4 tool.text",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 type.orientation",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 type.createOutlines",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 type.missingFonts",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 text.thread",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 text.reflow",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 textType",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 textPath",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 threadStory",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 threadHeadId",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-6 missingFontsOpen",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 tool.pen",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 tool.shapeBuilder",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 tool.livePaint",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 tool.width",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.addAnchor",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.deleteAnchor",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.join",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.unite",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.intersect",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.subtract",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.exclude",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.divide",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.simplify",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.offsetPath",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.outlineStroke",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 path.profileBulge",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 setWidthProfile",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 object.compoundMake",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "phase-5 object.compoundRelease",
+      "ok": true,
+      "detail": "present"
+    },
+    {
+      "name": "hitTestAll (since 0.5.1)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "pointInShape (since 0.5.1)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "placeAreaText (since 0.5.2)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "textType (since 0.5.2)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "textPath (since 0.5.3)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "threadStory (since 0.5.4)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "orientation (since 0.5.5)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "type.createOutlines (since 0.5.6)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "threadHeadId (since 0.5.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "text.reflow (since 0.5.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "type.missingFonts (since 0.5.8)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "missingFontsOpen (since 0.5.8)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.shadow (since 0.6.1)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "dropShadow (since 0.6.1)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.blur (since 0.6.2)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.glow (since 0.6.3)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.addFill (since 0.6.4)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.addStroke (since 0.6.5)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.makeOpacityMask (since 0.6.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.releaseOpacityMask (since 0.6.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.invertOpacityMask (since 0.6.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "setOpacityMask (since 0.6.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "maskChildId (since 0.6.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "setGroupStyle (since 0.6.10)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "isolated (since 0.6.10)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "knockout (since 0.6.11)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.effectGallery (since 0.7.3)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "effectGalleryOpen (since 0.7.3)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "addPattern (since 0.7.4)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "patternId (since 0.7.4)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "object.recolour (since 0.7.5)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "recolourOpen (since 0.7.5)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "defineSymbol (since 0.7.6)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "symbolId (since 0.7.6)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "setSymbolRef (since 0.7.6)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "symbolsOpen (since 0.7.6)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "data-symbol-set (since 0.7.7)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "addBrush (since 0.7.8)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "brushId (since 0.7.8)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "data-new-brush (since 0.7.8)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "data-add-freeform-point (since 0.7.9)",
+      "ok": true,
+      "detail": "present as expected"
+    },
+    {
+      "name": "data-mesh-row (since 0.8.0)",
+      "ok": true,
+      "detail": "present as expected"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

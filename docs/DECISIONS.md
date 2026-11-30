@@ -2788,3 +2788,24 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   the release notes and catalog state that Illustrator sees a PDF page, not Vectr layers.
 - **Images are refused:** the native manifest references asset IDs, but AI export does not embed asset bytes yet, so an
   AI with images would reopen with missing pixels. Refusing is safer than a broken round trip.
+
+## 2026-11-30 - Fidelity is computed from the document, not a static marketing table
+
+- **One analysis, two surfaces:** `fidelityReports` walks the document once and produces SVG/PDF/AI exact,
+  approximated, and omitted lists. The in-app dialog and `docs/FIDELITY.md` use the same vocabulary, so the published
+  claim and the product cannot drift apart.
+- **Filtered to used features:** a plain document sees a short list; gradients/effects/patterns only appear when the
+  document actually uses them. This avoids a wall of caveats that trains people to ignore them.
+- **It is a behavior report:** "exact" means the file carries the feature with no documented loss, not that every
+  external viewer renders identically. The docs state that distinction.
+
+## 2026-11-30 - The site leads with the editor and the evidence
+
+- **Landing page, not a spec sheet:** the hero pairs the product name and promise with a real editor screenshot, then
+  proof numbers, capabilities, the compiler demo, a live "what ships" table, fidelity, roadmap, and a download close.
+  The old page buried the product under long feature prose; the new page is for a designer deciding whether to try it.
+- **One visual system:** the same six brand roles, Bricolage Grotesque for voice and JetBrains Mono for technical
+  labels, rules and asymmetric grids instead of generic cards. Motion is one short hero entrance, disabled by
+  `prefers-reduced-motion`.
+- **Claims stay checkable:** every number on the page (500 tests, 205 packaged steps, v28, 16 blend modes) is current,
+  and the fidelity section links the published matrix rather than implying perfect interchange.

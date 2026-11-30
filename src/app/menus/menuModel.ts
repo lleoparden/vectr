@@ -55,6 +55,8 @@ export const MENU_BAR: MenuSpec[] = [
       command('file.exportAi'),
       command('file.importAi'),
       { kind: 'separator' },
+      command('file.fidelity'),
+      { kind: 'separator' },
       command('file.recover'),
     ],
   },

@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 8.4: file-fidelity diagnostics (2026-11-30)
+
+- **File ▸ File Fidelity…** opens a matrix computed from the current document: for SVG, PDF, and AI it names what is
+  exact, approximated, and omitted, filtered to the features in use. **docs/FIDELITY.md** publishes the same matrix for
+  the record.
+- **Site:** the landing page was rebuilt around a real editor screenshot, current proof numbers, a compact capability table, the fidelity summary, and a clear download close; `site/screenshot.png` is the 0.8.7 build.
+- **Evidence:** 500 unit tests (feature detection, per-format classification, baseline) and **205 packaged steps**,
+  including opening the dialog and asserting the SVG/PDF/AI sections and AI-native note. Screenshot
+  `docs/evidence/fidelity-report-0.8.7.png`.
+- **Declared limits:** the report describes the exporter's documented behavior, not a byte-level verification of every
+  viewer; Illustrator-native `.ai`, font embedding, TrimBox-aware import, and SVGZ remain.
+
 ## Phase 8.3: PDF-compatible AI interchange (2026-11-30)
 
 - **File ▸ Export AI… / Import AI…**: the `.ai` file is a normal one-page PDF (opens in viewers and Illustrator as a

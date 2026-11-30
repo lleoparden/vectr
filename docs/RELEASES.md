@@ -2,24 +2,24 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** adds **PDF export**: the active artboard becomes a one-page vector PDF with geometry, solid paint,
-opacity/blend, and Helvetica text.
+**Vectr <version>** adds **PDF import**: open a one-page vector PDF as an editable document.
 
 ### What changed
 
-- **File ▸ Export PDF…** writes a valid one-page PDF (xref/trailer included) for the active artboard.
-- **Exported:** groups/transforms, rect/ellipse/line/polygon/star/arc/path geometry, solid fills and strokes with
-  width/cap/join/dash, fill/stroke/group opacity and common blend modes, and text in Helvetica.
-- **Documented fallbacks:** gradients, patterns, brushes, freeform/mesh fields fall back to the solid fill; images,
-  effects, masks/clips, knockout, stroke width profiles, and print marks/bleed are not represented; text is one line
-  in Helvetica, not the document font.
+- **File ▸ Import PDF…** reads a one-page, uncompressed vector PDF through the desktop bridge, maps its content stream
+  to editable paths and text, and opens a new unsaved document. Dirty work is refused.
+- **Supported:** `q/Q/cm` transforms, fill/stroke colours and widths, line/path/rectangle/curve operators, fill/stroke
+  paint, and simple text; the page MediaBox becomes the artboard.
+- **Strict limits:** compressed streams, images/XObjects, shadings, Type0 fonts, multiple pages, clipping, and
+  unsupported operators return named warnings and refuse the import. Text uses Helvetica. Gradients/patterns/brushes
+  were flattened by the exporter, so a PDF cannot restore them.
 - **No format change**: documents stay at v28.
 
 ### What is in this build
 
-Everything from **0.8.2** — SVG export and strict SVG import, Phase 7 complete (appearance stacks, transparency,
-effects and gallery, patterns, symbols and grid sets, art brushes, Recolour, freeform and grid mesh gradients), plus
-paths, booleans, text, artboards, images, autosave, and crash recovery.
+Everything from **0.8.3** — PDF export, SVG export/import, Phase 7 complete (appearance stacks, transparency, effects
+and gallery, patterns, symbols and grid sets, art brushes, Recolour, freeform and grid mesh gradients), plus paths,
+booleans, text, artboards, images, autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -30,15 +30,16 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (491 tests); `npm run smoke` (202 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (494 tests); `npm run smoke` (203 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **PDF export is a one-page vector subset**, not a print production engine; no PDF import or `.ai` interchange yet.
-- Gradients/patterns/brushes/freeform/mesh fall back to solid; images/effects/masks/width profiles are omitted.
+- **PDF import is a strict one-page uncompressed vector subset**; compressed PDFs, images, and fonts beyond Helvetica
+  are refused.
+- PDF export remains a one-page vector subset; print marks/bleed and `.ai` interchange are not built.
 - SVG import remains strict; SVGZ is not supported.
 - Mesh gradients are regular grids; art brushes stamp; symbol instances are snapshots.
 - Character/paragraph styles remain the Phase 6 exception.
@@ -48,10 +49,9 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **491 unit tests**, production build, and **202 packaged steps** across six reports.
-- New packaged step writes a 9,999-byte PDF through the desktop bridge and reads it back.
-- Unit tests pin the header, page/MediaBox, geometry operators, text escaping, artboard offset, and every object's xref
-  entry.
-- The exported artifact is `docs/evidence/pdf-export-0.8.3.pdf`.
+- Typecheck, layer check, **494 unit tests**, production build, and **203 packaged steps** across six reports.
+- New packaged step imports the exported PDF back into 51 editable nodes.
+- Unit tests pin the exporter→importer round trip, MediaBox, compressed-stream refusal, and non-PDF refusal.
+- The rendered proof (`docs/evidence/pdf-import-0.8.4.png`) shows the imported artwork.
 
 </details>

@@ -227,6 +227,7 @@ const SINCE = {
   'Import SVG…': '0.8.2',
   fillOpacity: '0.8.2',
   'Export PDF…': '0.8.3',
+  'Import PDF…': '0.8.4',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

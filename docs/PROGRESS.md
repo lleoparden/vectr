@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 8.3: PDF import (2026-11-30)
+
+- **File ▸ Import PDF…** reads a one-page, uncompressed vector PDF through the desktop bridge. A strict content-stream
+  interpreter maps `q/Q/cm`, fill/stroke colours and widths, `m/l/c/h/re`, fill/stroke paint, and simple text to
+  editable paths and text nodes; the page MediaBox becomes the artboard. Dirty work is refused.
+- **Evidence:** 494 unit tests (round trip from the exporter, MediaBox, compressed-stream refusal, non-PDF refusal) and
+  **203 packaged steps**, including importing the exported PDF back into 51 editable nodes. The rendered proof
+  (`docs/evidence/pdf-import-0.8.4.png`) shows the imported artwork.
+- **Declared limits:** compressed content streams, images/XObjects, shadings, Type0 fonts, multiple pages, clipping, and
+  unsupported operators are refused with warnings; text uses Helvetica; gradients/patterns/brushes are flattened to
+  solid paint by the exporter, so they cannot be recovered from the PDF. `.ai` import remains a separate contract.
+
 ## Phase 8.3: PDF export (2026-11-30)
 
 - **File ▸ Export PDF…** writes a one-page vector PDF for the active artboard: groups and transforms, rect/ellipse/

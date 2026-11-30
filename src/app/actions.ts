@@ -10,7 +10,7 @@
  * `setFlags` command.
  */
 
-import { findNode, newId, paintOrder } from '../doc/document.ts'
+import { findNode, duplicateSubtree, newId, paintOrder } from '../doc/document.ts'
 import { isText, supportsFill, type Document, type GroupNode, type LayerNode, type NodeId, type ShapeNode, type TextAlign, type TextNode , type Style } from '../doc/types.ts'
 import { documentStore, type EditorState } from '../state/documentStore.ts'
 import { workspaceStore, type PanelId } from '../state/workspaceStore.ts'
@@ -53,6 +53,7 @@ import { effectPresetById } from '../doc/effectPresets.ts'
 import { MAX_PATTERNS, PATTERN_MOTIFS } from '../doc/patterns.ts'
 import { recolourStyle, type RecolourShift } from '../doc/recolour.ts'
 import { createSymbolInstance, MAX_SYMBOLS } from '../doc/symbols.ts'
+import { MAX_BRUSHES } from '../doc/brushes.ts'
 import type { DropShadow, Effect, Glow } from '../doc/types.ts'
 import { localToScene } from '../doc/pathEdit.ts'
 import { parseTrueType, textOutlineContours, type TrueTypeFont } from '../geom/ttf.ts'
@@ -1367,6 +1368,92 @@ export function updatePattern(
   patch: { name?: string; motif?: 'dots' | 'stripes' | 'grid' | 'checks'; foreground?: string; background?: string; scale?: number },
 ): void {
   documentStore.dispatch({ type: 'setPattern', patternId, ...patch }, 'pattern')
+}
+
+/** Creates an art brush from one selected vector shape and applies it to that selection. */
+export function createBrushFromSelection(): boolean {
+  const { document, selection } = documentStore.getState()
+  if (selection.length !== 1) {
+    documentStore.reportError('invalid-parent', 'Select one vector shape to create a brush.')
+    return false
+  }
+  const node = findNode(document, selection[0])
+  if (node === null || node.type === 'group' || node.type === 'text' || node.type === 'image' || node.type === 'line') {
+    documentStore.reportError('invalid-parent', 'Select one filled vector shape to create a brush.')
+    return false
+  }
+  const brushes = document.brushes ?? []
+  if (brushes.length >= MAX_BRUSHES) {
+    documentStore.reportError('invalid-index', `A document may hold ${MAX_BRUSHES} brushes.`)
+    return false
+  }
+  let number = brushes.length + 1
+  while (brushes.some((brush) => brush.name === `Brush ${number}`)) number += 1
+  const art = duplicateSubtree(node)
+  if (art.type === 'group') return false
+  art.transform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 }
+  const brush = {
+    id: `brush-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    name: `Brush ${number}`,
+    art,
+  }
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('new brush')
+  const added = documentStore.dispatch({ type: 'addBrush', brush }, 'new brush')
+  if (!added.ok) {
+    if (own) documentStore.commitTransaction()
+    documentStore.reportError(added.code, added.message)
+    return false
+  }
+  const stroke = node.style.stroke === null || node.style.stroke.width <= 0
+    ? { color: node.style.fill, width: 8 }
+    : node.style.stroke
+  documentStore.dispatch(
+    {
+      type: 'setStyle',
+      nodeId: node.id,
+      style: { ...node.style, brushId: brush.id, stroke },
+    },
+    'new brush',
+  )
+  if (own) documentStore.commitTransaction()
+  return true
+}
+
+/** Applies a document art brush to the selected vector shapes, or clears it with null. */
+export function setSelectionBrush(brushId: string | null): boolean {
+  const { document, selection } = documentStore.getState()
+  if (brushId !== null && !(document.brushes ?? []).some((brush) => brush.id === brushId)) {
+    documentStore.reportError('absent-node', `Brush ${brushId} does not exist.`)
+    return false
+  }
+  const targets = selection
+    .map((id) => findNode(document, id))
+    .filter(
+      (node): node is ShapeNode =>
+        node !== null && node.type !== 'group' && node.type !== 'text' && node.type !== 'image',
+    )
+  if (targets.length === 0) {
+    documentStore.reportError('invalid-parent', 'Select vector artwork to apply a brush.')
+    return false
+  }
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('brush stroke')
+  for (const target of targets) {
+    const stroke = target.style.stroke === null || target.style.stroke.width <= 0
+      ? { color: target.style.fill, width: 8 }
+      : target.style.stroke
+    documentStore.dispatch(
+      {
+        type: 'setStyle',
+        nodeId: target.id,
+        style: { ...target.style, brushId: brushId === null ? undefined : brushId, stroke },
+      },
+      'brush stroke',
+    )
+  }
+  if (own) documentStore.commitTransaction()
+  return true
 }
 
 /** Opens the Symbols dialog (Object ▸ Symbols…). */

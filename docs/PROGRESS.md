@@ -1,6 +1,23 @@
 # Progress
 
 
+## Phase 7.4: art brushes (2026-11-30)
+
+- **Document art brushes** (format v25): `Document.brushes` holds up to 64 named single-shape artworks with local-space
+  geometry, and `Style.brushId` applies one to a stroke. Object ▸ Appearance's Stroke section offers a Brush picker,
+  **New brush from shape**, and a note that brush art supplies its own colours; Weight scales the stamps.
+- **Rendering**: each brush stamp follows the stroke path's tangent using Skia's contour measure, spaced by the scaled
+  art width, so the artwork follows straight and curved paths. The brushes renderer resolves artwork once per brush;
+  fills and strokes of the art are painted, effects are not.
+- **Evidence:** 472 unit tests (brush round trip/inverse, duplicate/type refusals, removal guard, validator reference,
+  scene resolution, signature, save/reopen, create/apply/clear actions) and **197 packaged steps**, including turning a
+  shape into a brush through Appearance. The rendered proof (`docs/evidence/art-brushes-0.7.8.png`) shows a brushed
+  rectangle and ellipse with the Brush controls. **Memory:** 200 brushed shapes on one brush measured **390 MiB working
+  set / 445 MB private** on a fresh profile, inside the 600 MiB idle budget.
+- **Declared limits:** one vector-shape artwork per brush, stamped (not stretched) along the path, no scatter or pattern
+  brush variants, no brush editing/rename UI, brush art effects are ignored, and applying a brush replaces the stroke
+  stack with the brush stroke. 7.4 is complete in scope with these limits.
+
 ## Phase 7.4: grid symbol sets (2026-11-30)
 
 - **Symbols dialog sets**: Rows (1..8), Columns (1..8), and Gap fields place a grid of one symbol's instances at the

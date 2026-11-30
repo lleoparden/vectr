@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 24
-/** Versions this build still opens. v24 adds symbol definitions and instances (Phase 7.4). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+export const FORMAT_VERSION = 25
+/** Versions this build still opens. v25 adds art brushes (Phase 7.4). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
 
 export type NodeId = string
 
@@ -57,6 +57,14 @@ export type SymbolDefinition = {
   id: string
   name: string
   art: GroupNode
+}
+
+/** Reusable single-shape artwork stamped along a stroke path (Phase 7.4). */
+export type ArtBrush = {
+  id: string
+  name: string
+  /** Local-space vector artwork; its transform is normalised by the brush command. */
+  art: LeafNode
 }
 
 export type Stroke = {
@@ -200,6 +208,8 @@ export type Style = {
   gradientTarget?: 'fill' | 'stroke' | 'both'
   /** A document pattern that paints the fill; takes precedence over the gradient (Phase 7.4). */
   patternId?: string
+  /** An art brush stamped along this object's stroke path (Phase 7.4). */
+  brushId?: string
   /** How the fill composites with what is beneath it; absent means normal (issue #71). */
   blendMode?: BlendMode
   /** 0..1, applied to the node and its subtree. */
@@ -433,6 +443,8 @@ export type Document = {
   patterns?: Pattern[]
   /** Symbol definitions; absent in files written before symbols existed (Phase 7.4). */
   symbols?: SymbolDefinition[]
+  /** Art brushes; absent in files written before brushes existed (Phase 7.4). */
+  brushes?: ArtBrush[]
 }
 
 export function createTransform(x = 0, y = 0): Transform {

@@ -2684,3 +2684,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Grids only:** Illustrator's Symbol Sprayer and the symbol-set editing tools are separate interaction projects. The
   dialog says "Set", and the limit is recorded rather than implying a sprayer.
 - **Art brushes remain:** they need artwork-follows-path geometry and a brush renderer; a set did not require either.
+
+## 2026-11-30 - Art brushes stamp one shape along the path
+
+- **One vector shape, stamped:** an art brush stores one leaf shape, and the renderer stamps copies along the path at
+  the scaled art width, oriented to the tangent. Illustrator's art brush stretches one copy around the path; stamping
+  is a deliberate, documented divergence that keeps the renderer bounded and testable.
+- **Brush art is local-space document data:** applying a brush replaces the stroke stack with the brush stroke, and the
+  stroke weight sets the stamp scale. The brush art's own fills/strokes are painted; effects and text/image art are out
+  of scope.
+- **No brush editor:** brushes are created from one selected shape and cannot be renamed or edited. A brush in use cannot
+  be removed, so a document never points at absent art.
+- **Scatter/pattern brushes remain:** those need a scattering or tiling model; 7.4 is complete in scope with art
+  brushes only.

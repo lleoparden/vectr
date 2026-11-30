@@ -17,6 +17,7 @@ import {
   addFillLayer,
   addSelectionEffect,
   addStrokeLayer,
+  createBrushFromSelection,
   gradientAngle,
   invertOpacityMask,
   linearGradientFrom,
@@ -30,6 +31,7 @@ import {
   removeFillLayer,
   removeStrokeLayer,
   setSelectionBlendMode,
+  setSelectionBrush,
   setSelectionFill,
   setSelectionGradient,
   setSelectionGroupBlendMode,
@@ -89,6 +91,9 @@ export function AppearancePanel() {
   const patterns = state.document.patterns ?? []
   const activePattern =
     node.style.patternId === undefined ? null : (patterns.find((pattern) => pattern.id === node.style.patternId) ?? null)
+  const brushes = state.document.brushes ?? []
+  const activeBrush =
+    node.style.brushId === undefined ? null : (brushes.find((brush) => brush.id === node.style.brushId) ?? null)
   const strokes = node.style.strokes ?? null
   const stroke = node.style.stroke
   const effects = node.style.effects ?? []
@@ -178,11 +183,35 @@ export function AppearancePanel() {
       <Section title="Stroke">
         {strokes === null ? (
           <>
-            <ColorField
-              label="Colour"
-              value={stroke === null ? node.style.fill : stroke.color}
-              onChange={(color) => setSelectionStroke({ color })}
+            <SelectField
+              label="Brush"
+              value={activeBrush === null ? 'none' : activeBrush.name}
+              options={['none', ...brushes.map((brush) => brush.name)]}
+              onChange={(name) => {
+                const chosen = brushes.find((brush) => brush.name === name)
+                setSelectionBrush(name === 'none' || chosen === undefined ? null : chosen.id)
+              }}
             />
+            <Button
+              variant="quiet"
+              size="sm"
+              data={{ 'data-new-brush': 'true' }}
+              onClick={() => createBrushFromSelection()}
+            >
+              New brush from shape
+            </Button>
+            {activeBrush !== null && (
+              <p className="text-[10px] leading-snug text-ink-faint">
+                Brush art paints the stroke along the path; Weight scales it. Brush art supplies its own colours.
+              </p>
+            )}
+            {activeBrush === null && (
+              <ColorField
+                label="Colour"
+                value={stroke === null ? node.style.fill : stroke.color}
+                onChange={(color) => setSelectionStroke({ color })}
+              />
+            )}
             <NumberField
               label="Weight"
               value={stroke === null ? 0 : stroke.width}
@@ -192,22 +221,26 @@ export function AppearancePanel() {
               suffix="px"
               onChange={(width) => setSelectionStroke({ width })}
             />
-            <SelectField
-              label="Align"
-              value={stroke?.align ?? 'center'}
-              options={STROKE_ALIGNS}
-              onChange={(align) => setSelectionStrokeAlign(align)}
-            />
-            <div className="grid grid-cols-2 gap-1.5">
-              <SelectField label="Cap" value={stroke?.cap ?? 'butt'} options={STROKE_CAPS} onChange={(cap) => setSelectionStroke({ cap })} />
-              <SelectField label="Join" value={stroke?.join ?? 'miter'} options={STROKE_JOINS} onChange={(join) => setSelectionStroke({ join })} />
-            </div>
-            <TextField
-              label="Dashes"
-              value={(stroke?.dash ?? []).join(' ')}
-              placeholder="solid"
-              onChange={(value) => setSelectionStroke({ dash: parseDashPattern(value) })}
-            />
+            {activeBrush === null && (
+              <>
+                <SelectField
+                  label="Align"
+                  value={stroke?.align ?? 'center'}
+                  options={STROKE_ALIGNS}
+                  onChange={(align) => setSelectionStrokeAlign(align)}
+                />
+                <div className="grid grid-cols-2 gap-1.5">
+                  <SelectField label="Cap" value={stroke?.cap ?? 'butt'} options={STROKE_CAPS} onChange={(cap) => setSelectionStroke({ cap })} />
+                  <SelectField label="Join" value={stroke?.join ?? 'miter'} options={STROKE_JOINS} onChange={(join) => setSelectionStroke({ join })} />
+                </div>
+                <TextField
+                  label="Dashes"
+                  value={(stroke?.dash ?? []).join(' ')}
+                  placeholder="solid"
+                  onChange={(value) => setSelectionStroke({ dash: parseDashPattern(value) })}
+                />
+              </>
+            )}
           </>
         ) : (
           strokes.map((layer, index) => (

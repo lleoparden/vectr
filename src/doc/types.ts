@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 26
-/** Versions this build still opens. v26 adds freeform gradients (Phase 7.5). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+export const FORMAT_VERSION = 27
+/** Versions this build still opens. v27 adds grid mesh gradients (Phase 7.5). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 
 export type NodeId = string
 
@@ -72,6 +72,17 @@ export type FreeformStop = {
   x: number
   y: number
   color: string
+}
+
+/**
+ * A rectangular grid mesh gradient (Phase 7.5): rows × columns colour nodes evenly spaced in the
+ * object's box, interpolated bilinearly between patches.
+ */
+export type MeshGradient = {
+  rows: number
+  columns: number
+  /** Row-major, length rows × columns. */
+  colors: string[]
 }
 
 export type Stroke = {
@@ -219,6 +230,8 @@ export type Style = {
   brushId?: string
   /** A freeform gradient of colour points; takes precedence over the linear/radial gradient. */
   freeform?: FreeformStop[]
+  /** A rectangular grid mesh gradient; takes precedence over freeform and the gradient. */
+  mesh?: MeshGradient
   /** How the fill composites with what is beneath it; absent means normal (issue #71). */
   blendMode?: BlendMode
   /** 0..1, applied to the node and its subtree. */

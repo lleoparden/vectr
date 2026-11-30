@@ -1,6 +1,21 @@
 # Progress
 
 
+## Phase 7 complete: mesh gradients and 0.8.0 (2026-11-30)
+
+- **Rectangular grid mesh gradients** (format v27): `Style.mesh` holds rows × columns colour nodes (2..6 each,
+  row-major hex colours), edited in Appearance with Rows/Columns and a colour field per node. The renderer samples the
+  grid bilinearly into a cached 96x96 image, clips it to the shape, and draws it with opacity/blend.
+- **Precedence** is fill stack > pattern > mesh > freeform > linear/radial gradient > solid; the panel hides the other
+  fill modes while a mesh is active and disables adding a fill layer.
+- **Evidence:** 482 unit tests (mesh validation, corner/centre bilinear sampling, resize mapping, scene/signature,
+  save/reopen, text refusal, one-entry set/clear/undo) and **199 packaged steps**, including toggling a 3x3 mesh and
+  changing it to 2x3 through Appearance. The rendered proof (`docs/evidence/mesh-gradients-0.8.0.png`) shows a 3x3 mesh
+  and a 3x4 mesh with the node grid. **Phase 7 is closed in scope at 0.8.0.**
+- **Declared limits:** the mesh is a regular rectangular grid with implicit node positions — no arbitrary mesh lines,
+  warping, or per-patch Bezier handles; the field is a bounded raster, so extreme zoom can soften it; mesh paints the
+  single fill only.
+
 ## Phase 7.4: art brushes (2026-11-30)
 
 - **Document art brushes** (format v25): `Document.brushes` holds up to 64 named single-shape artworks with local-space

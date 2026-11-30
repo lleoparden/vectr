@@ -8,10 +8,11 @@
  */
 
 import { findNode } from '../../doc/document.ts'
-import { isGroup, isImage, isLeaf, isShape, isText, type DropShadow, type FillGradient, type FillLayer, type FreeformStop, type Glow, type GroupNode } from '../../doc/types.ts'
+import { isGroup, isImage, isLeaf, isShape, isText, type DropShadow, type FillGradient, type FillLayer, type FreeformStop, type Glow, type GroupNode, type MeshGradient } from '../../doc/types.ts'
 import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
 import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
 import { PATTERN_MOTIFS } from '../../doc/patterns.ts'
+import { resizeMesh } from '../../doc/mesh.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import {
   addFillLayer,
@@ -39,6 +40,7 @@ import {
   setSelectionGroupIsolated,
   setSelectionGroupKnockout,
   setSelectionGroupOpacity,
+  setSelectionMesh,
   setSelectionOpacity,
   setSelectionPattern,
   setSelectionStroke,
@@ -93,6 +95,7 @@ export function AppearancePanel() {
   const activePattern =
     node.style.patternId === undefined ? null : (patterns.find((pattern) => pattern.id === node.style.patternId) ?? null)
   const freeform = node.style.freeform ?? null
+  const mesh = node.style.mesh ?? null
   const brushes = state.document.brushes ?? []
   const activeBrush =
     node.style.brushId === undefined ? null : (brushes.find((brush) => brush.id === node.style.brushId) ?? null)
@@ -106,6 +109,19 @@ export function AppearancePanel() {
     { x: 0.8, y: 0.25, color: '#F3EEE8' },
     { x: 0.5, y: 0.8, color: '#1B1B1F' },
   ]
+  const defaultMesh = (): MeshGradient => ({
+    rows: 3,
+    columns: 3,
+    colors: [
+      node.style.fill, '#F3EEE8', node.style.fill,
+      '#F3EEE8', '#1B1B1F', '#F3EEE8',
+      node.style.fill, '#F3EEE8', node.style.fill,
+    ],
+  })
+  const updateMeshColor = (index: number, color: string) => {
+    if (mesh === null) return
+    setSelectionMesh({ ...mesh, colors: mesh.colors.map((value, position) => (position === index ? color : value)) })
+  }
   const updateFreeform = (index: number, patch: Partial<FreeformStop>) => {
     if (freeform === null) return
     setSelectionFreeform(freeform.map((stop, position) => (position === index ? { ...stop, ...patch } : stop)))
@@ -116,10 +132,10 @@ export function AppearancePanel() {
       <Section title="Fill">
         {fills === null ? (
           <>
-            {freeform === null && activePattern === null && (
+            {freeform === null && mesh === null && activePattern === null && (
               <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
             )}
-            {freeform === null && (
+            {freeform === null && mesh === null && (
               <>
                 <SelectField
                   label="Pattern"
@@ -169,7 +185,7 @@ export function AppearancePanel() {
                 </Button>
               </>
             )}
-            {freeform === null && activePattern === null && (
+            {freeform === null && mesh === null && activePattern === null && (
               <>
                 <ToggleField
                   label="Linear gradient"
@@ -183,9 +199,60 @@ export function AppearancePanel() {
                   checked={false}
                   onChange={() => setSelectionFreeform(defaultFreeform())}
                 />
+                <ToggleField
+                  label="Mesh gradient"
+                  checked={false}
+                  onChange={() => setSelectionMesh(defaultMesh())}
+                />
               </>
             )}
-            {freeform !== null && (
+            {mesh !== null && (
+              <>
+                <Readout label="Mesh" value={`${mesh.rows} x ${mesh.columns}`} />
+                <div className="grid grid-cols-2 gap-1.5">
+                  <NumberField
+                    label="Rows"
+                    value={mesh.rows}
+                    min={2}
+                    max={6}
+                    step={1}
+                    onChange={(rows) => setSelectionMesh(resizeMesh(mesh, rows, mesh.columns, node.style.fill))}
+                  />
+                  <NumberField
+                    label="Columns"
+                    value={mesh.columns}
+                    min={2}
+                    max={6}
+                    step={1}
+                    onChange={(columns) => setSelectionMesh(resizeMesh(mesh, mesh.rows, columns, node.style.fill))}
+                  />
+                </div>
+                {Array.from({ length: mesh.rows }, (_, row) => (
+                  <div
+                    key={row}
+                    data-mesh-row={row}
+                    className="flex min-w-0 flex-col gap-1 rounded-ui border border-hairline/70 p-1.5"
+                  >
+                    {Array.from({ length: mesh.columns }, (_, column) => (
+                      <ColorField
+                        key={column}
+                        label={`${row + 1}.${column + 1}`}
+                        value={mesh.colors[row * mesh.columns + column] ?? node.style.fill}
+                        onChange={(color) => updateMeshColor(row * mesh.columns + column, color)}
+                      />
+                    ))}
+                  </div>
+                ))}
+                <ToggleField
+                  label="Mesh gradient"
+                  checked
+                  onChange={(checked) => {
+                    if (!checked) setSelectionMesh(null)
+                  }}
+                />
+              </>
+            )}
+            {freeform !== null && mesh === null && (
               <>
                 <Readout label="Freeform" value={`${freeform.length} point${freeform.length === 1 ? '' : 's'}`} />
                 {freeform.map((stop, index) => (
@@ -264,7 +331,7 @@ export function AppearancePanel() {
         <Button
           variant="quiet"
           size="sm"
-          disabled={activePattern !== null || freeform !== null}
+          disabled={activePattern !== null || freeform !== null || mesh !== null}
           data={{ 'data-add-fill': 'true' }}
           onClick={() => addFillLayer()}
         >

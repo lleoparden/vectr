@@ -222,6 +222,7 @@ const SINCE = {
   brushId: '0.7.8',
   'data-new-brush': '0.7.8',
   'data-add-freeform-point': '0.7.9',
+  'data-mesh-row': '0.8.0',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

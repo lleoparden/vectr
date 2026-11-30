@@ -53,7 +53,7 @@ Illustrator oracle are in [PHASE6_REA_CHECKLIST.md](PHASE6_REA_CHECKLIST.md).
 | 6.8 Missing fonts | **Ships**: detection plus a Resolve Missing Fonts dialog that substitutes with Inter in one undo |
 | 6.9 Outlining | **Ships**: Create Outlines via a TrueType reader (default master, no kerning); horizontal text only |
 
-## Phase 7 - Appearance, effects, and advanced paint (in progress)
+## Phase 7 - Appearance, effects, and advanced paint (complete in scope)
 
 **Version naming:** 0.7.2 closes slice 7.2; 7.3, 7.4, and 7.5 release as 0.7.3, 0.7.4, and 0.7.5. Earlier 0.6.x tags stay immutable.
 
@@ -66,7 +66,7 @@ brushes/patterns/symbols, mesh and freeform gradients.
 | 7.2 Transparency | **Complete in scope** (formats v19-v22): group-owned luminance masks, group opacity, blend mode, and isolate blending, plus knockout groups for vector-shape children |
 | 7.3 Raster effects | **Complete in scope**: drop shadow, blur, glow, and a seven-preset Effect Gallery built from them; no Photoshop-style filter catalogue |
 | 7.4 Brushes, patterns, symbols | **Complete in scope**: pattern swatches/fills (v23), symbols and grid sets (v24), and art brushes (v25); scatter/pattern brush variants remain out of scope |
-| 7.5 Mesh/freeform gradients, recolour | **Recolour and freeform gradients ship** (0.7.5/0.7.9); mesh gradients remain |
+| 7.5 Mesh/freeform gradients, recolour | **Complete in scope**: Recolour Artwork, freeform gradients, and rectangular grid mesh gradients (v26/v27); arbitrary mesh warping remains out of scope |
 
 ## Phase 2 history (complete, for reference)
 

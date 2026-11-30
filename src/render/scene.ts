@@ -10,7 +10,7 @@ import { artboardRects, type ArtboardRect } from '../doc/artboards.ts'
 import { clipPolygon } from '../geom/shapeGeometry.ts'
 import { toRgb } from '../geom/color.ts'
 import type { PathAnchor } from '../geom/path.ts'
-import type { BlendMode, Effect, FillGradient, FillLayer, FreeformStop, PathFillRule, Pattern, Stroke, StrokeLayer } from '../doc/types.ts'
+import type { BlendMode, Effect, FillGradient, FillLayer, FreeformStop, MeshGradient, PathFillRule, Pattern, Stroke, StrokeLayer } from '../doc/types.ts'
 import { isGroup, isText, type Document, type GroupNode, type ImageCrop, type LayerNode, type LeafNode, type NodeId, type TextAlign } from '../doc/types.ts'
 
 /** Everything the renderer needs to draw one text node (issue #16). */
@@ -116,6 +116,8 @@ export type SceneShape = {
   brushArt: SceneShape | null
   /** Freeform gradient points in the object's box, or null (Phase 7.5). */
   freeform: FreeformStop[] | null
+  /** Rectangular grid mesh gradient, or null (Phase 7.5). */
+  mesh: MeshGradient | null
   /** Image-only source crop and optional raster alpha mask. */
   crop: ImageCrop | null
   maskAssetId: string | null
@@ -263,6 +265,7 @@ function walkShapes(
     brushId: node.style.brushId ?? null,
     brushArt: node.style.brushId === undefined ? null : (brushes.get(node.style.brushId) ?? null),
     freeform: node.style.freeform === undefined ? null : node.style.freeform.map((stop) => ({ ...stop })),
+    mesh: node.style.mesh === undefined ? null : { ...node.style.mesh, colors: [...node.style.mesh.colors] },
     stroke: node.style.stroke,
     opacity: opacity * node.style.opacity,
     blendMode: node.style.blendMode ?? null,

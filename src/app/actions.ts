@@ -10,7 +10,7 @@
  * `setFlags` command.
  */
 
-import { findNode, paintOrder } from '../doc/document.ts'
+import { findNode, newId, paintOrder } from '../doc/document.ts'
 import { isText, supportsFill, type Document, type GroupNode, type LayerNode, type NodeId, type ShapeNode, type TextAlign, type TextNode , type Style } from '../doc/types.ts'
 import { documentStore, type EditorState } from '../state/documentStore.ts'
 import { workspaceStore, type PanelId } from '../state/workspaceStore.ts'
@@ -1437,6 +1437,61 @@ export function placeSymbolAtCenter(symbolId: string): boolean {
     return false
   }
   documentStore.setSelection([instance.id])
+  workspaceStore.setSymbolsOpen(false)
+  return true
+}
+
+/** Places a grid set of one symbol at the active artboard's centre, grouped as one undo entry. */
+export function placeSymbolSet(symbolId: string, rows: number, columns: number, gap: number): boolean {
+  const safeRows = Math.max(1, Math.min(8, Math.round(rows)))
+  const safeColumns = Math.max(1, Math.min(8, Math.round(columns)))
+  const safeGap = Math.max(0, Math.min(500, gap))
+  if (safeRows * safeColumns > 64) {
+    documentStore.reportError('invalid-index', 'A symbol set holds at most 64 instances.')
+    return false
+  }
+  const { document } = documentStore.getState()
+  const symbol = (document.symbols ?? []).find((candidate) => candidate.id === symbolId)
+  if (symbol === undefined) {
+    documentStore.reportError('absent-node', `Symbol ${symbolId} does not exist.`)
+    return false
+  }
+  const active = document.artboards.find((artboard) => artboard.id === workspaceStore.getState().activeArtboardId)
+  const artboard = active ?? document.artboards[0]
+  const temp: Document = { ...document, root: symbol.art }
+  const bounds = unionBounds(temp, symbol.art.children.map((child) => child.id))
+  const width = bounds?.width ?? 100
+  const height = bounds?.height ?? 100
+  const centerX = (artboard?.x ?? 0) + (artboard?.width ?? 1200) / 2
+  const centerY = (artboard?.y ?? 0) + (artboard?.height ?? 800) / 2
+  const totalWidth = safeColumns * width + (safeColumns - 1) * safeGap
+  const totalHeight = safeRows * height + (safeRows - 1) * safeGap
+  const startX = centerX - totalWidth / 2
+  const startY = centerY - totalHeight / 2
+  const instances: GroupNode[] = []
+  for (let row = 0; row < safeRows; row += 1) {
+    for (let column = 0; column < safeColumns; column += 1) {
+      instances.push(createSymbolInstance(symbol, startX + column * (width + safeGap), startY + row * (height + safeGap)))
+    }
+  }
+  const set: GroupNode = {
+    id: newId('group'),
+    type: 'group',
+    name: `${symbol.name} set`,
+    transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
+    locked: false,
+    hidden: false,
+    children: instances,
+  }
+  const result = documentStore.dispatch(
+    { type: 'insertNodes', parentId: document.root.id, index: 0, nodes: [set] },
+    'place symbol set',
+  )
+  if (!result.ok) {
+    documentStore.reportError(result.code, result.message)
+    return false
+  }
+  documentStore.setSelection([set.id])
   workspaceStore.setSymbolsOpen(false)
   return true
 }

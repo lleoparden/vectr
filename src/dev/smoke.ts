@@ -3037,6 +3037,22 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   )
   documentStore.undo()
   await settle(100)
+  runEditorAction('object.symbols')
+  await settle(120)
+  document.querySelector<HTMLButtonElement>('[data-symbol-set]')?.click()
+  await settle(150)
+  const setId = documentStore.getState().selection[0]
+  const symbolSet = setId === undefined ? null : findNode(documentStore.getState().document, setId)
+  record(
+    'a symbol set places a grid of instances',
+    symbolSet !== null &&
+      symbolSet.type === 'group' &&
+      symbolSet.children.length === 6 &&
+      symbolSet.children.every((child) => child.type === 'group' && child.symbolId !== undefined),
+    symbolSet !== null && symbolSet.type === 'group' ? `${symbolSet.children.length} instances` : 'no set',
+  )
+  documentStore.undo()
+  await settle(100)
 
   return { passed: steps.every((step) => step.ok), steps }
 }

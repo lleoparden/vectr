@@ -2675,3 +2675,12 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Definitions are document data:** a symbol still placed cannot be removed, and instances make fresh child ids so
   validation never sees duplicate ids across placements.
 - **Art brushes and symbol sets remain:** those need path-along-art geometry and a set/arrange model, respectively.
+
+## 2026-11-30 - Symbol sets are grid groups, not a sprayer
+
+- **A set is a normal group of instances:** placing a set creates a wrapper group with rows × columns snapshot
+  instances at the active artboard centre, so layers, transforms, ungroup, and undo need no new model. The dialog
+  exposes Rows, Columns, and Gap.
+- **Grids only:** Illustrator's Symbol Sprayer and the symbol-set editing tools are separate interaction projects. The
+  dialog says "Set", and the limit is recorded rather than implying a sprayer.
+- **Art brushes remain:** they need artwork-follows-path geometry and a brush renderer; a set did not require either.

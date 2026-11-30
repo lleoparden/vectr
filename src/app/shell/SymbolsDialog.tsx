@@ -6,12 +6,13 @@
  * the active artboard's centre, and detaches an instance into an ordinary group.
  */
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { createSymbolFromSelection, detachSelectedSymbol, placeSymbolAtCenter } from '../actions.ts'
+import { createSymbolFromSelection, detachSelectedSymbol, placeSymbolAtCenter, placeSymbolSet } from '../actions.ts'
 import { countSymbolInstances } from '../../doc/symbols.ts'
 import { findNode } from '../../doc/document.ts'
 import { Button } from '../ui/components/Button.tsx'
+import { NumberField } from '../ui/components/fields.tsx'
 import { useEditorState } from '../../state/useEditorState.ts'
 import { useWorkspaceState } from '../../state/useWorkspaceState.ts'
 import { workspaceStore } from '../../state/workspaceStore.ts'
@@ -21,6 +22,9 @@ export function SymbolsDialog() {
   const editor = useEditorState()
   const open = workspace.symbolsOpen
   const closeRef = useRef<HTMLButtonElement>(null)
+  const [rows, setRows] = useState(2)
+  const [columns, setColumns] = useState(3)
+  const [gap, setGap] = useState(20)
   const symbols = editor.document.symbols ?? []
   const selected = editor.selection.length === 1 ? findNode(editor.document, editor.selection[0]) : null
   const canCreate = selected !== null && selected.type === 'group' && selected.symbolId === undefined
@@ -48,7 +52,7 @@ export function SymbolsDialog() {
         aria-modal="true"
         aria-labelledby="symbols-title"
         data-symbols-dialog="open"
-        className="w-[420px] rounded-ui border border-hairline bg-chrome-raised p-4 shadow-xl shadow-black/50"
+        className="w-[460px] rounded-ui border border-hairline bg-chrome-raised p-4 shadow-xl shadow-black/50"
       >
         <h2 id="symbols-title" className="text-ui-sm font-semibold text-ink">
           Symbols
@@ -62,27 +66,43 @@ export function SymbolsDialog() {
             No symbols. Select one group and create the first one.
           </p>
         ) : (
-          <ul data-symbols-list className="mt-3 max-h-56 space-y-1 overflow-auto">
-            {symbols.map((symbol) => (
-              <li key={symbol.id} className="flex items-center gap-2 rounded-ui border border-hairline/70 px-2 py-1.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-ui-xs font-medium text-ink">{symbol.name}</p>
-                  <p className="text-[10px] text-ink-faint">
-                    {countSymbolInstances(editor.document, symbol.id)} instance(s)
-                  </p>
-                </div>
-                <Button
-                  variant="panel"
-                  size="sm"
-                  label={`Place ${symbol.name}`}
-                  data={{ 'data-symbol-place': symbol.id }}
-                  onClick={() => placeSymbolAtCenter(symbol.id)}
-                >
-                  Place
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <NumberField label="Rows" value={rows} min={1} max={8} step={1} onChange={setRows} />
+              <NumberField label="Columns" value={columns} min={1} max={8} step={1} onChange={setColumns} />
+              <NumberField label="Gap" value={gap} min={0} max={500} step={1} suffix="px" onChange={setGap} />
+            </div>
+            <ul data-symbols-list className="mt-2 max-h-48 space-y-1 overflow-auto">
+              {symbols.map((symbol) => (
+                <li key={symbol.id} className="flex items-center gap-2 rounded-ui border border-hairline/70 px-2 py-1.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-ui-xs font-medium text-ink">{symbol.name}</p>
+                    <p className="text-[10px] text-ink-faint">
+                      {countSymbolInstances(editor.document, symbol.id)} instance(s)
+                    </p>
+                  </div>
+                  <Button
+                    variant="panel"
+                    size="sm"
+                    label={`Place ${symbol.name}`}
+                    data={{ 'data-symbol-place': symbol.id }}
+                    onClick={() => placeSymbolAtCenter(symbol.id)}
+                  >
+                    Place
+                  </Button>
+                  <Button
+                    variant="panel"
+                    size="sm"
+                    label={`Place a set of ${symbol.name}`}
+                    data={{ 'data-symbol-set': symbol.id }}
+                    onClick={() => placeSymbolSet(symbol.id, rows, columns, gap)}
+                  >
+                    Set
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <div className="mt-4 flex justify-end gap-2">
           {canDetach && (

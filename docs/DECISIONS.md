@@ -2817,3 +2817,9 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **TrimBox wins on import:** a PDF with a TrimBox reopens at trim size; the bleed offset is removed. MediaBox remains the page size for export/proofing. This resolves the earlier bleed-page import limitation.
 - **SVGZ is a container, not a second exporter:** the main process gzips the same SVG text and gunzips on read; the strict SVG parser is unchanged.
 - **Deferred, not hidden:** Illustrator-native `.ai`/EPS editing (Adobe private format), font embedding/subsetting (Type0/CID plus paired importer), and raster export/clipboard/linked assets are recorded as `deferred` in the catalog and `docs/FIDELITY.md`. Calling the phase "complete in scope" is only honest with those exceptions written down.
+
+## 2026-11-30 - Untrusted file parsers fail closed, never throw
+
+- **Boundary catch:** `svgToDocument`, `pdfToDocument`, and `aiToDocument` wrap their internal readers and return the existing refusal shape. A malformed file should produce a message, not a renderer exception; the catch is the file-ingest boundary, not a blanket error swallow.
+- **Depth cap:** the SVG XML reader refuses nesting beyond 512 before the recursive tree walk. A crafted deeply nested SVG would otherwise exhaust the stack before the document layer ever sees it.
+- **Deterministic fuzzing:** the test mutations are seeded and reproducible. They cover truncation, inserted markup, deleted bytes, and stray delimiters for SVG and PDF, plus malformed native AI manifests; no runtime cost ships with them.

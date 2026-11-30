@@ -93,6 +93,19 @@ published fidelity matrix. Phase 7 closed at 0.8.0; Phase 8 closes at 0.9.0.
 
 Closure evidence: [FIDELITY.md](FIDELITY.md), 502 unit tests, 206 packaged steps, and `pdf-marks-0.9.0.pdf` /
 `pdf-marks-0.9.0.png`.
+## Phase 9 - Core parity gate (in progress)
+
+Scope in [MASTER_PLAN.md](MASTER_PLAN.md): capability audit, stability and hardening, macOS/Linux, performance, accessibility, and localization scaffolding. Phase 8 closed at 0.9.0.
+
+| Slice | State |
+| --- | --- |
+| 9.1 Import hardening | **Complete in scope** (0.9.1): SVG/PDF/AI entry points refuse malformed input without throwing; deterministic fuzzing (150 SVG + 150 PDF seeds), deep-nesting cap, and malformed-manifest cases |
+| 9.2 Capability audit | Not started: every catalog item verified, deferred with a reason, or an owner-approved exception |
+| 9.3 Stability at scale | Not started: crash paths, recovery proof, large documents, memory budgets |
+| 9.4 Platforms | Not started: macOS launch/packaged run, Linux build and launch |
+| 9.5 Performance | Not started: frozen-fixture budgets, culling/retained regions, `PERF-01` closer |
+| 9.6 Accessibility | Not started: keyboard-only workflow, focus order, contrast, screen-reader labels |
+| 9.7 Localization | Not started: string scaffolding, no translated catalogue claim |
 ## Phase 2 history (complete, for reference)
 
 The Phase 2 slices shipped across #75-#102 and are audited in `docs/PROGRESS.md`. Their records stay in this

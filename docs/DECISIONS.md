@@ -2743,3 +2743,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   fill-only opacity field is a small, renderer-wide, validated addition; it also survives SVG export as `fill-opacity`.
 - **New unsaved document:** import replaces the document only when it is clean and opens a new unsaved doc; it never
   writes over a project or silently discards dirty work.
+
+## 2026-11-30 - PDF export is a hand-written one-page subset
+
+- **No dependency:** the PDF writer emits a valid xref/trailer and uses only PDF primitives, so it is testable as a
+  string in Node. Text is Helvetica (a base-14 font), not Inter, because embedding the bundled face is a separate
+  font-subsetting project.
+- **Vector subset:** groups/transforms, primitive and path geometry, solid fills/strokes with alpha and common blend
+  modes. Gradients, patterns, brushes, freeform/mesh, images, effects, masks, and width profiles are documented
+  fallbacks/omissions rather than guessed at.
+- **Artboard page:** the PDF MediaBox is the active artboard; the content is flipped from the document's top-left
+  coordinate space and offset by the artboard origin.
+- **PDF import and `.ai` remain:** both need a parser and a much larger fidelity contract; this slice deliberately does
+  not pretend to round-trip.

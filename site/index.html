@@ -73,7 +73,7 @@
       <div><dt>Type and images</dt><dd>Point text, area text (drag a frame; it wraps and clips), text on a path (click a filled path), threaded frames with live reflow (Thread Text), vertical text, Create Outlines, and missing-font resolution, with in-place editing and missing-font reporting. Embedded and linked images, relink, crop, and raster alpha masks.</dd></div>
       <div><dt>Layers you can work in</dt><dd>Reorder, rename, nest, lock and hide with inheritance, live thumbnails, a locate column for the group that owns the selection, and drag-into-group.</dd></div>
       <div><dt>A live interface</dt><dd>Hover outlines from the same hit test the tools use, per-tool cursors, and number fields that accept arithmetic like 120+30.</dd></div>
-      <div><dt>Documents that hold</dt><dd>A versioned native format with byte-stable saves, active-artboard SVG export and strict SVG import, autosave, crash recovery of the whole project folder, and a close guard.</dd></div>
+      <div><dt>Documents that hold</dt><dd>A versioned native format with byte-stable saves, active-artboard SVG export and strict SVG import, one-page PDF export, autosave, crash recovery of the whole project folder, and a close guard.</dd></div>
       <div><dt>No dead controls</dt><dd>A capability that isn't built isn't displayed. Every shipped limitation is written down.</dd></div>
     </dl>
   </div>
@@ -81,18 +81,18 @@
 
 <section id="status" class="dark">
   <div class="wrap">
-    <h2>Phase 8 is in progress: SVG export and import ship; PDF and Illustrator interchange remain.</h2>
+    <h2>Phase 8 is in progress: SVG export/import and PDF export ship; PDF import and Illustrator interchange remain.</h2>
     <table>
       <thead><tr><th scope="col">Area</th><th scope="col">State</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Document, undo/redo, autosave, recovery</th><td>Shipped, 489 tests</td></tr>
+        <tr><th scope="row">Document, undo/redo, autosave, recovery</th><td>Shipped, 491 tests</td></tr>
         <tr><th scope="row">Tools, transforms, rotation, zoom</th><td>Shipped as state machines</td></tr>
         <tr><th scope="row">Paint: fills, strokes, gradients, blends, swatches</th><td>Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches</td></tr>
         <tr><th scope="row">Appearance</th><td>Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients</td></tr>
         <tr><th scope="row">Transparency</th><td>Shipped: opacity masks, clipping masks, group opacity/blend/isolate, knockout groups (vector-shape children), isolation mode</td></tr>
         <tr><th scope="row">Artboards, rulers, grid, guides</th><td>Shipped. No page reordering</td></tr>
         <tr><th scope="row">Text</th><td>Point, area, path, live-threaded, vertical, outlines, and missing-font resolution. No character/paragraph style presets</td></tr>
-        <tr><th scope="row">File interchange</th><td>Native format, SVG export, and SVG import. PDF and .ai are next</td></tr>
+        <tr><th scope="row">File interchange</th><td>Native format, SVG export/import, and one-page PDF export. PDF import and .ai are next</td></tr>
         <tr><th scope="row">React + Tailwind compiler</th><td>Phase 10</td></tr>
         <tr><th scope="row">macOS and Linux</th><td>Phase 9</td></tr>
       </tbody>
@@ -127,7 +127,7 @@
       <li><b>5</b><span>Done: Bézier paths, the Pen, anchor editing, Pathfinder, Shape Builder, width profiles, compound paths</span></li>
       <li><b>6</b><span>Done: area text, text on a path, live threading, vertical type, outlines, missing-font resolution; character and paragraph styles deferred</span></li>
       <li><b>7</b><span>Done: Phase 7 in scope</span></li>
-      <li><b>8</b><span>In progress: SVG export and import ship; PDF and Illustrator interchange remain</span></li>
+      <li><b>8</b><span>In progress: SVG export/import and PDF export ship; PDF import and Illustrator interchange remain</span></li>
       <li><b>9</b><span>Core parity gate: hardening, macOS and Linux, performance budgets, accessibility</span></li>
       <li class="goal"><b>10</b><span>The React + Tailwind compiler</span></li>
       <li><b>11–13</b><span>MCP for account-scoped agents, cloud and collaboration, further expansion</span></li>
@@ -139,7 +139,7 @@
   <div class="wrap split">
     <div>
       <h2>Get started.</h2>
-      <p><strong>Windows:</strong> download <a href="https://github.com/lleoparden/vectr/releases">Vectr 0.8.2 Setup</a> - a per-user installer, one per shipped slice. It is unsigned, so SmartScreen warns once and the release notes explain it.</p>
+      <p><strong>Windows:</strong> download <a href="https://github.com/lleoparden/vectr/releases">Vectr 0.8.3 Setup</a> - a per-user installer, one per shipped slice. It is unsigned, so SmartScreen warns once and the release notes explain it.</p>
 <p>Or build it from source: Node.js 22+ and npm. Windows is the reference platform today.</p>
       <p>If <code>npm run smoke</code> fails with <code>reading 'whenReady'</code>, your shell has <code>ELECTRON_RUN_AS_NODE=1</code> set. Clear it for the run. That is not a Vectr bug.</p>
     </div>
@@ -148,9 +148,9 @@ npm start          # build and launch the editor
 
 # verify it
 npm run typecheck  # tsc --noEmit
-npm test           # 489 tests + layer rule + UI standards
+npm test           # 491 tests + layer rule + UI standards
 npm run build      # vite build
-npm run smoke      # 201 packaged steps, six reports</code></pre>
+npm run smoke      # 202 packaged steps, six reports</code></pre>
   </div>
 </section>
 </main>
@@ -159,7 +159,7 @@ npm run smoke      # 201 packaged steps, six reports</code></pre>
   <div class="wrap">
     <p><strong>Contributing.</strong> Read AGENTS.md first. Every change starts on its own branch and ships with typecheck, the full suite, a build, and packaged evidence. Each pull request states which layer it touches, what it leaves out, and its residual doubt.</p>
     <p>Docs: <a href="https://github.com/lleoparden/vectr/blob/main/CONTRIBUTING.md">CONTRIBUTING</a>, PLAN, PROGRESS, AUDIT, DECISIONS, PARITY_CATALOG, PARITY_ROADMAP, and MASTER_PLAN.</p>
-<p>Vectr alpha 0.8.2 - MIT licensed, not affiliated with Adobe.</p>
+<p>Vectr alpha 0.8.3 - MIT licensed, not affiliated with Adobe.</p>
     <p class="fine">MIT licensed. Illustrator and Adobe are trademarks of Adobe Inc.; Vectr is not affiliated with Adobe. VectorCraft is a separate project used only as behavioural and architectural reference.</p>
   </div>
 </footer>

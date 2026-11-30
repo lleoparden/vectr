@@ -66,6 +66,9 @@ declare global {
       exportFile: (payload: {
         suggestedName?: string
         content: string
+        /** Export format extension and dialog label; SVG when omitted. */
+        extension?: string
+        filterName?: string
         /** Automated runs only; the UI omits it so the dialog appears. */
         path?: string
       }) => Promise<

@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 8.3: PDF export (2026-11-30)
+
+- **File ▸ Export PDF…** writes a one-page vector PDF for the active artboard: groups and transforms, rect/ellipse/
+  line/polygon/star/arc/path geometry, solid fills and strokes (width/cap/join/dash), fill/stroke/group opacity and
+  blend-mode ExtGStates, and Helvetica text. The writer is pure and emits a valid xref/trailer.
+- **Evidence:** 491 unit tests (header/page/xref integrity, geometry operators, text escaping, artboard size and
+  offset) and **202 packaged steps**, including writing a 9,999-byte PDF through the bridge and reading it back. The
+  artifact is `docs/evidence/pdf-export-0.8.3.pdf`.
+- **Declared limits:** gradients/patterns/brushes/freeform/mesh fall back to the solid fill; images, effects, masks,
+  clips, knockout, and stroke width profiles are omitted; text uses Helvetica and one line, not the document font;
+  PDF import and `.ai` interchange remain.
+
 ## Phase 8.2: SVG import (2026-11-30)
 
 - **File ▸ Import SVG…** reads an SVG through the desktop bridge, parses it with a small testable XML reader

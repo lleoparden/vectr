@@ -281,12 +281,14 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('file:export', async (_event, payload) => {
     const settings = payload || {}
+    const extension = typeof settings.extension === 'string' && settings.extension !== '' ? settings.extension : 'svg'
+    const filterName = typeof settings.filterName === 'string' && settings.filterName !== '' ? settings.filterName : extension.toUpperCase()
     let filePath = typeof settings.path === 'string' && settings.path !== '' ? settings.path : null
     if (filePath === null) {
       const result = await dialog.showSaveDialog(mainWindow, {
-        title: 'Export SVG',
-        defaultPath: settings.suggestedName || 'Untitled.svg',
-        filters: [{ name: 'SVG', extensions: ['svg'] }],
+        title: `Export ${filterName}`,
+        defaultPath: settings.suggestedName || `Untitled.${extension}`,
+        filters: [{ name: filterName, extensions: [extension] }],
       })
       if (result.canceled || !result.filePath) return { ok: true, canceled: true }
       filePath = result.filePath

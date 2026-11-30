@@ -119,9 +119,9 @@ catalog claims were stale and are corrected.
 
 | # | Gate | State |
 |---|---|---|
-| 70 | Unit suite | ✅ 246/246 |
+| 70 | Unit suite | ✅ 502/502 |
 | 71 | Typecheck and production build | ✅ clean |
-| 72 | Packaged run | ✅ 126 steps, 7 reports, all passing |
+| 72 | Packaged run | ✅ 206 steps, 6 reports, all passing |
 | 73 | Layer check | ✅ 96 files |
 | 74 | Memory and zoom evidence | ✅ recorded and budgeted |
 
@@ -152,8 +152,8 @@ catalog claims were stale and are corrected.
 | Bezier pen and anchor editing, booleans, width profiles, compound paths, live shapes | 5 |
 | Area/path/threaded text, character and paragraph styles, vertical type | 6 |
 | Appearance stacks, transparency groups, raster effects, brushes/patterns/symbols, mesh/freeform/recolour, Swatches panel, eyedropper | 7 |
-| SVG, PDF, `.ai`/EPS, raster export, OS clipboard | 8 |
-| macOS/Linux, accessibility, performance closures, localization scaffolding | 9 |
+| SVG/SVGZ, PDF with print marks, PDF-compatible `.ai`, fidelity report | 8 (closed) |
+| Raster export, OS clipboard, Illustrator-native `.ai`/EPS, font embedding (deferred) | 9 |
 | React/Tailwind compiler | 10 |
 | MCP, cloud, collaboration | 11, 12 |
 | Multi-document windows, command palette, workspaces, floating panels | unscheduled; listed here so they are not mistaken for built |

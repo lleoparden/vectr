@@ -1,6 +1,20 @@
 # Progress
 
 
+## Phase 8.5: closure (2026-11-30)
+
+- **SVGZ** exports through the same SVG writer and imports through the same strict SVG reader (gzip in the main process).
+- **TrimBox-aware PDF import**: a bleed/crop-mark PDF now reopens at its trim size with the content offset removed, instead of
+  importing the full MediaBox with marks.
+- **Print marks**: registration crosshairs and an eight-swatch process/spot colour bar join bleed and crop marks; printer
+  marks live in a second page stream so PDF import never reads them as artwork.
+- **Phase 8 is closed in scope at 0.9.0.** Evidence: 502 unit tests and **206 packaged steps**, including SVGZ round-trip,
+  a 5 mm bleed PDF with all marks, TrimBox import, PDF-compatible AI, and File Fidelity. Artifacts:
+  `docs/evidence/pdf-marks-0.9.0.pdf` and `.png`.
+- **Deferred with reasons:** Illustrator-native `.ai`/EPS editing (Adobe private format), font embedding (Type0/CID
+  subsetting plus a paired importer), raster export/clipboard/linked assets, and external compressed PDFs. See
+  `docs/FIDELITY.md`.
+
 ## Phase 8.4: file-fidelity diagnostics (2026-11-30)
 
 - **File ▸ File Fidelity…** opens a matrix computed from the current document: for SVG, PDF, and AI it names what is

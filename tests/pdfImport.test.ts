@@ -58,6 +58,25 @@ test('PDF import uses the page MediaBox and refuses compressed content', () => {
   if (!refused.ok) assert.match(refused.message, /Compressed/)
 })
 
+test('PDF import uses TrimBox and removes the bleed offset', () => {
+  const base = createDocument('TrimBox')
+  const rect = createRect('Rect', 10, 20, 30, 40)
+  const document = insertNodes(base, base.root.id, 0, [rect])
+  const pdf = documentToPdf(document, null, { bleedMm: 10, cropMarks: true, registrationMarks: true })
+  const result = pdfToDocument(pdf, 'TrimBox')
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+  assert.deepEqual(result.warnings, [])
+  assert.equal(result.document.artboards[0]?.width, 1200)
+  assert.equal(result.document.artboards[0]?.height, 800)
+  const shape = result.document.root.children[0]
+  assert.equal(shape?.type, 'path')
+  if (shape?.type === 'path') {
+    assert.ok(Math.abs(shape.transform.x - 10) < 0.01)
+    assert.ok(Math.abs(shape.transform.y - 20) < 0.01)
+  }
+})
+
 test('a non-PDF is refused', () => {
   const result = pdfToDocument('not a pdf')
   assert.equal(result.ok, false)

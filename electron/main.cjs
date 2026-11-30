@@ -1,6 +1,7 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
+const zlib = require('node:zlib')
 
 /** A development harness flag: render the editor, capture the window, exit. */
 const screenshotArgument = process.argv.find((argument) => argument.startsWith('--screenshot='))
@@ -294,7 +295,11 @@ app.whenReady().then(() => {
       filePath = result.filePath
     }
     try {
-      await fs.promises.writeFile(filePath, String(settings.content ?? ''), 'utf8')
+      await fs.promises.writeFile(
+        filePath,
+        settings.gzip === true ? zlib.gzipSync(Buffer.from(String(settings.content ?? ''), 'utf8')) : String(settings.content ?? ''),
+        settings.gzip === true ? undefined : 'utf8',
+      )
       return { ok: true, canceled: false, path: filePath }
     } catch (cause) {
       return failure(cause)
@@ -317,17 +322,19 @@ app.whenReady().then(() => {
       const result = await dialog.showOpenDialog(mainWindow, {
         title: 'Import SVG',
         properties: ['openFile'],
-        filters: [{ name: 'SVG', extensions: ['svg'] }],
+        filters: [{ name: 'SVG or SVGZ', extensions: ['svg', 'svgz'] }],
       })
       if (result.canceled || result.filePaths.length === 0) return { ok: true, canceled: true }
       filePath = result.filePaths[0]
     }
     try {
+      let bytes = await fs.promises.readFile(filePath)
+      if (path.extname(filePath).toLowerCase() === '.svgz') bytes = zlib.gunzipSync(bytes)
       return {
         ok: true,
         canceled: false,
         name: path.basename(filePath),
-        text: await fs.promises.readFile(filePath, 'utf8'),
+        text: bytes.toString('utf8'),
       }
     } catch (cause) {
       return failure(cause)

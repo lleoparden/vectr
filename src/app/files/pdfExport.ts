@@ -7,7 +7,13 @@ import { documentToPdf } from '../../file/pdf.ts'
 import { documentStore } from '../../state/documentStore.ts'
 import { workspaceStore } from '../../state/workspaceStore.ts'
 
-export async function exportPdfFile(options: { path?: string; bleedMm?: number; cropMarks?: boolean } = {}): Promise<boolean> {
+export async function exportPdfFile(options: {
+  path?: string
+  bleedMm?: number
+  cropMarks?: boolean
+  registrationMarks?: boolean
+  colourBars?: boolean
+} = {}): Promise<boolean> {
   const api = typeof window === 'undefined' ? undefined : window.vectrFiles
   if (api === undefined) {
     documentStore.reportError('invalid-parent', 'PDF export is only available in the desktop app.')
@@ -17,6 +23,8 @@ export async function exportPdfFile(options: { path?: string; bleedMm?: number; 
   const pdf = documentToPdf(document, workspaceStore.getState().activeArtboardId, {
     bleedMm: options.bleedMm,
     cropMarks: options.cropMarks,
+    registrationMarks: options.registrationMarks,
+    colourBars: options.colourBars,
   })
   const suggestedName = `${document.name.trim() === '' ? 'Untitled' : document.name.trim()}.pdf`
   const result = await api.exportFile({

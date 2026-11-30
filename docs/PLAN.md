@@ -68,18 +68,31 @@ brushes/patterns/symbols, mesh and freeform gradients.
 | 7.4 Brushes, patterns, symbols | **Complete in scope**: pattern swatches/fills (v23), symbols and grid sets (v24), and art brushes (v25); scatter/pattern brush variants remain out of scope |
 | 7.5 Mesh/freeform gradients, recolour | **Complete in scope**: Recolour Artwork, freeform gradients, and rectangular grid mesh gradients (v26/v27); arbitrary mesh warping remains out of scope |
 
-## Phase 8 - File interchange (in progress)
+## Phase 8 - File interchange (complete in scope, 0.9.0)
 
-Scope in [MASTER_PLAN.md](MASTER_PLAN.md): SVG import/export, PDF and Illustrator-compatible interchange, with a
-published fidelity matrix. Phase 7 closed at 0.8.0; Phase 8 slices ship as 0.8.x.
+Scope in [MASTER_PLAN.md](MASTER_PLAN.md): SVG/SVGZ import/export, PDF and Illustrator-compatible interchange, with a
+published fidelity matrix. Phase 7 closed at 0.8.0; Phase 8 closes at 0.9.0.
 
 | Slice | State |
 | --- | --- |
 | 8.1 SVG export | **Complete in scope** (0.8.1): active-artboard SVG with groups/opacity/blend, rect/ellipse/line/polygon/star/arc/path, solid and gradient fills, strokes, and one-line text; images, effects, masks, patterns, brushes, freeform/mesh fields, and group clip are documented limits |
 | 8.2 SVG import | **Complete in scope** (0.8.2): strict import of groups, primitives/paths (M/L/H/V/C/S/Q/T/Z), solid/gradient fills, strokes, fill opacity, and text; unsupported features refuse the import with named warnings |
-| 8.3 PDF / Illustrator interchange | **PDF export/import, print marks/bleed, and Vectr-native PDF-compatible `.ai` round-trip ship** (0.8.3-0.8.6); Illustrator-native `.ai` editing, font embedding, and fidelity diagnostics remain |
-| 8.4 Fidelity diagnostics | **Complete in scope** (0.8.7): File ▸ File Fidelity… and `docs/FIDELITY.md` publish exact/approximated/omitted per format, computed from the current document |
+| 8.3 PDF / Illustrator interchange | **Complete in scope** (0.8.3-0.8.6): one-page vector PDF export/import, bleed/crop/registration/colour bars, and a Vectr-native PDF-compatible `.ai` round-trip; external AI/PDF uses the strict PDF importer and refuses unsupported features with a named report |
+| 8.4 Fidelity diagnostics | **Complete in scope** (0.8.7): File > File Fidelity and `docs/FIDELITY.md` publish exact/approximated/omitted per format, computed from the current document |
+| 8.5 Closure | **Complete in scope** (0.9.0): SVGZ export/import, TrimBox-aware PDF import (bleed pages reopen at trim), registration marks and a process/spot colour bar, phase-close docs and site |
 
+**Exceptions, recorded rather than hidden:**
+
+- **Illustrator-native `.ai` and EPS editing** is not implemented. Adobe's private editing format is not a public
+  contract; Vectr ships a PDF-compatible `.ai` page plus its own manifest, and external `.ai`/EPS follows the strict
+  PDF importer and refuses what it cannot represent.
+- **Font embedding/subsetting** is not implemented. SVG carries the document family name; PDF text is Helvetica.
+  Embedding Inter requires Type0/CID subsetting and a paired PDF text importer, so it remains a named fidelity limit.
+- **Raster export, clipboard interchange, and linked-asset management** are outside the shipped Phase 8 scope.
+- **External compressed PDFs, images/shading, and Type0 fonts** are refused with a precise report rather than flattened.
+
+Closure evidence: [FIDELITY.md](FIDELITY.md), 502 unit tests, 206 packaged steps, and `pdf-marks-0.9.0.pdf` /
+`pdf-marks-0.9.0.png`.
 ## Phase 2 history (complete, for reference)
 
 The Phase 2 slices shipped across #75-#102 and are audited in `docs/PROGRESS.md`. Their records stay in this

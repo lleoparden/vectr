@@ -20,6 +20,10 @@ export type PdfExportOptions = {
   /** Bleed in millimetres, 0..20. */
   bleedMm?: number
   cropMarks?: boolean
+  /** Crosshair registration marks in the bleed margin. */
+  registrationMarks?: boolean
+  /** Eight-swatch process/spot bar in the bleed margin. */
+  colourBars?: boolean
   /** Native document JSON embedded as PDF comments for Vectr's AI round trip. */
   nativeManifest?: string
 }
@@ -75,14 +79,25 @@ class PdfWriter {
   private readonly artboard: Artboard
   private readonly bleed: number
   private readonly cropMarks: boolean
+  private readonly registrationMarks: boolean
+  private readonly colourBars: boolean
   private readonly nativeManifest: string | null
   private nextGState = 6
 
-  constructor(artboard: Artboard, bleed = 0, cropMarks = false, nativeManifest: string | null = null) {
+  constructor(
+    artboard: Artboard,
+    bleed = 0,
+    cropMarks = false,
+    nativeManifest: string | null = null,
+    registrationMarks = false,
+    colourBars = false,
+  ) {
     this.artboard = artboard
     this.bleed = bleed
     this.cropMarks = cropMarks
     this.nativeManifest = nativeManifest
+    this.registrationMarks = registrationMarks
+    this.colourBars = colourBars
   }
 
   content(): string {
@@ -90,35 +105,10 @@ class PdfWriter {
     const ops = [
       'q',
       `1 0 0 -1 0 ${num(pageHeight)} cm`,
-      `1 0 0 1 ${num(this.bleed - (this.artboard.x ?? 0))} ${num((this.artboard.y ?? 0) - this.bleed)} cm`,
+      `1 0 0 1 ${num(this.bleed - (this.artboard.x ?? 0))} ${num(this.bleed - (this.artboard.y ?? 0))} cm`,
       ...this.ops,
       'Q',
     ]
-    if (this.cropMarks) {
-      const left = this.bleed
-      const bottom = this.bleed
-      const right = this.bleed + this.artboard.width
-      const top = this.bleed + this.artboard.height
-      const offset = 4
-      const length = 12
-      const marks = [
-        `0 0 0 RG`,
-        `0.5 w`,
-        // Bottom-left
-        `${num(left - offset - length)} ${num(bottom)} m ${num(left - offset)} ${num(bottom)} l S`,
-        `${num(left)} ${num(bottom - offset - length)} m ${num(left)} ${num(bottom - offset)} l S`,
-        // Bottom-right
-        `${num(right + offset)} ${num(bottom)} m ${num(right + offset + length)} ${num(bottom)} l S`,
-        `${num(right)} ${num(bottom - offset - length)} m ${num(right)} ${num(bottom - offset)} l S`,
-        // Top-left
-        `${num(left - offset - length)} ${num(top)} m ${num(left - offset)} ${num(top)} l S`,
-        `${num(left)} ${num(top + offset)} m ${num(left)} ${num(top + offset + length)} l S`,
-        // Top-right
-        `${num(right + offset)} ${num(top)} m ${num(right + offset + length)} ${num(top)} l S`,
-        `${num(right)} ${num(top + offset)} m ${num(right)} ${num(top + offset + length)} l S`,
-      ]
-      ops.push(...marks)
-    }
     if (this.nativeManifest !== null) {
       // PDF comments are ignored by renderers; Vectr's AI round trip reads them back.
       ops.push('%VECTR-AI-BEGIN')
@@ -126,6 +116,63 @@ class PdfWriter {
         ops.push(`%${this.nativeManifest.slice(index, index + 100)}`)
       }
       ops.push('%VECTR-AI-END')
+    }
+    return ops.join('\n')
+  }
+
+  /** Printer marks live in a second page stream, so PDF import never reads them as artwork. */
+  marks(): string {
+    const ops: string[] = []
+    if (this.cropMarks) {
+      const left = this.bleed
+      const bottom = this.bleed
+      const right = this.bleed + this.artboard.width
+      const top = this.bleed + this.artboard.height
+      const offset = 4
+      const length = 12
+      ops.push(
+        `0 0 0 RG`,
+        `0.5 w`,
+        `${num(left - offset - length)} ${num(bottom)} m ${num(left - offset)} ${num(bottom)} l S`,
+        `${num(left)} ${num(bottom - offset - length)} m ${num(left)} ${num(bottom - offset)} l S`,
+        `${num(right + offset)} ${num(bottom)} m ${num(right + offset + length)} ${num(bottom)} l S`,
+        `${num(right)} ${num(bottom - offset - length)} m ${num(right)} ${num(bottom - offset)} l S`,
+        `${num(left - offset - length)} ${num(top)} m ${num(left - offset)} ${num(top)} l S`,
+        `${num(left)} ${num(top + offset)} m ${num(left)} ${num(top + offset + length)} l S`,
+        `${num(right + offset)} ${num(top)} m ${num(right + offset + length)} ${num(top)} l S`,
+        `${num(right)} ${num(top + offset)} m ${num(right)} ${num(top + offset + length)} l S`,
+      )
+    }
+    if (this.registrationMarks && this.bleed > 0) {
+      const offset = 12
+      const arm = 6
+      const points = [
+        [this.bleed - offset, this.bleed - offset],
+        [this.bleed + this.artboard.width + offset, this.bleed - offset],
+        [this.bleed - offset, this.bleed + this.artboard.height + offset],
+        [this.bleed + this.artboard.width + offset, this.bleed + this.artboard.height + offset],
+      ]
+      ops.push('0 0 0 RG', '0.5 w')
+      for (const [x, y] of points) {
+        ops.push(
+          `${num(x - arm)} ${num(y)} m ${num(x + arm)} ${num(y)} l S`,
+          `${num(x)} ${num(y - arm)} m ${num(x)} ${num(y + arm)} l S`,
+        )
+      }
+    }
+    if (this.colourBars && this.bleed >= 6) {
+      const size = Math.min(10, this.bleed - 4)
+      const swatches = ['#00AEEF', '#EC008C', '#FFF200', '#1B1B1F', '#ED1C24', '#00A651', '#0054A6', '#000000']
+      let x = this.bleed + 4
+      const y = 4
+      for (const colour of swatches) {
+        const red = parseInt(colour.slice(1, 3), 16) / 255
+        const green = parseInt(colour.slice(3, 5), 16) / 255
+        const blue = parseInt(colour.slice(5, 7), 16) / 255
+        ops.push(`${num(red)} ${num(green)} ${num(blue)} rg ${num(x)} ${num(y)} ${num(size)} ${num(size)} re f`)
+        x += size + 2
+      }
+      ops.push('0 0 0 RG', '0.25 w', `${num(this.bleed + 4)} ${num(y)} ${num(x - this.bleed - 4)} ${num(size)} re S`)
     }
     return ops.join('\n')
   }
@@ -314,9 +361,12 @@ export function documentToPdf(document: Document, artboardId?: string | null, op
     bleed,
     options.cropMarks === true,
     options.nativeManifest ?? null,
+    options.registrationMarks === true,
+    options.colourBars === true,
   )
   for (const child of document.root.children) writer.draw(child, 1)
   const content = writer.content()
+  const marks = writer.marks()
 
   const gstates = writer.states()
   const gstateEntries = [...gstates.entries()]
@@ -331,13 +381,16 @@ export function documentToPdf(document: Document, artboardId?: string | null, op
     ? ''
     : ` /ExtGState << ${gstateEntries.map(([key], index) => `/${`GS${index + 6}`} ${index + 6} 0 R`).join(' ')} >>`
 
+  const marksId = 6 + gstateObjects.length
+  const contents = marks === '' ? '4 0 R' : `[4 0 R ${marksId} 0 R]`
   const objects: string[] = []
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>'
   objects[2] = '<< /Type /Pages /Kids [3 0 R] /Count 1 >>'
-  objects[3] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] /BleedBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] /TrimBox [${num(bleed)} ${num(bleed)} ${num(bleed + width)} ${num(bleed + height)}] /Resources << /Font << /F1 5 0 R >>${gstateResource} >> /Contents 4 0 R >>`
+  objects[3] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] /BleedBox [0 0 ${num(pageWidth)} ${num(pageHeight)}] /TrimBox [${num(bleed)} ${num(bleed)} ${num(bleed + width)} ${num(bleed + height)}] /Resources << /Font << /F1 5 0 R >>${gstateResource} >> /Contents ${contents} >>`
   objects[4] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`
   objects[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
   for (let index = 0; index < gstateObjects.length; index += 1) objects[6 + index] = gstateObjects[index]
+  if (marks !== '') objects[marksId] = `<< /Length ${marks.length} >>\nstream\n${marks}\nendstream`
 
   let pdf = '%PDF-1.4\n%Vectr\n'
   const offsets: number[] = []

@@ -17,6 +17,8 @@ export function PdfExportDialog() {
   const closeRef = useRef<HTMLButtonElement>(null)
   const [bleedMm, setBleedMm] = useState(0)
   const [cropMarks, setCropMarks] = useState(false)
+  const [registrationMarks, setRegistrationMarks] = useState(false)
+  const [colourBars, setColourBars] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -60,6 +62,9 @@ export function PdfExportDialog() {
             onChange={setBleedMm}
           />
           <ToggleField label="Crop marks" checked={cropMarks} onChange={setCropMarks} />
+          <ToggleField label="Registration marks" checked={registrationMarks} onChange={setRegistrationMarks} />
+          <ToggleField label="Colour bar" checked={colourBars} onChange={setColourBars} />
+          <p className="text-[10px] leading-4 text-ink-faint">Registration marks and the colour bar need a bleed above 0 mm.</p>
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="quiet" size="md" onClick={() => workspaceStore.setPdfExportOpen(false)}>
@@ -71,7 +76,7 @@ export function PdfExportDialog() {
             size="md"
             data={{ 'data-pdf-export-apply': 'true' }}
             onClick={() => {
-              void exportPdfFile({ bleedMm, cropMarks })
+              void exportPdfFile({ bleedMm, cropMarks, registrationMarks, colourBars })
               workspaceStore.setPdfExportOpen(false)
             }}
           >

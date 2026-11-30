@@ -166,6 +166,8 @@ Point and area text, text on a path, threading, character and paragraph styles, 
 
 **Exit:** an Illustrator file opens with its structure intact or a precise report of what changed; a Vectr file exports with named fidelity.
 
+**Status (2026-11-30):** closed in scope at **0.9.0**. SVG/SVGZ and PDF export/import, PDF bleed/marks, a PDF-compatible .ai round-trip, and the fidelity matrix ship. Illustrator-native .ai/EPS editing, font embedding, raster export, clipboard, and linked-asset management are recorded as deferred, with reasons in docs/PLAN.md and docs/FIDELITY.md.
+
 ## Phase 9 - Core parity gate
 
 **Goal:** an honest audit before the compiler, and the hardening a professional tool needs (gaps 3, 4, 5, 10, 15, 19).

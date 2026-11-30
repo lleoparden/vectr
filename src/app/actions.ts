@@ -41,6 +41,7 @@ import { newDocument, openDocument, recoverDocument, requestNewDocument, request
 import { exportSvgFile } from './files/svgExport.ts'
 import { importSvgFile } from './files/svgImport.ts'
 import { exportPdfFile } from './files/pdfExport.ts'
+import { importPdfFile } from './files/pdfImport.ts'
 import { assetRegistry } from '../state/assetRegistry.ts'
 import { childIndex, createGroup, createImage, type ShapeKind, type ShapeParams } from '../doc/document.ts'
 import { actualSize, canvasCenter, fitArtboard, fitRect, zoomByStep } from '../geom/viewport.ts'
@@ -2768,6 +2769,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'file.exportPdf':
       void exportPdfFile()
+      return
+    case 'file.importPdf':
+      void importPdfFile()
       return
     case 'file.placeLinked':
       void placeImageFromDialog(true)

@@ -25,6 +25,7 @@ import { buildScene } from '../render/scene.ts'
 import { documentToSvg } from '../file/svg.ts'
 import { documentToPdf } from '../file/pdf.ts'
 import { importSvgFile } from '../app/files/svgImport.ts'
+import { importPdfFile } from '../app/files/pdfImport.ts'
 import { planGroup } from '../app/editing/arrange.ts'
 import { addCmykSwatch, addGradientStop, addGuide, applySwatch, linearGradientFrom, nudgeSelection, placeImage, removeGradientStop, removeSwatch, runEditorAction, setSelectionBlendMode, setSelectionCornerRadius, setSelectionGradient, setSelectionGradientTarget, setSelectionGradientType, setSelectionRotation, setSelectionStrokeAlign } from '../app/actions.ts'
 import {
@@ -3168,6 +3169,18 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
       'PDF export writes a one-page vector document',
       pdfWritten.ok === true && pdfRead.ok === true && pdfRead.content.startsWith('%PDF-1.4') && pdfRead.content.includes('/Type /Page'),
       pdfWritten.ok === true && pdfRead.ok === true ? `${pdfRead.content.length} bytes` : 'no file',
+    )
+    newDocument()
+    await settle(100)
+    const importedPdf = await importPdfFile({ path: pdfPath })
+    const importedPdfDocument = documentStore.getState().document
+    record(
+      'PDF import opens the exported file as editable paths',
+      importedPdf &&
+        importedPdfDocument.root.children.length > 0 &&
+        importedPdfDocument.root.children.some((child) => child.type === 'path') &&
+        importedPdfDocument.root.children.some((child) => child.type === 'text'),
+      `${importedPdfDocument.root.children.length} node(s), ${importedPdfDocument.name}`,
     )
   }
 

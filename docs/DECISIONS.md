@@ -2756,3 +2756,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   coordinate space and offset by the artboard origin.
 - **PDF import and `.ai` remain:** both need a parser and a much larger fidelity contract; this slice deliberately does
   not pretend to round-trip.
+
+## 2026-11-30 - PDF import is a strict content-stream interpreter
+
+- **One page, uncompressed, vector:** the importer reads a page's MediaBox and content stream, interprets the PDF
+  graphics state and path/text operators, and creates document nodes. Compressed streams, images, shadings, Type0
+  fonts, multiple pages, and unsupported operators return warnings and the import is refused; no flattening is hidden.
+- **Paths, not primitives:** rectangles/ellipses/curves become editable `PathNode`s with the page flip and CTM baked
+  into their anchors, and their bounds become the node transform. This avoids pretending a rotated/transformed PDF
+  rectangle is an axis-aligned native rect.
+- **Text is Helvetica:** PDF text position/Tf/Tj is approximated into one-line text nodes; font embedding and exact
+  glyph metrics are out of scope. The PDF exporter has the same font limit, so Vectr's own round trip is honest.
+- **`.ai` remains separate:** Illustrator files are PDF containers with private editing data; importing their visible
+  PDF page is not the same as an editable `.ai` round trip.

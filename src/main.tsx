@@ -7,6 +7,7 @@ import { createEllipse, createPath, createRect, createText, findNode, insertNode
 import { hitTest } from './doc/hitTest.ts'
 import { runEditorAction } from './app/actions.ts'
 import { svgToDocument } from './file/svgImport.ts'
+import { pdfToDocument } from './file/pdfImport.ts'
 import './styles.css'
 
 // The editor is the product; the benchmark harness stays reachable for recorded
@@ -30,6 +31,7 @@ if (search.has('debug')) {
     hitTest,
     runEditorAction,
     svgToDocument,
+    pdfToDocument,
   }
 }
 

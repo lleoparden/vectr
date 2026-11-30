@@ -47,6 +47,22 @@
   Edit Symbol/update-definition flow; symbol sets and art brushes are not built; definitions are not rendered in the
   Layers panel; placement uses the artboard centre rather than a click point.
 
+## Phase 7.5: freeform gradients (2026-11-30)
+
+- **Style.freeform** (format v26): 2..16 colour points normalised to the object's box. The renderer bakes an
+  inverse-distance-weighted field into a 64x64 image (cached and bounded), clips it to the shape, and draws it with the
+  object's opacity and blend. Precedence is fills stack > pattern > freeform > linear/radial gradient > solid.
+- **Appearance fill controls**: a Freeform gradient toggle seeds three points, and each point has a colour plus X/Y
+  percentages, with add/remove (2..16). The whole edit is one undo entry; pattern and linear-gradient controls are
+  hidden while freeform is active, and adding a fill layer is disabled because a stack would win.
+- **Evidence:** 476 unit tests (point validation, scene/signature, save/reopen, text refusal, one-entry set/clear/undo)
+  and **198 packaged steps**, including toggling a three-point freeform and adding a fourth through Appearance. The
+  rendered proof (`docs/evidence/freeform-gradients-0.7.9.png`) shows a rose and a blue freeform fill with the point
+  controls. **Memory:** 120 freeform-filled shapes measured **380 MiB working set / 438 MB private**, inside the 600 MiB
+  budget.
+- **Declared limits:** points are edited by colour and X/Y fields, not on-canvas handles; the field is a 64x64 raster
+  image scaled to the box, so extreme zoom can soften it; freeform paints the single fill only; mesh gradients remain.
+
 ## Phase 7.5: Recolour Artwork (2026-11-29)
 
 - **Object ▸ Recolour Artwork…** opens a dialog with Hue (-180..180°), Saturation (0..200%), and Lightness (-100..100%)

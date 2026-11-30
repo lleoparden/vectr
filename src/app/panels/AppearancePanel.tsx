@@ -8,7 +8,7 @@
  */
 
 import { findNode } from '../../doc/document.ts'
-import { isGroup, isImage, isLeaf, isShape, isText, type DropShadow, type FillGradient, type FillLayer, type Glow, type GroupNode } from '../../doc/types.ts'
+import { isGroup, isImage, isLeaf, isShape, isText, type DropShadow, type FillGradient, type FillLayer, type FreeformStop, type Glow, type GroupNode } from '../../doc/types.ts'
 import { BLEND_MODES, type BlendMode, type StrokeLayer } from '../../doc/types.ts'
 import { STROKE_ALIGNS, STROKE_CAPS, STROKE_JOINS } from '../../doc/strokeStyle.ts'
 import { PATTERN_MOTIFS } from '../../doc/patterns.ts'
@@ -33,6 +33,7 @@ import {
   setSelectionBlendMode,
   setSelectionBrush,
   setSelectionFill,
+  setSelectionFreeform,
   setSelectionGradient,
   setSelectionGroupBlendMode,
   setSelectionGroupIsolated,
@@ -91,6 +92,7 @@ export function AppearancePanel() {
   const patterns = state.document.patterns ?? []
   const activePattern =
     node.style.patternId === undefined ? null : (patterns.find((pattern) => pattern.id === node.style.patternId) ?? null)
+  const freeform = node.style.freeform ?? null
   const brushes = state.document.brushes ?? []
   const activeBrush =
     node.style.brushId === undefined ? null : (brushes.find((brush) => brush.id === node.style.brushId) ?? null)
@@ -99,80 +101,170 @@ export function AppearancePanel() {
   const effects = node.style.effects ?? []
   const stackEffects = effects.filter((effect) => effect.type !== 'blur')
   const blur = effects.find((effect) => effect.type === 'blur') ?? null
+  const defaultFreeform = (): FreeformStop[] => [
+    { x: 0.2, y: 0.2, color: node.style.fill },
+    { x: 0.8, y: 0.25, color: '#F3EEE8' },
+    { x: 0.5, y: 0.8, color: '#1B1B1F' },
+  ]
+  const updateFreeform = (index: number, patch: Partial<FreeformStop>) => {
+    if (freeform === null) return
+    setSelectionFreeform(freeform.map((stop, position) => (position === index ? { ...stop, ...patch } : stop)))
+  }
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-panel-body="appearance">
       <Section title="Fill">
         {fills === null ? (
           <>
-            {activePattern === null && (
+            {freeform === null && activePattern === null && (
               <ColorField label="Colour" value={node.style.fill} onChange={(color) => setSelectionFill(color)} />
             )}
-            <SelectField
-              label="Pattern"
-              value={activePattern === null ? 'none' : activePattern.name}
-              options={['none', ...patterns.map((pattern) => pattern.name)]}
-              onChange={(name) => {
-                const chosen = patterns.find((pattern) => pattern.name === name)
-                setSelectionPattern(name === 'none' || chosen === undefined ? null : chosen.id)
-              }}
-            />
-            {activePattern !== null && (
+            {freeform === null && (
               <>
                 <SelectField
-                  label="Motif"
-                  value={activePattern.motif}
-                  options={PATTERN_MOTIFS}
-                  onChange={(motif) => updatePattern(activePattern.id, { motif })}
+                  label="Pattern"
+                  value={activePattern === null ? 'none' : activePattern.name}
+                  options={['none', ...patterns.map((pattern) => pattern.name)]}
+                  onChange={(name) => {
+                    const chosen = patterns.find((pattern) => pattern.name === name)
+                    setSelectionPattern(name === 'none' || chosen === undefined ? null : chosen.id)
+                  }}
                 />
-                <NumberField
-                  label="Scale"
-                  value={activePattern.scale}
-                  min={2}
-                  max={128}
-                  step={1}
-                  suffix="px"
-                  onChange={(scale) => updatePattern(activePattern.id, { scale })}
+                {activePattern !== null && (
+                  <>
+                    <SelectField
+                      label="Motif"
+                      value={activePattern.motif}
+                      options={PATTERN_MOTIFS}
+                      onChange={(motif) => updatePattern(activePattern.id, { motif })}
+                    />
+                    <NumberField
+                      label="Scale"
+                      value={activePattern.scale}
+                      min={2}
+                      max={128}
+                      step={1}
+                      suffix="px"
+                      onChange={(scale) => updatePattern(activePattern.id, { scale })}
+                    />
+                    <ColorField
+                      label="Fore"
+                      value={activePattern.foreground}
+                      onChange={(foreground) => updatePattern(activePattern.id, { foreground })}
+                    />
+                    <ColorField
+                      label="Back"
+                      value={activePattern.background}
+                      onChange={(background) => updatePattern(activePattern.id, { background })}
+                    />
+                  </>
+                )}
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  data={{ 'data-new-pattern': 'true' }}
+                  onClick={() => newPatternFromSelection()}
+                >
+                  New pattern
+                </Button>
+              </>
+            )}
+            {freeform === null && activePattern === null && (
+              <>
+                <ToggleField
+                  label="Linear gradient"
+                  checked={gradient !== null}
+                  onChange={(checked) =>
+                    setSelectionGradient(checked ? linearGradientFrom(90, node.style.fill, '#ffffff') : null)
+                  }
                 />
-                <ColorField
-                  label="Fore"
-                  value={activePattern.foreground}
-                  onChange={(foreground) => updatePattern(activePattern.id, { foreground })}
-                />
-                <ColorField
-                  label="Back"
-                  value={activePattern.background}
-                  onChange={(background) => updatePattern(activePattern.id, { background })}
+                <ToggleField
+                  label="Freeform gradient"
+                  checked={false}
+                  onChange={() => setSelectionFreeform(defaultFreeform())}
                 />
               </>
             )}
-            <Button
-              variant="quiet"
-              size="sm"
-              data={{ 'data-new-pattern': 'true' }}
-              onClick={() => newPatternFromSelection()}
-            >
-              New pattern
-            </Button>
+            {freeform !== null && (
+              <>
+                <Readout label="Freeform" value={`${freeform.length} point${freeform.length === 1 ? '' : 's'}`} />
+                {freeform.map((stop, index) => (
+                  <div
+                    key={index}
+                    data-freeform-point={index}
+                    className="flex min-w-0 flex-col gap-1 rounded-ui border border-hairline/70 p-1.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-0.5">
+                      <span className="min-w-0 flex-1 truncate text-[10px] font-medium uppercase tracking-wide text-ink-faint">
+                        Point {index + 1}
+                      </span>
+                      <Button
+                        variant="quiet"
+                        size="xs"
+                        label={`Remove freeform point ${index + 1}`}
+                        disabled={freeform.length <= 2}
+                        onClick={() => setSelectionFreeform(freeform.filter((_, position) => position !== index))}
+                      >
+                        ×
+                      </Button>
+                    </div>
+                    <ColorField
+                      label="Colour"
+                      value={stop.color}
+                      onChange={(color) => updateFreeform(index, { color })}
+                    />
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <NumberField
+                        label="X"
+                        value={Math.round(stop.x * 100)}
+                        min={0}
+                        max={100}
+                        step={1}
+                        suffix="%"
+                        onChange={(x) => updateFreeform(index, { x: x / 100 })}
+                      />
+                      <NumberField
+                        label="Y"
+                        value={Math.round(stop.y * 100)}
+                        min={0}
+                        max={100}
+                        step={1}
+                        suffix="%"
+                        onChange={(y) => updateFreeform(index, { y: y / 100 })}
+                      />
+                    </div>
+                  </div>
+                ))}
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  data={{ 'data-add-freeform-point': 'true' }}
+                  disabled={freeform.length >= 16}
+                  onClick={() =>
+                    setSelectionFreeform([...freeform, { x: 0.5, y: 0.5, color: node.style.fill }])
+                  }
+                >
+                  Add point
+                </Button>
+                <ToggleField
+                  label="Freeform gradient"
+                  checked
+                  onChange={(checked) => {
+                    if (!checked) setSelectionFreeform(null)
+                  }}
+                />
+              </>
+            )}
           </>
         ) : (
           fills.map((layer, index) => (
             <FillLayerRow key={index} index={index} count={fills.length} layer={layer} />
           ))
         )}
-        {fills === null && activePattern === null && (
-          <ToggleField
-            label="Linear gradient"
-            checked={gradient !== null}
-            onChange={(checked) =>
-              setSelectionGradient(checked ? linearGradientFrom(90, node.style.fill, '#ffffff') : null)
-            }
-          />
-        )}
         <Button
           variant="quiet"
           size="sm"
-          disabled={activePattern !== null}
+          disabled={activePattern !== null || freeform !== null}
           data={{ 'data-add-fill': 'true' }}
           onClick={() => addFillLayer()}
         >

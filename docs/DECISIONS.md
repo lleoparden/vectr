@@ -2697,3 +2697,14 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   be removed, so a document never points at absent art.
 - **Scatter/pattern brushes remain:** those need a scattering or tiling model; 7.4 is complete in scope with art
   brushes only.
+
+## 2026-11-30 - Freeform gradients are an interpolated point field
+
+- **Points, not a mesh:** `Style.freeform` holds 2..16 normalized colour points; the renderer bakes inverse-distance
+  weights into a small image and clips it to the object. This gives a smooth freeform fill without a mesh topology,
+  which remains a separate project.
+- **Panel editing, not canvas handles:** points are edited by colour and X/Y percentages in Appearance. On-canvas
+  handles would be a better interaction but need canvas hit targets and a drag gesture; the numeric controls keep the
+  slice complete and testable.
+- **A bounded raster field:** the 64x64 image is cached by point set and capped, trading some zoom sharpness for a
+  small, predictable renderer. Precedence is documented: fill stack, pattern, freeform, gradient, solid.

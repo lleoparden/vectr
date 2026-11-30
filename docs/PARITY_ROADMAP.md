@@ -71,7 +71,7 @@ The order changes so that "feels good" is early and the compiler is not stranded
 | **5 Path model and booleans** | Bezier pen and anchors, Pathfinder/Shape Builder, width profiles, live shapes, compound paths | The drawing grammar Illustrator users expect |
 | **6 Type** | Area text, text on a path, threading, styles, vertical type, text-to-outline | Their gap 6 |
 | **7 Appearance and effects** | Appearance stacks, transparency groups, raster effects, brushes/patterns/symbols, mesh and recolour | The depth a real illustration needs |
-| **8 Files and interoperability** | SVG, PDF, `.ai` and EPS reading, fidelity matrix | Their gap 2: nobody can bring work in until this exists |
+| **8 Files and interoperability** | SVG/SVGZ, PDF, PDF-compatible `.ai`, fidelity matrix | Closed in scope at 0.9.0. Illustrator-native `.ai`/EPS and font embedding are deferred with reasons |
 | **9 Core parity gate** | Capability audit, hardening, platforms, performance, accessibility | Their gaps 3, 4, 5, 10, 15, 19 |
 | **10 Compiler** | React and Tailwind output - the differentiator | Unchanged position, now with a document model that supports more of what it must emit |
 

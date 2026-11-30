@@ -27,6 +27,7 @@ import { documentToPdf } from '../file/pdf.ts'
 import { documentToAi } from '../file/ai.ts'
 import { importAiFile } from '../app/files/aiImport.ts'
 import { importSvgFile } from '../app/files/svgImport.ts'
+import { exportSvgzFile } from '../app/files/svgExport.ts'
 import { importPdfFile } from '../app/files/pdfImport.ts'
 import { planGroup } from '../app/editing/arrange.ts'
 import { addCmykSwatch, addGradientStop, addGuide, applySwatch, linearGradientFrom, nudgeSelection, placeImage, removeGradientStop, removeSwatch, runEditorAction, setSelectionBlendMode, setSelectionCornerRadius, setSelectionGradient, setSelectionGradientTarget, setSelectionGradientType, setSelectionRotation, setSelectionStrokeAlign } from '../app/actions.ts'
@@ -3161,10 +3162,30 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     )
   }
 
+  // 53. SVGZ: gzip the same SVG, then import it through the same bridge.
+  if (svgPath !== null && scratch !== null) {
+    const svgzPath = `${scratch}\\smoke-export.svgz`
+    const svgzWritten = await exportSvgzFile({ path: svgzPath })
+    newDocument()
+    await settle(100)
+    const importedSvgz = await importSvgFile({ path: svgzPath })
+    const importedSvgzDocument = documentStore.getState().document
+    record(
+      'SVGZ export/import round-trips the same document',
+      svgzWritten && importedSvgz && importedSvgzDocument.root.children.length > 0,
+      `${importedSvgzDocument.root.children.length} top-level node(s), ${importedSvgzDocument.name}`,
+    )
+  }
+
   // 54. PDF export: the same document writes a one-page vector PDF through the bridge.
   if (scratch !== null && svgApi !== undefined) {
     const pdfPath = `${scratch}\\smoke-export.pdf`
-    const pdfText = documentToPdf(documentStore.getState().document, null, { bleedMm: 5, cropMarks: true })
+    const pdfText = documentToPdf(documentStore.getState().document, null, {
+      bleedMm: 5,
+      cropMarks: true,
+      registrationMarks: true,
+      colourBars: true,
+    })
     const pdfWritten = await svgApi.exportFile({ suggestedName: 'smoke-export.pdf', content: pdfText, path: pdfPath, extension: 'pdf', filterName: 'PDF' })
     const pdfRead = await svgApi.readTextAt(pdfPath)
     record(

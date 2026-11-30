@@ -69,6 +69,8 @@ declare global {
         /** Export format extension and dialog label; SVG when omitted. */
         extension?: string
         filterName?: string
+        /** Gzip the written bytes; used for SVGZ. */
+        gzip?: boolean
         /** Automated runs only; the UI omits it so the dialog appears. */
         path?: string
       }) => Promise<

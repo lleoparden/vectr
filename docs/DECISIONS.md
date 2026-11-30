@@ -2809,3 +2809,11 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   `prefers-reduced-motion`.
 - **Claims stay checkable:** every number on the page (500 tests, 205 packaged steps, v28, 16 blend modes) is current,
   and the fidelity section links the published matrix rather than implying perfect interchange.
+
+## 2026-11-30 - Phase 8 closes in scope, with named exceptions
+
+- **What closed:** SVG/SVGZ export/import, one-page PDF export/import with bleed, TrimBox, crop, registration, and colour-bar marks, a PDF-compatible `.ai` round-trip with Vectr's native manifest, and the fidelity report.
+- **Printer marks are a second stream:** PDF `Marks` (crop/registration/colour bar) live in a separate content stream referenced from the page's Contents array. The strict importer reads only the first stream, so re-importing a print PDF never turns marks into editable artwork. This is a structural choice, not a filter.
+- **TrimBox wins on import:** a PDF with a TrimBox reopens at trim size; the bleed offset is removed. MediaBox remains the page size for export/proofing. This resolves the earlier bleed-page import limitation.
+- **SVGZ is a container, not a second exporter:** the main process gzips the same SVG text and gunzips on read; the strict SVG parser is unchanged.
+- **Deferred, not hidden:** Illustrator-native `.ai`/EPS editing (Adobe private format), font embedding/subsetting (Type0/CID plus paired importer), and raster export/clipboard/linked assets are recorded as `deferred` in the catalog and `docs/FIDELITY.md`. Calling the phase "complete in scope" is only honest with those exceptions written down.

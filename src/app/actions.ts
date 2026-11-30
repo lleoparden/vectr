@@ -38,7 +38,7 @@ import { clipboardHasContent, copyToClipboard, pastedNodes } from './editing/cli
 import type { LayerRow } from './panels/layerRows.ts'
 import { importImageBytes, pickImageFile } from './files/imageImport.ts'
 import { newDocument, openDocument, recoverDocument, requestNewDocument, requestOpenDocument, saveDocument } from './files/fileActions.ts'
-import { exportSvgFile } from './files/svgExport.ts'
+import { exportSvgFile, exportSvgzFile } from './files/svgExport.ts'
 import { importSvgFile } from './files/svgImport.ts'
 import { exportPdfFile } from './files/pdfExport.ts'
 import { importPdfFile } from './files/pdfImport.ts'
@@ -2765,6 +2765,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'file.exportSvg':
       void exportSvgFile()
+      return
+    case 'file.exportSvgz':
+      void exportSvgzFile()
       return
     case 'file.importSvg':
       void importSvgFile()

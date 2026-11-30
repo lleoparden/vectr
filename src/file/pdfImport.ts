@@ -207,7 +207,10 @@ function streamFor(body: string): string | null {
   return body.slice(cursor, end).replace(/\r?\n$/, '')
 }
 
-function pageContent(pdf: string, warnings: string[]): { content: string; width: number; height: number } | null {
+function pageContent(
+  pdf: string,
+  warnings: string[],
+): { content: string; width: number; height: number; originX: number; originY: number } | null {
   const objects = objectsFor(pdf)
   let page: string | null = null
   for (const body of objects.values()) {
@@ -217,12 +220,23 @@ function pageContent(pdf: string, warnings: string[]): { content: string; width:
     }
   }
   if (page === null) return null
-  const box = /\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(page)
-  const width = box === null ? 1200 : Number(box[3])
-  const height = box === null ? 800 : Number(box[4])
-  const contents = /\/Contents\s+(\d+)\s+0\s+R/.exec(page)
+  const media = /\/MediaBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(page)
+  const mediaBox = media === null
+    ? [0, 0, 1200, 800]
+    : [Number(media[1]), Number(media[2]), Number(media[3]), Number(media[4])]
+  const trim = /\/TrimBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(page)
+  const trimBox = trim === null
+    ? mediaBox
+    : [Number(trim[1]), Number(trim[2]), Number(trim[3]), Number(trim[4])]
+  const originX = Math.min(trimBox[0], trimBox[2])
+  const originY = Math.min(trimBox[1], trimBox[3])
+  const width = Math.max(1, Math.abs(trimBox[2] - trimBox[0]))
+  const height = Math.max(1, Math.abs(trimBox[3] - trimBox[1]))
+  const contents = /\/Contents\s*(\[[^\]]*\]|\d+\s+0\s+R)/.exec(page)
   if (contents === null) return null
-  const body = objects.get(Number(contents[1]))
+  const firstContent = /(\d+)\s+0\s+R/.exec(contents[1])
+  if (firstContent === null) return null
+  const body = objects.get(Number(firstContent[1]))
   if (body === undefined) return null
   if (/\/Filter\b/.test(body)) {
     warnings.push('Compressed PDF content streams are not supported.')
@@ -230,7 +244,7 @@ function pageContent(pdf: string, warnings: string[]): { content: string; width:
   }
   const content = streamFor(body)
   if (content === null) return null
-  return { content, width, height }
+  return { content, width, height, originX, originY }
 }
 
 /** Converts a one-page vector PDF into a document, or refuses with the reason. */
@@ -258,7 +272,7 @@ export function pdfToDocument(pdf: string, documentName = 'Imported PDF'): PdfIm
 
   const toDoc = (point: Point): Point => {
     const world = apply(state.ctm, point)
-    return { x: world.x, y: height - world.y }
+    return { x: world.x - page.originX, y: page.originY + height - world.y }
   }
   const pushPoint = (point: Point): PathAnchor => {
     const doc = toDoc(point)
@@ -412,8 +426,8 @@ export function pdfToDocument(pdf: string, documentName = 'Imported PDF'): PdfIm
           ? shown.value.filter((entry): entry is Extract<Token, { type: 'string' }> => entry.type === 'string').map((entry) => entry.value).join('')
           : ''
       if (text !== '') {
-        const position = apply(state.ctm, apply(textMatrix, { x: 0, y: 0 }))
-        const node = createText('PDF text', position.x, height - position.y - fontSize, text, { fontSize, fill: hexFor(state.fill) })
+        const position = toDoc(apply(state.ctm, apply(textMatrix, { x: 0, y: 0 })))
+        const node = createText('PDF text', position.x, position.y - fontSize, text, { fontSize, fill: hexFor(state.fill) })
         document.root.children.push(node)
       }
     } else if (operator === 'Do' || operator === 'sh' || operator === 'BI') {

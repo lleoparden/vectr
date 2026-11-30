@@ -24,7 +24,7 @@ export async function importSvgFile(options: { path?: string } = {}): Promise<bo
     return false
   }
   if (result.canceled) return false
-  const name = result.name.replace(/\.svg$/i, '') || 'Imported SVG'
+  const name = result.name.replace(/\.svgz?$/i, '') || 'Imported SVG'
   const parsed = svgToDocument(result.text, name)
   if (!parsed.ok) {
     documentStore.reportError(parsed.code, parsed.message)

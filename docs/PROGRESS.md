@@ -1,6 +1,16 @@
 # Progress
 
 
+## Phase 9.1: import hardening (2026-11-30)
+
+- **Untrusted parsers never throw:** `svgToDocument`, `pdfToDocument`, and `aiToDocument` return a named refusal if the
+  reader raises. A malformed file reaches the existing error surface instead of the renderer's crash path.
+- **Deep nesting is refused:** the SVG XML reader caps nesting at 512 before the recursive walk, preventing a stack
+  overflow from a crafted document.
+- **Deterministic fuzzing:** 150 mutated SVG and 150 mutated PDF inputs, malformed AI manifests, and an 800-deep SVG
+  case run in `tests/importFuzz.test.ts`.
+- **Evidence:** 506 unit tests and the same **206 packaged steps** (no user-visible path changed).
+
 ## Phase 8.5: closure (2026-11-30)
 
 - **SVGZ** exports through the same SVG writer and imports through the same strict SVG reader (gzip in the main process).

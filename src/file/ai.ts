@@ -54,6 +54,18 @@ export function documentToAi(document: Document, manifest: string, artboardId?: 
 
 /** Imports a Vectr `.ai` natively, or falls back to the strict PDF importer. */
 export function aiToDocument(aiText: string, documentName = 'Imported AI'): AiImportResult {
+  try {
+    return parseAiDocument(aiText, documentName)
+  } catch (cause) {
+    return {
+      ok: false,
+      code: 'invalid-ai',
+      message: cause instanceof Error ? cause.message : 'The AI file could not be read.',
+    }
+  }
+}
+
+function parseAiDocument(aiText: string, documentName: string): AiImportResult {
   const native = nativeManifestIn(aiText)
   if (native !== null) {
     const parsed = deserializeDocument(native)

@@ -65,7 +65,10 @@ function parseXml(source: string): { ok: true; root: XmlNode } | { ok: false; me
       } else {
         parent.children.push(node)
       }
-      if (!selfClosing) stack.push(node)
+      if (!selfClosing) {
+        if (stack.length >= 512) return { ok: false, message: 'The SVG is nested too deeply.' }
+        stack.push(node)
+      }
       continue
     }
     const text = token.trim()
@@ -360,6 +363,18 @@ function elementName(node: XmlNode, fallback: string): string {
 
 /** Converts SVG text into a document, or returns a refusal with the reason. */
 export function svgToDocument(svgText: string, documentName = 'Imported SVG'): SvgImportResult {
+  try {
+    return parseSvgDocument(svgText, documentName)
+  } catch (cause) {
+    return {
+      ok: false,
+      code: 'invalid-svg',
+      message: cause instanceof Error ? cause.message : 'The SVG could not be read.',
+    }
+  }
+}
+
+function parseSvgDocument(svgText: string, documentName: string): SvgImportResult {
   const parsed = parseXml(svgText)
   if (!parsed.ok) return { ok: false, code: 'invalid-svg', message: parsed.message }
   if (parsed.root.tag !== 'svg') return { ok: false, code: 'invalid-svg', message: 'The root element is not <svg>.' }

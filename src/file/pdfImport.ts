@@ -249,6 +249,18 @@ function pageContent(
 
 /** Converts a one-page vector PDF into a document, or refuses with the reason. */
 export function pdfToDocument(pdf: string, documentName = 'Imported PDF'): PdfImportResult {
+  try {
+    return parsePdfDocument(pdf, documentName)
+  } catch (cause) {
+    return {
+      ok: false,
+      code: 'invalid-pdf',
+      message: cause instanceof Error ? cause.message : 'The PDF could not be read.',
+    }
+  }
+}
+
+function parsePdfDocument(pdf: string, documentName: string): PdfImportResult {
   if (!pdf.startsWith('%PDF-')) return { ok: false, code: 'invalid-pdf', message: 'The file is not a PDF.' }
   const warnings: string[] = []
   const page = pageContent(pdf, warnings)

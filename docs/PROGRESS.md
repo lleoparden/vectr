@@ -1,6 +1,17 @@
 # Progress
 
 
+## Phase 7.4: grid symbol sets (2026-11-30)
+
+- **Symbols dialog sets**: Rows (1..8), Columns (1..8), and Gap fields place a grid of one symbol's instances at the
+  active artboard's centre, grouped under a `Symbol <name> set` wrapper as one undo entry. The dialog lists the set's
+  instance count, and the existing Place/Detach actions still work on individual instances.
+- **Evidence:** 466 unit tests (grid size, symbol links, distinct child ids, one-entry undo, and the existing symbol
+  suite) and **196 packaged steps**, including placing a 2×3 set through the dialog. The rendered proof
+  (`docs/evidence/symbol-sets-0.7.7.png`) shows the grid, the rows/columns/gap fields, and the instance count.
+- **Declared limits:** sets are grids, not Illustrator's sprayer/arrange tool; a set is a normal group of snapshot
+  instances, so editing one instance still does not update the definition, and art brushes remain unbuilt.
+
 ## Phase 7.4: symbols and instances (2026-11-29)
 
 - **Document symbols** (format v24): `Document.symbols` holds up to 64 named definitions whose `art` is a group. A

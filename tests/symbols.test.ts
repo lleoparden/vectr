@@ -18,6 +18,7 @@ import {
   createSymbolFromSelection,
   detachSelectedSymbol,
   placeSymbolAtCenter,
+  placeSymbolSet,
 } from '../src/app/actions.ts'
 import type { Document, GroupNode } from '../src/doc/types.ts'
 
@@ -169,6 +170,32 @@ test('a transformed definition keeps its rotation and scale in a placed instance
     assert.equal(wrapper.transform.scaleX, 2)
     assert.equal(wrapper.children.length, 2)
   }
+})
+
+test('placing a symbol set groups a grid of instances in one undo entry', () => {
+  const { document, group } = fixture()
+  documentStore.replaceDocument(document)
+  documentStore.setSelection([group.id])
+  assert.equal(createSymbolFromSelection(), true)
+  const symbolId = (findNode(documentStore.getState().document, group.id) as GroupNode).symbolId
+  assert.ok(symbolId !== undefined)
+  if (symbolId === undefined) return
+
+  assert.equal(placeSymbolSet(symbolId, 2, 2, 10), true)
+  const setId = documentStore.getState().selection[0]
+  const set = setId === undefined ? null : findNode(documentStore.getState().document, setId)
+  assert.ok(set !== null && set.type === 'group')
+  if (set === null || set.type !== 'group') return
+  assert.equal(set.children.length, 4)
+  assert.equal(set.children.every((child) => child.type === 'group' && child.symbolId === symbolId), true)
+  const positions = set.children.map((child) => (child.type === 'group' ? child.transform.x : 0))
+  assert.equal(new Set(positions).size, 2, 'a two-column set has two x positions')
+  const childIds = set.children.flatMap((child) => (child.type === 'group' ? child.children.map((grandchild) => grandchild.id) : []))
+  assert.equal(new Set(childIds).size, childIds.length)
+
+  documentStore.undo()
+  assert.equal(findNode(documentStore.getState().document, set.id), null)
+  assert.equal(documentStore.getState().document.symbols?.length, 1)
 })
 
 test('the dialog actions create, place, and detach an instance', () => {

@@ -217,6 +217,7 @@ const SINCE = {
   symbolId: '0.7.6',
   setSymbolRef: '0.7.6',
   symbolsOpen: '0.7.6',
+  'data-symbol-set': '0.7.7',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

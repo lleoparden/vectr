@@ -29,6 +29,7 @@ import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
 import { MAX_PATTERNS, patternProblem } from './patterns.ts'
 import { countSymbolInstances, MAX_SYMBOLS, symbolProblem } from './symbols.ts'
+import { brushesProblem, brushProblem, countBrushUses, MAX_BRUSHES } from './brushes.ts'
 import {
   BLEND_MODES,
   isGroup,
@@ -43,6 +44,7 @@ import {
   type PatternMotif,
   type StrokeLayer,
   type SymbolDefinition,
+  type ArtBrush,
   type Guide,
   type Swatch,
   type AssetRef,
@@ -108,6 +110,9 @@ export type Command =
   | { type: 'addSymbol'; symbol: SymbolDefinition }
   | { type: 'removeSymbol'; symbolId: string }
   | { type: 'setSymbolRef'; nodeId: NodeId; symbolId: string | null }
+  /** Art brushes (Phase 7.4). */
+  | { type: 'addBrush'; brush: ArtBrush }
+  | { type: 'removeBrush'; brushId: string }
   | { type: 'removeGuide'; guideId: string }
   | { type: 'setGuide'; guideId: string; position: number }
   /** Replaces a path's anchors with a simplification of its flattened outline (Phase 5.6). */
@@ -697,6 +702,37 @@ export function applyCommand(document: Document, command: Command): CommandResul
           }),
         ),
         inverse: { type: 'setSymbolRef', nodeId: node.id, symbolId: previous },
+      }
+    }
+
+    case 'addBrush': {
+      const brushes = document.brushes ?? []
+      if (brushes.length >= MAX_BRUSHES) {
+        return rejected('invalid-index', `A document may hold ${MAX_BRUSHES} brushes.`)
+      }
+      if (brushes.some((brush) => brush.id === command.brush.id)) {
+        return rejected('duplicate-id', `Brush ${command.brush.id} already exists.`)
+      }
+      const problem = brushProblem(command.brush)
+      if (problem !== null) return rejected(problem.code, problem.message)
+      return {
+        ok: true,
+        document: withRevision({ ...document, brushes: [...brushes, { ...command.brush }] }),
+        inverse: { type: 'removeBrush', brushId: command.brush.id },
+      }
+    }
+
+    case 'removeBrush': {
+      const brushes = document.brushes ?? []
+      const brush = brushes.find((candidate) => candidate.id === command.brushId)
+      if (brush === undefined) return rejected('absent-node', `Brush ${command.brushId} does not exist.`)
+      if (countBrushUses(document, command.brushId) > 0) {
+        return rejected('invalid-index', `Brush ${command.brushId} is still used by artwork.`)
+      }
+      return {
+        ok: true,
+        document: withRevision({ ...document, brushes: brushes.filter((candidate) => candidate.id !== brush.id) }),
+        inverse: { type: 'addBrush', brush: { ...brush } },
       }
     }
 

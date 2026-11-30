@@ -672,7 +672,9 @@ export class EditorRenderer {
       } else if (shape.kind === 'line') {
         // A segment has no interior: its appearance is the stroke. When a line was created
         // without one (a hand-edited file), fall back to the fill colour so it stays visible.
-        if (shape.strokes !== null && shape.strokes.length > 0) {
+        if (shape.brushArt !== null) {
+          this.drawBrush(recording, shape, path)
+        } else if (shape.strokes !== null && shape.strokes.length > 0) {
           for (const layer of shape.strokes) {
             this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity, layer.gradient ?? null)
           }
@@ -706,7 +708,9 @@ export class EditorRenderer {
           recording.drawPath(path, fill.paint)
           if (fill.owned) fill.paint.delete()
         }
-        if (shape.strokes !== null && shape.strokes.length > 0) {
+        if (shape.brushArt !== null) {
+          this.drawBrush(recording, shape, path)
+        } else if (shape.strokes !== null && shape.strokes.length > 0) {
           for (const layer of shape.strokes) {
             this.drawStroke(recording, shape, path, layer, shape.opacity * layer.opacity, layer.gradient ?? null)
           }
@@ -725,6 +729,56 @@ export class EditorRenderer {
     bucket.picture?.delete()
     bucket.picture = recorder.finishRecordingAsPicture()
     recorder.delete()
+  }
+
+  /**
+   * Stamps a brush's art along a shape's stroke path (Phase 7.4). The art is one vector shape; the
+   * shape's stroke width sets the stamp scale, and stamps are spaced by the scaled art width. This
+   * is a stamping art brush: it follows the path tangent but does not stretch one copy around it.
+   */
+  private drawBrush(recording: Canvas, shape: SceneShape, path: Path): void {
+    const art = shape.brushArt
+    if (art === null) return
+    const strokeWidth = shape.strokes?.[0]?.width ?? shape.stroke?.width ?? 2
+    const width = Math.max(1, strokeWidth)
+    const scale = Math.max(0.02, Math.min(20, width / Math.max(1, art.height)))
+    const step = Math.max(1, art.width * scale)
+    const artPath = this.makePath(art)
+    let stamps = 0
+    const measure = new this.kit.ContourMeasureIter(path, false, 1)
+    let contour = measure.next()
+    while (contour !== null && stamps < 500) {
+      const length = contour.length()
+      const spacing = Math.max(1, Math.min(step, length))
+      for (let distance = spacing / 2; distance <= length && stamps < 500; distance += spacing) {
+        const point = contour.getPosTan(distance)
+        const angle = (Math.atan2(point[3], point[2]) * 180) / Math.PI
+        recording.save()
+        recording.translate(point[0], point[1])
+        recording.rotate(angle, 0, 0)
+        recording.scale(scale, scale)
+        recording.translate(-art.width / 2, -art.height / 2)
+        if (art.kind !== 'line') {
+          const fill = this.fillPaintFor(art)
+          recording.drawPath(artPath, fill.paint)
+          if (fill.owned) fill.paint.delete()
+        }
+        if (art.strokes !== null && art.strokes.length > 0) {
+          for (const layer of art.strokes) {
+            this.drawStroke(recording, art, artPath, layer, art.opacity * layer.opacity, layer.gradient ?? null)
+          }
+        } else if (art.stroke !== null && art.stroke.width > 0) {
+          const gradient = art.gradientTarget === 'stroke' || art.gradientTarget === 'both' ? art.gradient : null
+          this.drawStroke(recording, art, artPath, art.stroke, art.opacity, gradient)
+        }
+        recording.restore()
+        stamps += 1
+      }
+      contour.delete()
+      contour = measure.next()
+    }
+    measure.delete()
+    artPath.delete()
   }
 
   /**

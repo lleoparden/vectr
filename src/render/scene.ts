@@ -11,7 +11,7 @@ import { clipPolygon } from '../geom/shapeGeometry.ts'
 import { toRgb } from '../geom/color.ts'
 import type { PathAnchor } from '../geom/path.ts'
 import type { BlendMode, Effect, FillGradient, FillLayer, PathFillRule, Pattern, Stroke, StrokeLayer } from '../doc/types.ts'
-import { isGroup, isText, type Document, type ImageCrop, type LayerNode, type LeafNode, type NodeId, type TextAlign } from '../doc/types.ts'
+import { isGroup, isText, type Document, type GroupNode, type ImageCrop, type LayerNode, type LeafNode, type NodeId, type TextAlign } from '../doc/types.ts'
 
 /** Everything the renderer needs to draw one text node (issue #16). */
 export type SceneText = {
@@ -110,6 +110,10 @@ export type SceneShape = {
   knockout: boolean
   /** Resolved pattern swatch painting the fill, or null (Phase 7.4). */
   pattern: Pattern | null
+  /** The art brush stamped along the stroke path, or null (Phase 7.4). */
+  brushId: string | null
+  /** Resolved brush artwork in local coordinates, or null. */
+  brushArt: SceneShape | null
   /** Image-only source crop and optional raster alpha mask. */
   crop: ImageCrop | null
   maskAssetId: string | null
@@ -160,6 +164,7 @@ function walkShapes(
   layers: SceneLayer[] = [],
   knockout = false,
   patterns: Map<string, Pattern> = new Map(),
+  brushes: Map<string, SceneShape> = new Map(),
 ): void {
   const nextX = x + node.transform.x * scaleX
   const nextY = y + node.transform.y * scaleY
@@ -223,7 +228,7 @@ function walkShapes(
       if (child.hidden) continue
       // Clip and mask objects are not drawn: they define appearance.
       if ((clipId !== null && child.id === clipId) || (maskId !== null && child.id === maskId)) continue
-      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextLayers, nextKnockout, patterns)
+      walkShapes(child, nextX, nextY, nextScaleX, nextScaleY, nextOpacity, root, into, nextClip, nextLayers, nextKnockout, patterns, brushes)
     }
     return
   }
@@ -253,6 +258,8 @@ function walkShapes(
     gradient: node.style.gradient ?? null,
     gradientTarget: node.style.gradientTarget ?? null,
     pattern: node.style.patternId === undefined ? null : (patterns.get(node.style.patternId) ?? null),
+    brushId: node.style.brushId ?? null,
+    brushArt: node.style.brushId === undefined ? null : (brushes.get(node.style.brushId) ?? null),
     stroke: node.style.stroke,
     opacity: opacity * node.style.opacity,
     blendMode: node.style.blendMode ?? null,
@@ -286,10 +293,26 @@ export function buildScene(document: Document): Scene {
   const shapes: SceneShape[] = []
   const byRoot: Array<{ root: NodeId; shapes: SceneShape[] }> = []
   const patternMap = new Map((document.patterns ?? []).map((pattern) => [pattern.id, pattern]))
+  // Brush artwork is resolved once per brush as a separate mini-scene, so stamping never walks the
+  // document again and a brush cannot recursively reference another brush.
+  const brushScenes = new Map<string, SceneShape>()
+  for (const brush of document.brushes ?? []) {
+    const root: GroupNode = {
+      id: `brush-root:${brush.id}`,
+      type: 'group',
+      name: 'Brush art',
+      transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
+      locked: false,
+      hidden: false,
+      children: [brush.art],
+    }
+    const artScene = buildScene({ ...document, root, brushes: [], symbols: [] }).shapes[0]
+    if (artScene !== undefined) brushScenes.set(brush.id, { ...artScene, brushId: null, brushArt: null })
+  }
   for (const root of document.root.children) {
     if (root.hidden) continue
     const rootShapes: SceneShape[] = []
-    walkShapes(root, 0, 0, 1, 1, 1, root.id, rootShapes, null, [], false, patternMap)
+    walkShapes(root, 0, 0, 1, 1, 1, root.id, rootShapes, null, [], false, patternMap, brushScenes)
     shapes.push(...rootShapes)
     byRoot.push({ root: root.id, shapes: rootShapes })
   }

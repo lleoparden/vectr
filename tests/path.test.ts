@@ -34,8 +34,8 @@ function documentWith(path: PathNode): { document: Document; id: string } {
 }
 
 test('the file format is 5 and still opens 1 through 5', () => {
-  assert.equal(FORMAT_VERSION, 24)
-  assert.deepEqual(SUPPORTED_FORMAT_VERSION_LIST, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24])
+  assert.equal(FORMAT_VERSION, 25)
+  assert.deepEqual(SUPPORTED_FORMAT_VERSION_LIST, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25])
 })
 
 test('a straight two-anchor path flattens to its endpoints exactly', () => {
@@ -216,7 +216,7 @@ test('a saved document with a curve reopens with format 17 and the same anchors'
   })
   const { document } = documentWith(path)
   const saved = serializeDocument(document)
-  assert.match(saved.manifest, /"formatVersion":\s*24/)
+  assert.match(saved.manifest, /"formatVersion":\s*25/)
   const reopened = deserializeDocument(saved.manifest)
   assert.equal(reopened.ok, true)
   if (!reopened.ok) return

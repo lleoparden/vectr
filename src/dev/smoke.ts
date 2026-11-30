@@ -3054,6 +3054,27 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   documentStore.undo()
   await settle(100)
 
+  // 49. Art brushes: one selected shape becomes brush artwork and stamps along its own stroke.
+  const brushShape = createEllipse('Brush art', 6100, 300, 36, 24)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [brushShape] }, 'brush fixture')
+  documentStore.setSelection([brushShape.id])
+  await settle(120)
+  document.querySelector<HTMLButtonElement>('[data-new-brush="true"]')?.click()
+  await settle(150)
+  const brushed = findNode(documentStore.getState().document, brushShape.id)
+  const brush = documentStore.getState().document.brushes?.[0]
+  record(
+    'a shape becomes an art brush and paints its stroke',
+    brush !== undefined &&
+      brushed !== null &&
+      brushed.type !== 'group' &&
+      brushed.style.brushId === brush.id &&
+      brushed.style.stroke?.width === 8,
+    brush === undefined ? 'no brush' : `${brush.name}, ${brush.art.width}x${brush.art.height}`,
+  )
+  documentStore.undo()
+  await settle(100)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

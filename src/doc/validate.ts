@@ -14,6 +14,7 @@ import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
 import { patternsProblem } from './patterns.ts'
 import { symbolsProblem } from './symbols.ts'
+import { brushesProblem } from './brushes.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -249,6 +250,10 @@ export function validateDocument(document: Document): ValidationResult {
   const symbolIssue = symbolsProblem(symbolList)
   if (symbolIssue !== null) return fail(symbolIssue.code, symbolIssue.message)
   const symbolIds = new Set(symbolList.map((symbol) => symbol.id))
+  const brushList = document.brushes ?? []
+  const brushIssue = brushesProblem(brushList)
+  if (brushIssue !== null) return fail(brushIssue.code, brushIssue.message)
+  const brushIds = new Set(brushList.map((brush) => brush.id))
   const walk = (node: LayerNode, ancestry: Set<NodeId>): ValidationResult => {
     if (seen.has(node.id)) return fail('duplicate-id', `Duplicate node id ${node.id}.`, node.id)
     seen.add(node.id)
@@ -333,6 +338,14 @@ export function validateDocument(document: Document): ValidationResult {
         }
         if (!patternIds.has(node.style.patternId)) {
           return fail('invalid-index', `Node ${node.id} points at absent pattern ${node.style.patternId}.`, node.id)
+        }
+      }
+      if (node.style.brushId !== undefined) {
+        if (node.type === 'text' || node.type === 'image') {
+          return fail('invalid-parent', `Node ${node.id} cannot use an art brush.`, node.id)
+        }
+        if (!brushIds.has(node.style.brushId)) {
+          return fail('invalid-index', `Node ${node.id} points at absent brush ${node.style.brushId}.`, node.id)
         }
       }
       return ok

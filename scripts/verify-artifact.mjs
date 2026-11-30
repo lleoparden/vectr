@@ -218,6 +218,9 @@ const SINCE = {
   setSymbolRef: '0.7.6',
   symbolsOpen: '0.7.6',
   'data-symbol-set': '0.7.7',
+  addBrush: '0.7.8',
+  brushId: '0.7.8',
+  'data-new-brush': '0.7.8',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

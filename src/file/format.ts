@@ -16,7 +16,7 @@
  * lives in `metadata.json` instead, precisely so the manifest cannot drift.
  */
 
-import type { Artboard, AssetRef, Document, GroupNode, Pattern, SymbolDefinition } from '../doc/types.ts'
+import type { Artboard, AssetRef, ArtBrush, Document, GroupNode, Pattern, SymbolDefinition } from '../doc/types.ts'
 import type { Guide, Swatch } from '../doc/types.ts'
 
 export const PROJECT_EXTENSION = '.vectr'
@@ -43,6 +43,8 @@ export type Manifest = {
   patterns?: Pattern[]
   /** Symbol definitions (Phase 7.4); absent in older manifests. */
   symbols?: SymbolDefinition[]
+  /** Art brushes (Phase 7.4); absent in older manifests. */
+  brushes?: ArtBrush[]
   root: GroupNode
 }
 
@@ -108,6 +110,7 @@ export function manifestFor(document: Document): Manifest {
     swatches: document.swatches ?? [],
     ...(document.patterns !== undefined && document.patterns.length > 0 ? { patterns: document.patterns } : {}),
     ...(document.symbols !== undefined && document.symbols.length > 0 ? { symbols: document.symbols } : {}),
+    ...(document.brushes !== undefined && document.brushes.length > 0 ? { brushes: document.brushes } : {}),
     // Sorted by key so the manifest does not depend on placement order.
     assets: [...document.assets].sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0)),
     root: document.root,

@@ -20,6 +20,8 @@ export type PdfExportOptions = {
   /** Bleed in millimetres, 0..20. */
   bleedMm?: number
   cropMarks?: boolean
+  /** Native document JSON embedded as PDF comments for Vectr's AI round trip. */
+  nativeManifest?: string
 }
 
 const MM_TO_POINTS = 72 / 25.4
@@ -73,12 +75,14 @@ class PdfWriter {
   private readonly artboard: Artboard
   private readonly bleed: number
   private readonly cropMarks: boolean
+  private readonly nativeManifest: string | null
   private nextGState = 6
 
-  constructor(artboard: Artboard, bleed = 0, cropMarks = false) {
+  constructor(artboard: Artboard, bleed = 0, cropMarks = false, nativeManifest: string | null = null) {
     this.artboard = artboard
     this.bleed = bleed
     this.cropMarks = cropMarks
+    this.nativeManifest = nativeManifest
   }
 
   content(): string {
@@ -114,6 +118,14 @@ class PdfWriter {
         `${num(right)} ${num(top + offset)} m ${num(right)} ${num(top + offset + length)} l S`,
       ]
       ops.push(...marks)
+    }
+    if (this.nativeManifest !== null) {
+      // PDF comments are ignored by renderers; Vectr's AI round trip reads them back.
+      ops.push('%VECTR-AI-BEGIN')
+      for (let index = 0; index < this.nativeManifest.length; index += 100) {
+        ops.push(`%${this.nativeManifest.slice(index, index + 100)}`)
+      }
+      ops.push('%VECTR-AI-END')
     }
     return ops.join('\n')
   }
@@ -297,7 +309,12 @@ export function documentToPdf(document: Document, artboardId?: string | null, op
   const bleed = bleedMm * MM_TO_POINTS
   const pageWidth = width + bleed * 2
   const pageHeight = height + bleed * 2
-  const writer = new PdfWriter({ ...artboard, width, height }, bleed, options.cropMarks === true)
+  const writer = new PdfWriter(
+    { ...artboard, width, height },
+    bleed,
+    options.cropMarks === true,
+    options.nativeManifest ?? null,
+  )
   for (const child of document.root.children) writer.draw(child, 1)
   const content = writer.content()
 

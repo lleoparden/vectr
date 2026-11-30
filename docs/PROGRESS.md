@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 8.3: PDF-compatible AI interchange (2026-11-30)
+
+- **File ▸ Export AI… / Import AI…**: the `.ai` file is a normal one-page PDF (opens in viewers and Illustrator as a
+  PDF page) with Vectr's native manifest embedded as PDF comment blocks. Vectr re-imports the exact layer tree
+  natively; files without the marker fall back to the strict PDF importer.
+- **Evidence:** 498 unit tests (native round trip, PDF fallback, asset refusal) and **204 packaged steps**, including
+  exporting a 153,740-byte `.ai` and reopening 59 native nodes. Artifacts are
+  `docs/evidence/ai-interchange-0.8.6.ai` and the imported-canvas screenshot `ai-interchange-0.8.6.png`.
+- **Declared limits:** this is **not Illustrator's native editable AI format** — Illustrator sees the PDF page, not
+  Vectr layers; images are refused because assets are not embedded; external `.ai`/PDF files use the strict PDF
+  importer, so compressed Illustrator files are refused.
+
 ## Phase 8.3: PDF print marks and bleed (2026-11-30)
 
 - **File ▸ Export PDF…** now opens an options dialog: Bleed (0..20 mm) and Crop marks. Bleed enlarges MediaBox/BleedBox

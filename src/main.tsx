@@ -8,6 +8,7 @@ import { hitTest } from './doc/hitTest.ts'
 import { runEditorAction } from './app/actions.ts'
 import { svgToDocument } from './file/svgImport.ts'
 import { pdfToDocument } from './file/pdfImport.ts'
+import { aiToDocument } from './file/ai.ts'
 import './styles.css'
 
 // The editor is the product; the benchmark harness stays reachable for recorded
@@ -32,6 +33,7 @@ if (search.has('debug')) {
     runEditorAction,
     svgToDocument,
     pdfToDocument,
+    aiToDocument,
   }
 }
 

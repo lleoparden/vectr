@@ -2,24 +2,23 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** adds **PDF print marks and bleed**: export options for a 0–20 mm bleed, a real TrimBox, and corner
-crop marks.
+**Vectr <version>** adds **PDF-compatible `.ai` interchange**: export a one-page AI/PDF with Vectr's native layer tree
+embedded, and reopen it exactly in Vectr.
 
 ### What changed
 
-- **File ▸ Export PDF…** now opens an options dialog with **Bleed (mm)** and **Crop marks**. Export still writes one
-  page for the active artboard.
-- **Page boxes:** MediaBox/BleedBox grow by the bleed; TrimBox marks the artboard. The artwork is offset so it stays on
-  the trim.
-- **Crop marks:** four corner rules sit in the bleed margin. No registration marks or colour bars are claimed.
-- **Limits:** bleed is millimetres only; PDF import still uses MediaBox, so re-importing a bleed PDF gives a larger
-  artboard; `.ai` and font embedding remain.
+- **File ▸ Export AI… / Import AI…**: the `.ai` is a normal one-page PDF — Illustrator and viewers open the page — with
+  the native manifest embedded as PDF comments. Vectr reopens the exact layer tree; files without the marker fall back
+  to the strict PDF importer.
+- **Honest limit**: this is **not Illustrator's native editable AI format**. Illustrator sees a PDF page, not Vectr
+  layers. Images are refused because asset bytes are not embedded yet.
+- **No format change**: documents stay at v28.
 
 ### What is in this build
 
-Everything from **0.8.4** — PDF export/import, SVG export/import, Phase 7 complete (appearance stacks, transparency,
-effects and gallery, patterns, symbols and grid sets, art brushes, Recolour, freeform and grid mesh gradients), plus
-paths, booleans, text, artboards, images, autosave, and crash recovery.
+Everything from **0.8.5** — PDF export/import with bleed and crop marks, SVG export/import, Phase 7 complete
+(appearance stacks, transparency, effects and gallery, patterns, symbols and grid sets, art brushes, Recolour,
+freeform and grid mesh gradients), plus paths, booleans, text, artboards, images, autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -30,16 +29,16 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (495 tests); `npm run smoke` (203 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (498 tests); `npm run smoke` (204 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **Print marks are crop rules only**; no registration/colour bars or slug.
-- PDF import is a strict one-page uncompressed vector subset and ignores TrimBox.
-- PDF export remains a one-page vector subset; `.ai` and font embedding are not built.
+- **AI is not Illustrator-native editable**; it is a PDF page plus a Vectr manifest. Images are refused.
+- PDF import remains a strict one-page uncompressed vector subset and ignores TrimBox.
+- PDF export remains a one-page vector subset; font embedding and registration/colour bars are not built.
 - SVG import remains strict; SVGZ is not supported.
 - Mesh gradients are regular grids; art brushes stamp; symbol instances are snapshots.
 
@@ -48,10 +47,9 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **495 unit tests**, production build, and **203 packaged steps** across six reports.
-- New packaged PDF step writes a **10,409-byte** PDF with 5 mm bleed and marks, then imports it back.
-- Unit tests pin bleed geometry, MediaBox/BleedBox/TrimBox, and crop-mark operators.
-- Artifacts: `docs/evidence/pdf-print-marks-0.8.5.pdf` and the options dialog screenshot
-  `docs/evidence/pdf-print-marks-0.8.5.png`.
+- Typecheck, layer check, **498 unit tests**, production build, and **204 packaged steps** across six reports.
+- New packaged step exports a **153,740-byte** `.ai` and reopens **59 native nodes**.
+- Unit tests pin the native round trip, PDF fallback, and asset refusal.
+- Artifacts: `docs/evidence/ai-interchange-0.8.6.ai` and `ai-interchange-0.8.6.png`.
 
 </details>

@@ -2778,3 +2778,13 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   after the flipped content. No registration marks, colour bars, or slug are claimed.
 - **Import limitation:** PDF import still uses MediaBox, so re-importing a bleed PDF gives a larger artboard; reading
   TrimBox and offsetting content is a follow-up, recorded rather than silently guessed.
+
+## 2026-11-30 - The `.ai` slice is PDF-compatible, not Illustrator-native
+
+- **What ships:** an `.ai` export is a valid one-page PDF with Vectr's native manifest embedded as base64 comment
+  blocks. Illustrator and viewers open the PDF page; Vectr reopens the exact layer tree. External `.ai`/PDFs fall back
+  to the strict PDF importer.
+- **What it is not:** Illustrator's private editable AI object stream. Claiming native `.ai` editing would be false;
+  the release notes and catalog state that Illustrator sees a PDF page, not Vectr layers.
+- **Images are refused:** the native manifest references asset IDs, but AI export does not embed asset bytes yet, so an
+  AI with images would reopen with missing pixels. Refusing is safer than a broken round trip.

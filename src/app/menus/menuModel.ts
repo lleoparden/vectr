@@ -52,6 +52,8 @@ export const MENU_BAR: MenuSpec[] = [
       command('file.importSvg'),
       command('file.exportPdf'),
       command('file.importPdf'),
+      command('file.exportAi'),
+      command('file.importAi'),
       { kind: 'separator' },
       command('file.recover'),
     ],

@@ -359,6 +359,31 @@ app.whenReady().then(() => {
     }
   })
 
+  /** AI import (Phase 8): a PDF-compatible file with optional Vectr-native comments. */
+  ipcMain.handle('file:import-ai', async (_event, payload) => {
+    const settings = payload || {}
+    let filePath = typeof settings.path === 'string' && settings.path !== '' ? settings.path : null
+    if (filePath === null) {
+      const result = await dialog.showOpenDialog(mainWindow, {
+        title: 'Import AI',
+        properties: ['openFile'],
+        filters: [{ name: 'Illustrator', extensions: ['ai'] }],
+      })
+      if (result.canceled || result.filePaths.length === 0) return { ok: true, canceled: true }
+      filePath = result.filePaths[0]
+    }
+    try {
+      return {
+        ok: true,
+        canceled: false,
+        name: path.basename(filePath),
+        text: await fs.promises.readFile(filePath, 'latin1'),
+      }
+    } catch (cause) {
+      return failure(cause)
+    }
+  })
+
   /** A scratch directory under user data, so automated runs never litter the user's folders. */
   ipcMain.handle('file:scratch-directory', () => path.join(app.getPath('userData'), 'scratch'))
 

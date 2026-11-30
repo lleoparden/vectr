@@ -24,6 +24,8 @@ import { getActiveRenderer } from '../render/activeRenderer.ts'
 import { buildScene } from '../render/scene.ts'
 import { documentToSvg } from '../file/svg.ts'
 import { documentToPdf } from '../file/pdf.ts'
+import { documentToAi } from '../file/ai.ts'
+import { importAiFile } from '../app/files/aiImport.ts'
 import { importSvgFile } from '../app/files/svgImport.ts'
 import { importPdfFile } from '../app/files/pdfImport.ts'
 import { planGroup } from '../app/editing/arrange.ts'
@@ -3181,6 +3183,26 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
         importedPdfDocument.root.children.some((child) => child.type === 'path') &&
         importedPdfDocument.root.children.some((child) => child.type === 'text'),
       `${importedPdfDocument.root.children.length} node(s), ${importedPdfDocument.name}`,
+    )
+
+    // 55. AI interchange: the PDF-compatible file carries Vectr's native layer tree.
+    const aiPath = `${scratch}\\smoke-export.ai`
+    const aiManifest = serializeDocument(documentStore.getState().document).manifest
+    const aiText = documentToAi(documentStore.getState().document, aiManifest)
+    const aiWritten = await svgApi.exportFile({ suggestedName: 'smoke-export.ai', content: aiText, path: aiPath, extension: 'ai', filterName: 'Illustrator' })
+    const aiRead = await svgApi.readTextAt(aiPath)
+    newDocument()
+    await settle(100)
+    const importedAi = await importAiFile({ path: aiPath })
+    const importedAiDocument = documentStore.getState().document
+    record(
+      'AI export/import round-trips the native layer tree',
+      aiWritten.ok === true &&
+        aiRead.ok === true &&
+        aiRead.content.includes('%VECTR-AI-BEGIN') &&
+        importedAi &&
+        importedAiDocument.root.children.length === importedPdfDocument.root.children.length,
+      importedAi ? `${importedAiDocument.root.children.length} native node(s)` : 'no AI import',
     )
   }
 

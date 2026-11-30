@@ -275,6 +275,38 @@ app.whenReady().then(() => {
   /** A directory for the smoke run and for first saves, without showing a dialog. */
   ipcMain.handle('file:default-directory', () => app.getPath('documents'))
 
+  /**
+   * SVG export (Phase 8): the dialog and write stay in main; the renderer sends the finished SVG
+   * text. An explicit path is for automated runs, never for the UI.
+   */
+  ipcMain.handle('file:export', async (_event, payload) => {
+    const settings = payload || {}
+    let filePath = typeof settings.path === 'string' && settings.path !== '' ? settings.path : null
+    if (filePath === null) {
+      const result = await dialog.showSaveDialog(mainWindow, {
+        title: 'Export SVG',
+        defaultPath: settings.suggestedName || 'Untitled.svg',
+        filters: [{ name: 'SVG', extensions: ['svg'] }],
+      })
+      if (result.canceled || !result.filePath) return { ok: true, canceled: true }
+      filePath = result.filePath
+    }
+    try {
+      await fs.promises.writeFile(filePath, String(settings.content ?? ''), 'utf8')
+      return { ok: true, canceled: false, path: filePath }
+    } catch (cause) {
+      return failure(cause)
+    }
+  })
+
+  ipcMain.handle('file:read-text-at', async (_event, filePath) => {
+    try {
+      return { ok: true, content: await fs.promises.readFile(String(filePath), 'utf8') }
+    } catch (cause) {
+      return failure(cause)
+    }
+  })
+
   /** A scratch directory under user data, so automated runs never litter the user's folders. */
   ipcMain.handle('file:scratch-directory', () => path.join(app.getPath('userData'), 'scratch'))
 

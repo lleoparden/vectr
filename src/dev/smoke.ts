@@ -22,6 +22,7 @@ import { SNAP_PIXELS, snapBox, snapTargets } from '../app/editing/snapping.ts'
 import { deepHitWithin, groupToIsolate } from '../app/editing/isolation.ts'
 import { getActiveRenderer } from '../render/activeRenderer.ts'
 import { buildScene } from '../render/scene.ts'
+import { documentToSvg } from '../file/svg.ts'
 import { planGroup } from '../app/editing/arrange.ts'
 import { addCmykSwatch, addGradientStop, addGuide, applySwatch, linearGradientFrom, nudgeSelection, placeImage, removeGradientStop, removeSwatch, runEditorAction, setSelectionBlendMode, setSelectionCornerRadius, setSelectionGradient, setSelectionGradientTarget, setSelectionGradientType, setSelectionRotation, setSelectionStrokeAlign } from '../app/actions.ts'
 import {
@@ -3122,6 +3123,25 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   )
   documentStore.undo()
   await settle(100)
+
+  // 52. SVG export: the document maps to one SVG and the desktop bridge writes it to disk.
+  const svgApi = window.vectrFiles
+  const scratch = svgApi === undefined ? null : await svgApi.scratchDirectory()
+  const svgPath = scratch === null ? null : `${scratch}\\smoke-export.svg`
+  const svgText = documentToSvg(documentStore.getState().document)
+  const written = svgApi === undefined || svgPath === null
+    ? null
+    : await svgApi.exportFile({ suggestedName: 'smoke-export.svg', content: svgText, path: svgPath })
+  const readBack = svgApi === undefined || svgPath === null ? null : await svgApi.readTextAt(svgPath)
+  record(
+    'SVG export writes the document and reads it back',
+    written?.ok === true &&
+      readBack?.ok === true &&
+      readBack.content.startsWith('<?xml') &&
+      readBack.content.includes('<svg') &&
+      readBack.content.includes('<rect'),
+    written?.ok === true && readBack?.ok === true ? `${readBack.content.length} bytes` : 'no file',
+  )
 
   return { passed: steps.every((step) => step.ok), steps }
 }

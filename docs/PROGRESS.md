@@ -1,6 +1,20 @@
 # Progress
 
 
+## Phase 8.1: SVG export (2026-11-30)
+
+- **File ▸ Export SVG…** writes the active artboard as a standalone SVG. The pure `documentToSvg` maps groups with
+  opacity/blend, rect/ellipse/line/polygon/star/arc/path geometry, solid fills and strokes with cap/join/dash, linear
+  and radial gradients (multi-stop), and one-line text; hidden nodes are omitted.
+- **Desktop bridge**: the main process owns the save dialog and write (`file:export`), with an explicit path used only
+  by automated runs; a read-back hook exists for packaged evidence.
+- **Evidence:** 485 unit tests (viewport/artboard offset, group opacity, geometry, gradient defs, text escaping, hidden
+  omission, image omission) and **200 packaged steps**, including writing an SVG through the bridge and reading it back
+  (9,275 bytes). The exported file is `docs/evidence/svg-export-0.8.1.svg`.
+- **Declared limits:** images are omitted with a comment; effects, masks/clips, knockout, patterns, art brushes,
+  freeform/mesh fields, and stroke alignment/width profiles are not represented; text is exported as one line (no area
+  wrapping or threading); group rotation uses SVG's origin rotation. SVG import, PDF, and `.ai` remain.
+
 ## Phase 7 complete: mesh gradients and 0.8.0 (2026-11-30)
 
 - **Rectangular grid mesh gradients** (format v27): `Style.mesh` holds rows × columns colour nodes (2..6 each,

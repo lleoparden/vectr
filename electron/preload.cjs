@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('vectrFiles', {
   openProject: () => ipcRenderer.invoke('file:open'),
   openProjectAt: (directory) => ipcRenderer.invoke('file:open-at', directory),
   saveProject: (payload) => ipcRenderer.invoke('file:save', payload),
+  exportFile: (payload) => ipcRenderer.invoke('file:export', payload),
+  readTextAt: (filePath) => ipcRenderer.invoke('file:read-text-at', filePath),
   defaultDirectory: () => ipcRenderer.invoke('file:default-directory'),
   scratchDirectory: () => ipcRenderer.invoke('file:scratch-directory'),
   writeRecovery: (snapshot) => ipcRenderer.invoke('recovery:write', snapshot),

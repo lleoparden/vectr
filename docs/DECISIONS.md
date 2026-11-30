@@ -2719,3 +2719,14 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   topology and a direct-manipulation editor. The limit is recorded instead of pretending a full Illustrator mesh.
 - **Raster field:** like freeform, mesh samples into a bounded 96x96 image cached by definition. Precedence is fill
   stack > pattern > mesh > freeform > gradient > solid.
+
+## 2026-11-30 - SVG export is a documented subset, not a promise of round-trip fidelity
+
+- **Pure mapping first:** `documentToSvg` takes the document and an artboard, returns one standalone SVG, and reports
+  unsupported features in comments or by omission. The desktop bridge only adds the dialog and disk write, so the
+  mapping is testable without Electron.
+- **Artboard-scoped:** the viewBox is the active artboard and a wrapping translate removes its offset. Content outside
+  the artboard is clipped by the viewport, as Illustrator's artboard export does.
+- **Declared limits:** images are omitted with a comment; effects, masks/clips, knockout, patterns, brushes,
+  freeform/mesh, stroke alignment/width profiles, and text wrapping are not represented; group rotation is about the
+  SVG origin. These are written in the release notes and catalog, not left for the user to discover.

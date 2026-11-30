@@ -1,6 +1,17 @@
 # Progress
 
 
+## Phase 9.2: capability audit (2026-11-30)
+
+- **All 39 catalog rows audited** in `docs/AUDIT_PHASE9.md`: 22 verified, 5 partial with named gaps, 6 planned, and 6
+  deferred with reasons. The audit is stricter than "the feature exists": free transform without shear, vertical text
+  without proven bidi, and a fixed panel dock are recorded as partial.
+- **Mechanical guard:** `tests/catalogAudit.test.ts` requires unique IDs, valid statuses, a matching audit row for every
+  catalog row, the summary counts, and a reason on every deferred row.
+- **Corrected stale evidence:** `docs/AUDIT.md` now quotes 509 tests / 206 packaged steps / 6 reports instead of the
+  pre-Phase-5 numbers.
+- **Evidence:** 509 unit tests and the unchanged **206 packaged steps**.
+
 ## Phase 9.1: import hardening (2026-11-30)
 
 - **Untrusted parsers never throw:** `svgToDocument`, `pdfToDocument`, and `aiToDocument` return a named refusal if the

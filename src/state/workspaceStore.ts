@@ -73,6 +73,8 @@ export type WorkspaceState = {
   recolourOpen: boolean
   /** The Symbols dialog, opened from Object ▸ Symbols… (Phase 7.4). */
   symbolsOpen: boolean
+  /** The PDF export options dialog (Phase 8.3 print marks). */
+  pdfExportOpen: boolean
   /** What the shape and text tools draw with, and which shape member is showing. */
   creationDefaults: CreationDefaults
   /** The artboard the status bar, Fit Artboard, and new objects use; null means the first one. */
@@ -137,6 +139,7 @@ export class WorkspaceStore {
   effectGalleryOpen: false,
   recolourOpen: false,
   symbolsOpen: false,
+  pdfExportOpen: false,
       creationDefaults: { ...INITIAL_CREATION_DEFAULTS },
       activeArtboardId: null,
       isolatedGroupId: null,
@@ -295,6 +298,11 @@ export class WorkspaceStore {
   /** Opens or closes the Symbols dialog. */
   setSymbolsOpen(symbolsOpen: boolean) {
     this.update({ symbolsOpen })
+  }
+
+  /** Opens or closes the PDF export options dialog. */
+  setPdfExportOpen(pdfExportOpen: boolean) {
+    this.update({ pdfExportOpen })
   }
 
   setOffsetDistance(offsetDistance: number) {

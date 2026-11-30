@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.8.4-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.8.4)
+[![Release](https://img.shields.io/badge/release-v0.8.5-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.8.5)
 
 </div>
 
@@ -53,18 +53,18 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phase 7 is complete in scope. Phase 8 has SVG export/import and PDF export/import; `.ai` interchange and print marks remain.**
+**Phase 7 is complete in scope. Phase 8 has SVG and PDF export/import, with PDF bleed/crop marks; `.ai` and font embedding remain.**
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 494 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 495 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, symbols and instances, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
 | Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients |
 | Transparency | Shipped: opacity masks, clipping masks, group opacity/blend/isolate, knockout groups (vector-shape children), isolation mode |
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
 | Text | Point, area, path, live-threaded, vertical, outlines, and missing-font resolution. No character/paragraph style presets |
-| File interchange | Native format, SVG export/import, and one-page PDF export/import — `.ai` and print marks are next |
+| File interchange | Native format, SVG export/import, and PDF export/import with bleed and crop marks — `.ai` and font embedding are next |
 | React + Tailwind compiler | Phase 10 |
 | macOS / Linux | Phase 9 |
 
@@ -119,7 +119,7 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 494 unit tests + layer rule + UI standards
+npm test             # 495 unit tests + layer rule + UI standards
 npm run build        # vite build
 npm run smoke        # packaged evidence: 159 steps across six reports
 ```

@@ -61,3 +61,12 @@ test('PDF export uses the requested artboard size and offset', () => {
   assert.match(pdf, /MediaBox \[0 0 200 150\]/)
   assert.match(pdf, /1 0 0 1 -100 50 cm/)
 })
+
+test('PDF export adds bleed, TrimBox, and crop marks', () => {
+  const pdf = documentToPdf(fixture(), null, { bleedMm: 10, cropMarks: true })
+  assert.match(pdf, /MediaBox \[0 0 1256\.693 856\.693\]/)
+  assert.match(pdf, /TrimBox \[28\.346 28\.346 1228\.346 828\.346\]/)
+  assert.match(pdf, /1 0 0 1 28\.346 -28\.346 cm/)
+  assert.match(pdf, /0 0 0 RG/)
+  assert.match(pdf, /m .* l S/)
+})

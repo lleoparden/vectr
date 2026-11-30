@@ -77,7 +77,7 @@ published fidelity matrix. Phase 7 closed at 0.8.0; Phase 8 slices ship as 0.8.x
 | --- | --- |
 | 8.1 SVG export | **Complete in scope** (0.8.1): active-artboard SVG with groups/opacity/blend, rect/ellipse/line/polygon/star/arc/path, solid and gradient fills, strokes, and one-line text; images, effects, masks, patterns, brushes, freeform/mesh fields, and group clip are documented limits |
 | 8.2 SVG import | **Complete in scope** (0.8.2): strict import of groups, primitives/paths (M/L/H/V/C/S/Q/T/Z), solid/gradient fills, strokes, fill opacity, and text; unsupported features refuse the import with named warnings |
-| 8.3 PDF / Illustrator interchange | **PDF export and import ship** (0.8.3/0.8.4): one-page vector PDF out; strict one-page uncompressed vector PDF in; `.ai`, print marks/bleed, and fidelity diagnostics remain |
+| 8.3 PDF / Illustrator interchange | **PDF export/import and print marks/bleed ship** (0.8.3-0.8.5); `.ai` interchange, font embedding, and fidelity diagnostics remain |
 
 ## Phase 2 history (complete, for reference)
 

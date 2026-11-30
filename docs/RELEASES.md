@@ -2,24 +2,23 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** adds **Recolour Artwork**: rotate hue, scale saturation, and shift lightness across the selection's
-fills, strokes, gradient stops, stacked paint layers, and shadow/glow colours in one undo entry.
+**Vectr <version>** adds **symbols**: turn a group into reusable artwork, place instances, and detach one into an
+ordinary group. The native format moves to **v24**.
 
 ### What changed
 
-- **Object ▸ Recolour Artwork…** offers Hue (-180°..180°), Saturation (0..200%), and Lightness (-100..100) with
-  Reset, Apply, and Cancel. Apply is one undo entry and closes the dialog.
-- **Every painted colour moves together**: solid fills and strokes, both gradient stops in the single style, every
-  layer's colour and gradient in the fill/stroke stacks, and shadow/glow colours. Images and pattern-filled objects are
-  skipped because their colour is shared or pixel data.
-- **No format change**: the shift is applied through the existing `setStyle` command, so documents stay at v23 and
-  history, locking, and validation use the existing doors.
-- **Honest scope**: a hue/saturation/lightness shift only — no palette mapping or per-colour replacement, and no live
-  preview before Apply.
+- **Object ▸ Symbols…** creates a symbol from one selected group, lists document symbols with their instance counts,
+  places an instance at the active artboard's centre, and detaches the selected instance into an ordinary group.
+- **Instances stay ordinary groups** carrying `symbolId` and a fresh-id snapshot of the definition, so layers,
+  transforms, duplicate, hit testing, and undo work exactly as before. Defining a symbol does not change the drawing.
+- **Document data**: up to 64 named definitions, each a group; a symbol still placed cannot be removed. `defineSymbol`
+  has an exact batch inverse, and `setSymbolRef` detaches/restores an instance.
+- **Honest limits**: editing an instance does **not** update the definition (there is no Edit Symbol flow yet), symbol
+  sets are not built, definitions are not shown in Layers, and placement uses the artboard centre rather than a click.
 
 ### What is in this build
 
-Everything from **0.7.4** — pattern swatches and fills, Effect Gallery, Phase 7.2 transparency (group
+Everything from **0.7.5** — Recolour Artwork, pattern swatches/fills, Effect Gallery, Phase 7.2 transparency (group
 opacity/blend/isolate, knockout groups, opacity and clipping masks), per-layer gradients, reorderable effects, paths,
 booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles, point/area/path/threaded/vertical text,
 Create Outlines, missing-font resolution, stacked fills, and stacked strokes — plus transforms, gradients, blend modes,
@@ -34,21 +33,20 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (456 tests); `npm run smoke` (193 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (465 tests); `npm run smoke` (195 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **Recolour is an HSL shift**: no assign-colours, colour groups, palette mapping, or per-colour replacement, and no
-  live preview. Pattern-filled objects and images are skipped.
-- Art brushes and symbols/sets are not built; 7.4 remains in progress.
-- Mesh and freeform gradients are not built; 7.5 remains in progress.
-- Patterns paint the single fill only; a fill stack wins and ignores the pattern. The tile is a raster shader and the
-  four motifs are built-in.
-- The Effect Gallery is a seven-preset catalogue, not a filter engine.
-- Knockout groups are vector-shape only; effects are not part of the knocked-out silhouette.
+- **Instances are snapshots**: editing one does not update the definition; no Edit Symbol/update flow, no symbol sets,
+  and definitions are not shown in the Layers panel. Placement is at the artboard centre.
+- Art brushes and scatter/pattern brushes are not built; 7.4 remains in progress.
+- Recolour is an HSL shift only; pattern-filled objects and images are skipped.
+- Patterns paint the single fill only; a fill stack wins. The tile is a raster shader with four built-in motifs.
+- Mesh and freeform gradients remain, so 7.5 is in progress.
+- The Effect Gallery is a seven-preset catalogue; knockout groups are vector-shape only.
 - Character/paragraph styles remain the Phase 6 exception; threading has no unlink UI; Create Outlines uses the
   default variation master and ignores kerning.
 
@@ -57,10 +55,12 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **456 unit tests**, production build, and **193 packaged steps** across six reports.
-- New packaged step opens Recolour Artwork, sets Hue 120, applies, asserts the resulting fill, and undoes.
-- Unit tests pin HSL round trip and shift values, every style location, input immutability, the pattern skip, one-entry
-  apply plus undo, identity/pattern/locked refusals, and the dialog flag.
-- The rendered proof (`docs/evidence/recolour-0.7.5.png`) shows the dialog over a three-object selection.
+- Typecheck, layer check, **465 unit tests**, production build, and **195 packaged steps** across six reports.
+- New packaged steps create a symbol from a group, place an instance, and detach it through the real Symbols dialog.
+- Unit tests pin the definition/inverse, fresh child ids per instance, detach/undo, the removal guard, validator
+  reference refusal, save/reopen, scene unchanged, and create/place/detach actions.
+- The rendered proof (`docs/evidence/symbols-0.7.6.png`) shows the dialog with two instances and the Detach action.
+- A 300-instance symbol fixture (600 shapes plus the definition) measured **403 MiB working set / 469 MB private** on
+  a fresh profile, inside the 600 MiB idle budget.
 
 </details>

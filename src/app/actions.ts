@@ -52,6 +52,7 @@ import { availableFamilies, missingFontFamilies, textNodesWithMissingFonts } fro
 import { effectPresetById } from '../doc/effectPresets.ts'
 import { MAX_PATTERNS, PATTERN_MOTIFS } from '../doc/patterns.ts'
 import { recolourStyle, type RecolourShift } from '../doc/recolour.ts'
+import { createSymbolInstance, MAX_SYMBOLS } from '../doc/symbols.ts'
 import type { DropShadow, Effect, Glow } from '../doc/types.ts'
 import { localToScene } from '../doc/pathEdit.ts'
 import { parseTrueType, textOutlineContours, type TrueTypeFont } from '../geom/ttf.ts'
@@ -1368,6 +1369,102 @@ export function updatePattern(
   documentStore.dispatch({ type: 'setPattern', patternId, ...patch }, 'pattern')
 }
 
+/** Opens the Symbols dialog (Object ▸ Symbols…). */
+export function openSymbolsDialog(): void {
+  workspaceStore.setSymbolsOpen(true)
+}
+
+/** Turns the selected group into a symbol definition plus its first instance. */
+export function createSymbolFromSelection(): boolean {
+  const { document, selection } = documentStore.getState()
+  if (selection.length !== 1) {
+    documentStore.reportError('invalid-parent', 'Select one group to create a symbol.')
+    return false
+  }
+  const node = findNode(document, selection[0])
+  if (node === null || node.type !== 'group') {
+    documentStore.reportError('invalid-parent', 'Select one group to create a symbol.')
+    return false
+  }
+  if (node.symbolId !== undefined) {
+    documentStore.reportError('invalid-parent', 'That group is already a symbol instance.')
+    return false
+  }
+  const symbols = document.symbols ?? []
+  if (symbols.length >= MAX_SYMBOLS) {
+    documentStore.reportError('invalid-index', `A document may hold ${MAX_SYMBOLS} symbols.`)
+    return false
+  }
+  let number = symbols.length + 1
+  while (symbols.some((symbol) => symbol.name === `Symbol ${number}`)) number += 1
+  const symbolId = `symbol-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  const result = documentStore.dispatch(
+    { type: 'defineSymbol', nodeId: node.id, symbolId, name: `Symbol ${number}` },
+    'create symbol',
+  )
+  if (!result.ok) {
+    documentStore.reportError(result.code, result.message)
+    return false
+  }
+  return true
+}
+
+/** Places an instance of a symbol at the active artboard's centre. */
+export function placeSymbolAtCenter(symbolId: string): boolean {
+  const { document } = documentStore.getState()
+  const symbol = (document.symbols ?? []).find((candidate) => candidate.id === symbolId)
+  if (symbol === undefined) {
+    documentStore.reportError('absent-node', `Symbol ${symbolId} does not exist.`)
+    return false
+  }
+  const active = documentStore
+    .getState()
+    .document.artboards.find((artboard) => artboard.id === workspaceStore.getState().activeArtboardId)
+  const artboard = active ?? document.artboards[0]
+  const temp: Document = { ...document, root: symbol.art }
+  const bounds = unionBounds(temp, symbol.art.children.map((child) => child.id))
+  const centerX = (artboard?.x ?? 0) + (artboard?.width ?? 1200) / 2
+  const centerY = (artboard?.y ?? 0) + (artboard?.height ?? 800) / 2
+  const x = centerX - (bounds === null ? 0 : bounds.x + bounds.width / 2)
+  const y = centerY - (bounds === null ? 0 : bounds.y + bounds.height / 2)
+  const instance = createSymbolInstance(symbol, x, y)
+  const result = documentStore.dispatch(
+    { type: 'insertNodes', parentId: document.root.id, index: 0, nodes: [instance] },
+    'place symbol',
+  )
+  if (!result.ok) {
+    documentStore.reportError(result.code, result.message)
+    return false
+  }
+  documentStore.setSelection([instance.id])
+  workspaceStore.setSymbolsOpen(false)
+  return true
+}
+
+/** Detaches the selected symbol instances into ordinary groups, one undo entry. */
+export function detachSelectedSymbol(): boolean {
+  const { document, selection } = documentStore.getState()
+  const instances = selection
+    .map((id) => findNode(document, id))
+    .filter((node): node is GroupNode => node !== null && node.type === 'group' && node.symbolId !== undefined)
+  if (instances.length === 0) {
+    documentStore.reportError('invalid-parent', 'Select a symbol instance to detach.')
+    return false
+  }
+  const own = !documentStore.inTransaction()
+  if (own) documentStore.beginTransaction('detach symbol')
+  let changed = false
+  for (const instance of instances) {
+    const result = documentStore.dispatch(
+      { type: 'setSymbolRef', nodeId: instance.id, symbolId: null },
+      'detach symbol',
+    )
+    if (result.ok) changed = true
+  }
+  if (own) documentStore.commitTransaction()
+  return changed
+}
+
 /** Opens the Recolour Artwork dialog (Object ▸ Recolour Artwork…). */
 export function openRecolourDialog(): void {
   workspaceStore.setRecolourOpen(true)
@@ -2472,6 +2569,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'object.recolour':
       openRecolourDialog()
+      return
+    case 'object.symbols':
+      openSymbolsDialog()
       return
     case 'object.glow':
       toggleSelectionGlow()

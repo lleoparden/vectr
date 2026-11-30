@@ -1,6 +1,24 @@
 # Progress
 
 
+## Phase 7.4: symbols and instances (2026-11-29)
+
+- **Document symbols** (format v24): `Document.symbols` holds up to 64 named definitions whose `art` is a group. A
+  group marked `symbolId` is an instance; instances are ordinary groups with a fresh-id snapshot of the definition, so
+  the renderer, hit testing, layers, transforms, duplicate, and undo work unchanged.
+- **Object ▸ Symbols…** creates a symbol from one selected group, places instances at the active artboard's centre,
+  and detaches an instance into an ordinary group. `defineSymbol` is one command with an exact batch inverse;
+  `setSymbolRef` detaches/restores; a symbol still placed cannot be removed.
+- **Evidence:** 465 unit tests (definition/inverse, placement with fresh ids, detach/undo, removal guard, validator
+  reference, save/reopen, scene unchanged, unique instance ids, and create/place/detach actions) and **195 packaged
+  steps**, including creating a symbol, placing an instance, and detaching it through the real dialog. The rendered
+  proof (`docs/evidence/symbols-0.7.6.png`) shows the dialog with two instances and the Detach action. **Memory:** 300
+  symbol instances (600 shapes plus the definition) measured **403 MiB working set / 469 MB private** on a fresh
+  profile, inside the 600 MiB idle budget.
+- **Declared limits:** instances are snapshots, so editing an instance does not update the definition and there is no
+  Edit Symbol/update-definition flow; symbol sets and art brushes are not built; definitions are not rendered in the
+  Layers panel; placement uses the artboard centre rather than a click point.
+
 ## Phase 7.5: Recolour Artwork (2026-11-29)
 
 - **Object ▸ Recolour Artwork…** opens a dialog with Hue (-180..180°), Saturation (0..200%), and Lightness (-100..100%)

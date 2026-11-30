@@ -213,6 +213,10 @@ const SINCE = {
   patternId: '0.7.4',
   'object.recolour': '0.7.5',
   recolourOpen: '0.7.5',
+  defineSymbol: '0.7.6',
+  symbolId: '0.7.6',
+  setSymbolRef: '0.7.6',
+  symbolsOpen: '0.7.6',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

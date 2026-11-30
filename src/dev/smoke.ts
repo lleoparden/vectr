@@ -2983,6 +2983,61 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   documentStore.undo()
   await settle(100)
 
+  // 48. Symbols: a selected group becomes a definition plus an instance; placement and detach.
+  const symbolGroup = createGroup('Symbol art')
+  const symbolA = createRect('Symbol A', 5900, 300, 100, 80)
+  const symbolB = createRect('Symbol B', 5940, 340, 100, 80)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [symbolGroup] }, 'symbol fixture')
+  documentStore.dispatch(
+    { type: 'insertNodes', parentId: symbolGroup.id, index: 0, nodes: [symbolA, symbolB] },
+    'symbol fixture',
+  )
+  documentStore.setSelection([symbolGroup.id])
+  await settle(100)
+  runEditorAction('object.symbols')
+  await settle(120)
+  const symbolsOpen = document.querySelector('[data-symbols-dialog="open"]') !== null
+  document.querySelector<HTMLButtonElement>('[data-create-symbol="true"]')?.click()
+  await settle(150)
+  const symbolNode = findNode(documentStore.getState().document, symbolGroup.id)
+  const symbol = documentStore.getState().document.symbols?.[0]
+  const createdSymbol =
+    symbolsOpen &&
+    symbol !== undefined &&
+    symbolNode !== null &&
+    symbolNode.type === 'group' &&
+    symbolNode.symbolId === symbol.id
+  document.querySelector<HTMLButtonElement>('[data-symbol-place]')?.click()
+  await settle(150)
+  const placedId = documentStore.getState().selection[0]
+  const placedSymbolNode = placedId === undefined ? null : findNode(documentStore.getState().document, placedId)
+  record(
+    'a group becomes a symbol and places an instance',
+    createdSymbol &&
+      symbol !== undefined &&
+      placedSymbolNode !== null &&
+      placedSymbolNode.type === 'group' &&
+      placedSymbolNode.symbolId === symbol.id &&
+      document.querySelector('[data-symbols-dialog="open"]') === null,
+    symbol === undefined ? 'no symbol' : `${symbol.name}, ${symbolNode?.type === 'group' ? symbolNode.children.length : 0} children`,
+  )
+  runEditorAction('object.symbols')
+  await settle(120)
+  document.querySelector<HTMLButtonElement>('[data-detach-symbol="true"]')?.click()
+  await settle(120)
+  const detachedSymbolNode =
+    placedId === undefined ? null : findNode(documentStore.getState().document, placedId)
+  record(
+    'detaching a symbol instance keeps the artwork',
+    detachedSymbolNode !== null &&
+      detachedSymbolNode.type === 'group' &&
+      detachedSymbolNode.symbolId === undefined &&
+      detachedSymbolNode.children.length === 2,
+    detachedSymbolNode !== null && detachedSymbolNode.type === 'group' ? `${detachedSymbolNode.children.length} children` : 'no instance',
+  )
+  documentStore.undo()
+  await settle(100)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

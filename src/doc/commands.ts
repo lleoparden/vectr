@@ -10,6 +10,7 @@
 
 import {
   childIndex,
+  duplicateSubtree,
   estimateTextSize,
   findNode,
   findParent,
@@ -27,6 +28,7 @@ import { strokeStyleProblem } from './strokeStyle.ts'
 import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
 import { MAX_PATTERNS, patternProblem } from './patterns.ts'
+import { countSymbolInstances, MAX_SYMBOLS, symbolProblem } from './symbols.ts'
 import {
   BLEND_MODES,
   isGroup,
@@ -40,6 +42,7 @@ import {
   type Pattern,
   type PatternMotif,
   type StrokeLayer,
+  type SymbolDefinition,
   type Guide,
   type Swatch,
   type AssetRef,
@@ -100,6 +103,11 @@ export type Command =
       background?: string
       scale?: number
     }
+  /** Symbol definitions and instances (Phase 7.4). */
+  | { type: 'defineSymbol'; nodeId: NodeId; symbolId: string; name: string }
+  | { type: 'addSymbol'; symbol: SymbolDefinition }
+  | { type: 'removeSymbol'; symbolId: string }
+  | { type: 'setSymbolRef'; nodeId: NodeId; symbolId: string | null }
   | { type: 'removeGuide'; guideId: string }
   | { type: 'setGuide'; guideId: string; position: number }
   /** Replaces a path's anchors with a simplification of its flattened outline (Phase 5.6). */
@@ -590,6 +598,105 @@ export function applyCommand(document: Document, command: Command): CommandResul
           patterns: patterns.map((candidate) => (candidate.id === pattern.id ? next : candidate)),
         }),
         inverse: { type: 'setPattern', patternId: pattern.id, ...pattern },
+      }
+    }
+
+    case 'defineSymbol': {
+      const node = findNode(document, command.nodeId)
+      if (node === null) return rejected('absent-node', `Node ${command.nodeId} does not exist.`)
+      if (node.id === document.root.id) return rejected('invalid-parent', 'The document root cannot be a symbol instance.')
+      if (!isGroup(node)) return rejected('invalid-parent', `Node ${command.nodeId} is not a group.`)
+      if (node.symbolId !== undefined) return rejected('invalid-parent', `Node ${command.nodeId} is already a symbol instance.`)
+      if (isLocked(document, node.id)) return rejected('locked', `Node ${command.nodeId} is locked.`)
+      const symbols = document.symbols ?? []
+      if (symbols.length >= MAX_SYMBOLS) {
+        return rejected('invalid-index', `A document may hold ${MAX_SYMBOLS} symbols.`)
+      }
+      const name = command.name.trim()
+      if (name.length === 0 || name.length > 128) {
+        return rejected('invalid-index', 'A symbol name must be between 1 and 128 characters.')
+      }
+      if (symbols.some((symbol) => symbol.id === command.symbolId)) {
+        return rejected('duplicate-id', `Symbol ${command.symbolId} already exists.`)
+      }
+      if (symbols.some((symbol) => symbol.name === name)) {
+        return rejected('duplicate-id', `A symbol named ${name} already exists.`)
+      }
+      const art = duplicateSubtree(node) as GroupNode
+      const symbol: SymbolDefinition = { id: command.symbolId, name, art: { ...art, name } }
+      const problem = symbolProblem(symbol)
+      if (problem !== null) return rejected(problem.code, problem.message)
+      return {
+        ok: true,
+        document: withRevision(
+          replaceNode(
+            { ...document, symbols: [...symbols, symbol] },
+            node.id,
+            (current) => (isGroup(current) ? { ...current, symbolId: command.symbolId } : current),
+          ),
+        ),
+        inverse: {
+          type: 'batch',
+          commands: [
+            { type: 'setSymbolRef', nodeId: node.id, symbolId: null },
+            { type: 'removeSymbol', symbolId: command.symbolId },
+          ],
+        },
+      }
+    }
+
+    case 'addSymbol': {
+      const symbols = document.symbols ?? []
+      if (symbols.length >= MAX_SYMBOLS) {
+        return rejected('invalid-index', `A document may hold ${MAX_SYMBOLS} symbols.`)
+      }
+      if (symbols.some((symbol) => symbol.id === command.symbol.id)) {
+        return rejected('duplicate-id', `Symbol ${command.symbol.id} already exists.`)
+      }
+      const problem = symbolProblem(command.symbol)
+      if (problem !== null) return rejected(problem.code, problem.message)
+      return {
+        ok: true,
+        document: withRevision({ ...document, symbols: [...symbols, { ...command.symbol }] }),
+        inverse: { type: 'removeSymbol', symbolId: command.symbol.id },
+      }
+    }
+
+    case 'removeSymbol': {
+      const symbols = document.symbols ?? []
+      const symbol = symbols.find((candidate) => candidate.id === command.symbolId)
+      if (symbol === undefined) return rejected('absent-node', `Symbol ${command.symbolId} does not exist.`)
+      if (countSymbolInstances(document, command.symbolId) > 0) {
+        return rejected('invalid-index', `Symbol ${command.symbolId} is still placed in the document.`)
+      }
+      return {
+        ok: true,
+        document: withRevision({ ...document, symbols: symbols.filter((candidate) => candidate.id !== symbol.id) }),
+        inverse: { type: 'addSymbol', symbol: { ...symbol } },
+      }
+    }
+
+    case 'setSymbolRef': {
+      const node = findNode(document, command.nodeId)
+      if (node === null) return rejected('absent-node', `Node ${command.nodeId} does not exist.`)
+      if (!isGroup(node)) return rejected('invalid-parent', `Node ${command.nodeId} is not a group.`)
+      if (isLocked(document, node.id)) return rejected('locked', `Node ${command.nodeId} is locked.`)
+      if (command.symbolId !== null && !(document.symbols ?? []).some((symbol) => symbol.id === command.symbolId)) {
+        return rejected('absent-node', `Symbol ${command.symbolId} does not exist.`)
+      }
+      const previous = node.symbolId ?? null
+      return {
+        ok: true,
+        document: withRevision(
+          replaceNode(document, node.id, (current) => {
+            if (!isGroup(current)) return current
+            const next: GroupNode = { ...current }
+            if (command.symbolId === null) delete next.symbolId
+            else next.symbolId = command.symbolId
+            return next
+          }),
+        ),
+        inverse: { type: 'setSymbolRef', nodeId: node.id, symbolId: previous },
       }
     }
 

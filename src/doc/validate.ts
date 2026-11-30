@@ -13,6 +13,7 @@ import { strokeStyleProblem } from './strokeStyle.ts'
 import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
 import { patternsProblem } from './patterns.ts'
+import { symbolsProblem } from './symbols.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -244,6 +245,10 @@ export function validateDocument(document: Document): ValidationResult {
   const patternIssue = patternsProblem(patternList)
   if (patternIssue !== null) return fail(patternIssue.code, patternIssue.message)
   const patternIds = new Set(patternList.map((pattern) => pattern.id))
+  const symbolList = document.symbols ?? []
+  const symbolIssue = symbolsProblem(symbolList)
+  if (symbolIssue !== null) return fail(symbolIssue.code, symbolIssue.message)
+  const symbolIds = new Set(symbolList.map((symbol) => symbol.id))
   const walk = (node: LayerNode, ancestry: Set<NodeId>): ValidationResult => {
     if (seen.has(node.id)) return fail('duplicate-id', `Duplicate node id ${node.id}.`, node.id)
     seen.add(node.id)
@@ -366,6 +371,11 @@ export function validateDocument(document: Document): ValidationResult {
     }
     if (node.knockout === true && node.children.some((child) => !isShape(child))) {
       return fail('invalid-parent', `Group ${node.id} is a knockout group with non-vector children.`, node.id)
+    }
+    if (node.symbolId !== undefined) {
+      if (typeof node.symbolId !== 'string' || !symbolIds.has(node.symbolId)) {
+        return fail('invalid-index', `Group ${node.id} points at absent symbol ${String(node.symbolId)}.`, node.id)
+      }
     }
     const next = new Set(ancestry)
     next.add(node.id)

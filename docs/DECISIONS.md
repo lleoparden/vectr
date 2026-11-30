@@ -2662,3 +2662,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   every use. The action reports and leaves them alone instead of surprising the user.
 - **No live preview:** Apply is one undo entry. A preview would need a non-destructive render overlay, which is a
   separate interaction project.
+
+## 2026-11-29 - A symbol instance is a group with a snapshot, not a new node type
+
+- **Snapshot groups keep the existing system:** an instance is a `GroupNode` carrying `symbolId` and a fresh-id copy of
+  the definition art. Rendering, hit testing, layers, transforms, duplicate, copy/paste, and undo need no new node kind
+  or renderer path. The definition is the source used when placing; it is never painted directly.
+- **Updating a definition is deliberately not attempted:** because instances are snapshots, a real Edit Symbol flow
+  would need a sync command with an exact per-instance inverse, and it would have to decide what happens to instances
+  the user edited. The dialog says editing an instance does not update the definition, and the limit is recorded rather
+  than shipping a silent half-sync.
+- **Definitions are document data:** a symbol still placed cannot be removed, and instances make fresh child ids so
+  validation never sees duplicate ids across placements.
+- **Art brushes and symbol sets remain:** those need path-along-art geometry and a set/arrange model, respectively.

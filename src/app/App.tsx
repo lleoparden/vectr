@@ -15,6 +15,7 @@ import { MissingFontsDialog } from './shell/MissingFontsDialog.tsx'
 import { OffsetPathDialog } from './shell/OffsetPathDialog.tsx'
 import { EffectGalleryDialog } from './shell/EffectGalleryDialog.tsx'
 import { RecolourDialog } from './shell/RecolourDialog.tsx'
+import { SymbolsDialog } from './shell/SymbolsDialog.tsx'
 import { PreferencesDialog } from './shell/PreferencesDialog.tsx'
 import { UnsavedChangesDialog } from './shell/UnsavedChangesDialog.tsx'
 import { CanvasView } from './canvas/CanvasView.tsx'
@@ -79,6 +80,7 @@ export function App() {
       <OffsetPathDialog />
       <EffectGalleryDialog />
       <RecolourDialog />
+      <SymbolsDialog />
       <MissingFontsDialog />
     </>
   )

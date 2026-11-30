@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 23
-/** Versions this build still opens. v23 adds document pattern swatches (Phase 7.4). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+export const FORMAT_VERSION = 24
+/** Versions this build still opens. v24 adds symbol definitions and instances (Phase 7.4). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
 
 export type NodeId = string
 
@@ -50,6 +50,13 @@ export type Pattern = {
   background: string
   /** Tile edge in scene units, 2..128. */
   scale: number
+}
+
+/** Reusable artwork stored in the document (Phase 7.4). The art is never painted directly. */
+export type SymbolDefinition = {
+  id: string
+  name: string
+  art: GroupNode
 }
 
 export type Stroke = {
@@ -369,6 +376,8 @@ export type GroupNode = BaseNode & {
    * blending with them. Only vector-shape children are supported (Phase 7.2).
    */
   knockout?: boolean
+  /** When set, this group is an instance of a document symbol (Phase 7.4). */
+  symbolId?: string
 }
 
 export type LayerNode =
@@ -422,6 +431,8 @@ export type Document = {
   swatches?: Swatch[]
   /** Pattern swatches; absent in files written before patterns existed (Phase 7.4). */
   patterns?: Pattern[]
+  /** Symbol definitions; absent in files written before symbols existed (Phase 7.4). */
+  symbols?: SymbolDefinition[]
 }
 
 export function createTransform(x = 0, y = 0): Transform {

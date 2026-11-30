@@ -31,7 +31,7 @@ export type DeserializeResult =
   | { ok: false; code: DeserializeFailure; message: string }
 
 /** Format versions this build can open, plus the hook later migrations plug into. */
-export const SUPPORTED_FORMAT_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+export const SUPPORTED_FORMAT_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
 export const MIGRATIONS: Record<number, (manifest: Manifest) => Manifest> = {}
 
 /**
@@ -83,6 +83,7 @@ export function deserializeDocument(text: string): DeserializeResult {
     guides: Array.isArray(upgraded.guides) ? upgraded.guides : [],
     swatches: Array.isArray(upgraded.swatches) ? upgraded.swatches : [],
     patterns: Array.isArray(upgraded.patterns) ? upgraded.patterns : undefined,
+    symbols: Array.isArray(upgraded.symbols) ? upgraded.symbols : undefined,
   }
 
   const validation = validateDocument(document)

@@ -2,33 +2,25 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> closes Phase 7.** The final feature is **rectangular grid mesh gradients**: a rows × columns grid of
-colour nodes interpolated across the fill. The native format moves to **v27**.
+**Vectr <version>** begins **Phase 8** with **SVG export**: the active artboard becomes a standalone SVG with vector
+geometry, groups, gradients, strokes, and text.
 
 ### What changed
 
-- **Mesh gradient** in the Fill section: Rows and Columns (2–6 each) and one colour field per node. Every edit is one
-  undo entry and the fill updates live.
-- **Rendering** samples the grid bilinearly into a cached 96×96 image, clips it to the shape, and draws it with the
-  object's opacity and blend. Precedence is fill stack, pattern, mesh, freeform, gradient, solid.
-- **Format v27**: `mesh` is an optional style field; older documents open unchanged and older builds refuse v27
-  cleanly.
-- **Honest limits:** a regular rectangular grid with implicit node positions — no arbitrary mesh lines, warping, or
-  per-patch handles; a bounded raster field, so extreme zoom can soften it; single fill only.
-
-### Phase 7 is complete in scope
-
-Appearance stacks, per-layer gradients, transparency/knockout/opacity masks, effects and the Effect Gallery, patterns,
-symbols and grid sets, art brushes, Recolour, freeform gradients, and grid mesh gradients all ship. Deliberate limits
-are recorded per feature rather than implied.
+- **File ▸ Export SVG…** writes the active artboard. The save dialog and disk write live in the desktop main process;
+  the mapping is a pure document-to-SVG function, so it is testable without Electron.
+- **Exported:** groups with opacity/blend, rect/ellipse/line/polygon/star/arc/path geometry, solid fills and strokes
+  with cap/join/dash, multi-stop linear/radial gradients, and one-line text. Hidden nodes are omitted.
+- **Not exported (documented):** images (a comment marks each), effects, masks/clips, knockout, patterns, art brushes,
+  freeform/mesh fields, stroke alignment/width profiles, and text wrapping. Group rotation is exported about the SVG
+  origin.
+- **No format change**: documents stay at v27.
 
 ### What is in this build
 
-Everything from **0.7.9** plus mesh gradients: art brushes, symbols and grid sets, Recolour Artwork, pattern
-swatches/fills, freeform gradients, Effect Gallery, Phase 7.2 transparency, per-layer gradients, reorderable effects,
-paths, booleans, compound paths, Simplify/Outline/Offset, live shapes, width profiles, point/area/path/threaded/vertical
-text, Create Outlines, missing-font resolution, stacked fills, and stacked strokes — plus transforms, gradients, blend
-modes, artboards, layers, images, autosave, and crash recovery.
+Everything from **0.8.0** — Phase 7 complete: appearance stacks, transparency, effects and gallery, patterns, symbols
+and grid sets, art brushes, Recolour, freeform and grid mesh gradients, per-layer gradients, stacked fills/strokes,
+paths, booleans, text, artboards, images, autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -39,31 +31,28 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (482 tests); `npm run smoke` (199 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (485 tests); `npm run smoke` (200 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **Mesh is a regular grid**, not Illustrator's arbitrary mesh; no mesh warp or per-patch handles.
-- Freeform points are colour/X/Y fields, not on-canvas handles; both fields are bounded rasters.
-- Art brushes stamp one shape and do not stretch around a path; scatter/pattern brushes remain out of scope.
-- Symbol instances are snapshots; sets are grids.
-- Recolour is an HSL shift only; patterns paint the single fill only.
-- The Effect Gallery is a seven-preset catalogue; knockout groups are vector-shape only.
-- Character/paragraph styles remain the Phase 6 exception; threading has no unlink UI; Create Outlines uses the
-  default variation master and ignores kerning.
+- **SVG export is a documented subset**, not a round-trip guarantee; the limits above are intentional.
+- SVG import, SVGZ, PDF, and `.ai` interchange are not built yet.
+- Mesh gradients are regular grids; freeform points are numeric fields; art brushes stamp rather than stretch.
+- Symbol instances are snapshots; sets are grids; Recolour is an HSL shift.
+- Character/paragraph styles remain the Phase 6 exception.
 
 </details>
 
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **482 unit tests**, production build, and **199 packaged steps** across six reports.
-- New packaged step toggles a 3×3 mesh, changes it to 2×3 through Appearance, and undoes.
-- Unit tests pin mesh validation, corner/centre bilinear sampling, resize mapping, scene/signature changes,
-  save/reopen, text refusal, and the one-entry set/clear/undo action.
-- The rendered proof (`docs/evidence/mesh-gradients-0.8.0.png`) shows a 3×3 and a 3×4 mesh with the node grid.
+- Typecheck, layer check, **485 unit tests**, production build, and **200 packaged steps** across six reports.
+- New packaged step exports the current document through the desktop bridge and reads the SVG back (9,275 bytes).
+- Unit tests pin the viewport/artboard offset, group opacity, primitive and path geometry, gradient defs, text
+  escaping, hidden omission, and the explicit image-omission comment.
+- The exported artifact is `docs/evidence/svg-export-0.8.1.svg`.
 
 </details>

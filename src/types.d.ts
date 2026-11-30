@@ -63,6 +63,17 @@ declare global {
           }
         | { ok: false; code: string; message: string }
       >
+      exportFile: (payload: {
+        suggestedName?: string
+        content: string
+        /** Automated runs only; the UI omits it so the dialog appears. */
+        path?: string
+      }) => Promise<
+        | { ok: true; canceled: true }
+        | { ok: true; canceled: false; path: string }
+        | { ok: false; code: string; message: string }
+      >
+      readTextAt: (filePath: string) => Promise<{ ok: true; content: string } | { ok: false; code: string; message: string }>
       defaultDirectory: () => Promise<string>
       /** Automated runs only: read a project by path instead of through the dialog. */
       openProjectAt: (directory: string) => Promise<

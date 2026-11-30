@@ -68,6 +68,17 @@ brushes/patterns/symbols, mesh and freeform gradients.
 | 7.4 Brushes, patterns, symbols | **Complete in scope**: pattern swatches/fills (v23), symbols and grid sets (v24), and art brushes (v25); scatter/pattern brush variants remain out of scope |
 | 7.5 Mesh/freeform gradients, recolour | **Complete in scope**: Recolour Artwork, freeform gradients, and rectangular grid mesh gradients (v26/v27); arbitrary mesh warping remains out of scope |
 
+## Phase 8 - File interchange (in progress)
+
+Scope in [MASTER_PLAN.md](MASTER_PLAN.md): SVG import/export, PDF and Illustrator-compatible interchange, with a
+published fidelity matrix. Phase 7 closed at 0.8.0; Phase 8 slices ship as 0.8.x.
+
+| Slice | State |
+| --- | --- |
+| 8.1 SVG export | **Complete in scope** (0.8.1): active-artboard SVG with groups/opacity/blend, rect/ellipse/line/polygon/star/arc/path, solid and gradient fills, strokes, and one-line text; images, effects, masks, patterns, brushes, freeform/mesh fields, and group clip are documented limits |
+| 8.2 SVG import | Not started |
+| 8.3 PDF / Illustrator interchange | Not started |
+
 ## Phase 2 history (complete, for reference)
 
 The Phase 2 slices shipped across #75-#102 and are audited in `docs/PROGRESS.md`. Their records stay in this

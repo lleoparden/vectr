@@ -47,6 +47,7 @@ import wasmUrl from 'canvaskit-wasm/bin/canvaskit.wasm?url'
 import fontUrl from '../assets/fonts/Inter-Variable.ttf?url'
 import type { NodeId } from '../doc/types.ts'
 import type { Pattern } from '../doc/types.ts'
+import { toRgb } from '../geom/color.ts'
 import { DEFAULT_FONT_FAMILY } from '../doc/document.ts'
 import { clampCornerRadius, outlinePoints } from '../geom/shapeGeometry.ts'
 import type { Scene, SceneLayer, SceneShape } from './scene.ts'
@@ -102,6 +103,8 @@ export class EditorRenderer {
   private readonly blurPaints = new Map<number, { paint: Paint; filter: ImageFilter }>()
   /** Pattern tile shaders by definition; bounded because pattern edits create new keys. */
   private readonly patternShaders = new Map<string, Shader>()
+  /** Freeform gradient fields by point set; bounded because edits create new keys. */
+  private readonly freeformImages = new Map<string, Image>()
   /** Glow paints (colour + opacity + radius), kept alive for the recording. */
   private readonly glowPaints = new Map<string, { paint: Paint; filter: ImageFilter }>()
   private readonly substituted = new Set<string>()
@@ -703,6 +706,8 @@ export class EditorRenderer {
               recording.drawPath(path, this.paintFor('fill', layer.color, 0, shape.opacity * layer.opacity, { blend: layer.blendMode }))
             }
           }
+        } else if (shape.pattern === null && shape.freeform !== null) {
+          this.drawFreeformFill(recording, shape, path)
         } else {
           const fill = this.fillPaintFor(shape)
           recording.drawPath(path, fill.paint)
@@ -1110,6 +1115,85 @@ export class EditorRenderer {
     }
     this.patternShaders.set(key, shader)
     return shader
+  }
+
+  /**
+   * Freeform gradients (Phase 7.5): the renderer bakes an inverse-distance-weighted colour field
+   * into a small image once per point set and clips it to the shape. The image is cached and
+   * bounded; the document only holds the points.
+   */
+  private drawFreeformFill(recording: Canvas, shape: SceneShape, path: Path): void {
+    const image = this.freeformImage(shape.freeform ?? [])
+    if (image === null) return
+    const paint = new this.kit.Paint()
+    paint.setAntiAlias(true)
+    if (shape.opacity < 1) paint.setAlphaf(Math.round(shape.opacity * 100) / 100)
+    if (shape.blendMode !== null) paint.setBlendMode(this.blendModeFor(shape.blendMode))
+    recording.save()
+    recording.clipPath(path, this.kit.ClipOp.Intersect, true)
+    recording.drawImageRect(
+      image,
+      this.kit.XYWHRect(0, 0, 64, 64),
+      this.kit.XYWHRect(0, 0, shape.width, shape.height),
+      paint,
+      true,
+    )
+    recording.restore()
+    paint.delete()
+  }
+
+  private freeformImage(stops: Array<{ x: number; y: number; color: string }>): Image | null {
+    if (stops.length < 2) return null
+    const key = JSON.stringify(stops)
+    const cached = this.freeformImages.get(key)
+    if (cached !== undefined) return cached
+    const size = 64
+    const data = new Uint8ClampedArray(size * size * 4)
+    const colors = stops.map((stop) => toRgb(stop.color) ?? { r: 0, g: 0, b: 0 })
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const u = (x + 0.5) / size
+        const v = (y + 0.5) / size
+        let weightSum = 0
+        let r = 0
+        let g = 0
+        let b = 0
+        for (let index = 0; index < stops.length; index += 1) {
+          const stop = stops[index]
+          const dx = u - stop.x
+          const dy = v - stop.y
+          const weight = 1 / (dx * dx + dy * dy + 0.0001)
+          const color = colors[index]
+          weightSum += weight
+          r += color.r * weight
+          g += color.g * weight
+          b += color.b * weight
+        }
+        const offset = (y * size + x) * 4
+        data[offset] = Math.round(r / weightSum)
+        data[offset + 1] = Math.round(g / weightSum)
+        data[offset + 2] = Math.round(b / weightSum)
+        data[offset + 3] = 255
+      }
+    }
+    const image = this.kit.MakeImage(
+      {
+        width: size,
+        height: size,
+        colorType: this.kit.ColorType.RGBA_8888,
+        alphaType: this.kit.AlphaType.Unpremul,
+        colorSpace: this.kit.ColorSpace.SRGB,
+      },
+      data,
+      size * 4,
+    )
+    if (image === null) return null
+    if (this.freeformImages.size >= 16) {
+      for (const old of this.freeformImages.values()) old.delete()
+      this.freeformImages.clear()
+    }
+    this.freeformImages.set(key, image)
+    return image
   }
 
   /** A fresh paint for one gradient layer, in the node's own box, released after its draw. */
@@ -1523,6 +1607,8 @@ export class EditorRenderer {
     this.colorCache.clear()
     for (const shader of this.patternShaders.values()) shader.delete()
     this.patternShaders.clear()
+    for (const image of this.freeformImages.values()) image.delete()
+    this.freeformImages.clear()
     this.surface.dispose()
     if (this.context) {
       this.context.releaseResourcesAndAbandonContext()

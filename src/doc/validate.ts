@@ -15,6 +15,7 @@ import { effectsProblem } from './effects.ts'
 import { patternsProblem } from './patterns.ts'
 import { symbolsProblem } from './symbols.ts'
 import { brushesProblem } from './brushes.ts'
+import { freeformProblem } from './freeform.ts'
 import { clampCornerRadius } from '../geom/shapeGeometry.ts'
 
 export type ValidationCode =
@@ -347,6 +348,13 @@ export function validateDocument(document: Document): ValidationResult {
         if (!brushIds.has(node.style.brushId)) {
           return fail('invalid-index', `Node ${node.id} points at absent brush ${node.style.brushId}.`, node.id)
         }
+      }
+      if (node.style.freeform !== undefined) {
+        if (node.type === 'line' || node.type === 'text' || node.type === 'image') {
+          return fail('invalid-parent', `Node ${node.id} cannot use a freeform gradient.`, node.id)
+        }
+        const problem = freeformProblem(node.style.freeform)
+        if (problem !== null) return fail(problem.code, `Node ${node.id}: ${problem.message}`, node.id)
       }
       return ok
     }

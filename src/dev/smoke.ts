@@ -3075,6 +3075,30 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   documentStore.undo()
   await settle(100)
 
+  // 50. Freeform gradients: two or more colour points paint one interpolated fill.
+  const freeformRect = createRect('Freeform fixture', 6300, 300, 140, 100)
+  documentStore.dispatch({ type: 'insertNodes', parentId: rootId, index: 0, nodes: [freeformRect] }, 'freeform fixture')
+  documentStore.setSelection([freeformRect.id])
+  await settle(100)
+  document.querySelector<HTMLInputElement>('[data-panel-body="appearance"] input[aria-label="Freeform gradient"]')?.click()
+  await settle(120)
+  const freeformNode = findNode(documentStore.getState().document, freeformRect.id)
+  const freeformStops =
+    freeformNode !== null && freeformNode.type !== 'group' ? freeformNode.style.freeform : undefined
+  document.querySelector<HTMLButtonElement>('[data-add-freeform-point="true"]')?.click()
+  await settle(120)
+  const addedFreeform =
+    freeformNode !== null && freeformNode.type !== 'group'
+      ? (findNode(documentStore.getState().document, freeformRect.id) as typeof freeformNode).style.freeform
+      : undefined
+  record(
+    'a freeform gradient starts with three points and adds one',
+    freeformStops?.length === 3 && addedFreeform?.length === 4,
+    `${freeformStops?.length ?? 0} -> ${addedFreeform?.length ?? 0} points`,
+  )
+  documentStore.undo()
+  await settle(100)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

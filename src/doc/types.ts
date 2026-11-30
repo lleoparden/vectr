@@ -14,9 +14,9 @@ export type { PathAnchor }
  */
 
 /** Bump when the persisted shape changes; migration hooks key off this. */
-export const FORMAT_VERSION = 25
-/** Versions this build still opens. v25 adds art brushes (Phase 7.4). */
-export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+export const FORMAT_VERSION = 26
+/** Versions this build still opens. v26 adds freeform gradients (Phase 7.5). */
+export const SUPPORTED_FORMAT_VERSION_LIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
 
 export type NodeId = string
 
@@ -65,6 +65,13 @@ export type ArtBrush = {
   name: string
   /** Local-space vector artwork; its transform is normalised by the brush command. */
   art: LeafNode
+}
+
+/** One colour point of a freeform gradient, normalised to the object's box (Phase 7.5). */
+export type FreeformStop = {
+  x: number
+  y: number
+  color: string
 }
 
 export type Stroke = {
@@ -210,6 +217,8 @@ export type Style = {
   patternId?: string
   /** An art brush stamped along this object's stroke path (Phase 7.4). */
   brushId?: string
+  /** A freeform gradient of colour points; takes precedence over the linear/radial gradient. */
+  freeform?: FreeformStop[]
   /** How the fill composites with what is beneath it; absent means normal (issue #71). */
   blendMode?: BlendMode
   /** 0..1, applied to the node and its subtree. */

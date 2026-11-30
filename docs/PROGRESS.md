@@ -1,6 +1,22 @@
 # Progress
 
 
+## Phase 8.2: SVG import (2026-11-30)
+
+- **File ▸ Import SVG…** reads an SVG through the desktop bridge, parses it with a small testable XML reader
+  (Node has no DOMParser), validates the result, and opens it as a new unsaved document. Dirty work is refused rather
+  than discarded.
+- **Supported:** groups with translate/scale/rotate, opacity and inherited styles; rect/circle/ellipse/line/polygon/
+  polyline/path (M/L/H/V/C/S/Q/T/Z), solid and gradient fills, strokes with width/cap/join/dash, `fill="none"` via a new
+  `Style.fillOpacity` (format v28), and text with size/family/anchor/fill.
+- **Strict by design:** unsupported elements, arc commands, matrix/skew transforms, user-space gradients, and missing
+  gradients return named warnings and the import is refused — no silent artwork loss.
+- **Evidence:** 489 unit tests (subset mapping, gradient/stroke/fill-opacity, warnings, malformed XML, export→import
+  round trip) and **201 packaged steps**, including importing the exported SVG back into 47 editable top-level nodes.
+  The rendered proof (`docs/evidence/svg-import-0.8.2.png`) shows the imported artwork and layer list.
+- **Declared limits:** arcs are refused; text is one line (no wrapping/threading); CSS classes/external styles, images,
+  filters, masks/clips, patterns, brushes, and freeform/mesh fields are refused; symbol/use is refused.
+
 ## Phase 8.1: SVG export (2026-11-30)
 
 - **File ▸ Export SVG…** writes the active artboard as a standalone SVG. The pure `documentToSvg` maps groups with

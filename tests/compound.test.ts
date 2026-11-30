@@ -20,8 +20,8 @@ function compoundFixture(): { document: ReturnType<typeof createDocument>; id: s
   return { document, id: path.id }
 }
 
-test('the file format is 27 and a compound path validates', () => {
-  assert.equal(FORMAT_VERSION, 27)
+test('the file format is 28 and a compound path validates', () => {
+  assert.equal(FORMAT_VERSION, 28)
   const { document, id } = compoundFixture()
   const node = document.root.children[0] as PathNode
   assert.equal(node.id, id)

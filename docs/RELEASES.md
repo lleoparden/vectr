@@ -2,25 +2,25 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** begins **Phase 8** with **SVG export**: the active artboard becomes a standalone SVG with vector
-geometry, groups, gradients, strokes, and text.
+**Vectr <version>** adds **SVG import**: open an SVG as a new editable document. The importer is strict — unsupported
+features refuse the import with named reasons instead of dropping artwork.
 
 ### What changed
 
-- **File ▸ Export SVG…** writes the active artboard. The save dialog and disk write live in the desktop main process;
-  the mapping is a pure document-to-SVG function, so it is testable without Electron.
-- **Exported:** groups with opacity/blend, rect/ellipse/line/polygon/star/arc/path geometry, solid fills and strokes
-  with cap/join/dash, multi-stop linear/radial gradients, and one-line text. Hidden nodes are omitted.
-- **Not exported (documented):** images (a comment marks each), effects, masks/clips, knockout, patterns, art brushes,
-  freeform/mesh fields, stroke alignment/width profiles, and text wrapping. Group rotation is exported about the SVG
-  origin.
-- **No format change**: documents stay at v27.
+- **File ▸ Import SVG…** reads the file in the desktop main process, parses it with a testable XML reader, validates the
+  result, and opens a new unsaved document. Dirty work is refused, never discarded.
+- **Supported:** groups with translate/scale/rotate, opacity and inherited styles; rect/circle/ellipse/line/polygon/
+  polyline/path (M/L/H/V/C/S/Q/T/Z), solid and gradient fills, strokes with width/cap/join/dash, `fill="none"` via a new
+  fill-opacity field, and one-line text.
+- **Format v28**: optional `Style.fillOpacity`; older documents open unchanged and older builds refuse v28 cleanly.
+- **Strict limits:** arcs, matrix/skew transforms, user-space gradients, external CSS/classes, images, filters,
+  masks/clips, patterns, brushes, freeform/mesh, and `use`/`symbol` are refused with warnings.
 
 ### What is in this build
 
-Everything from **0.8.0** — Phase 7 complete: appearance stacks, transparency, effects and gallery, patterns, symbols
-and grid sets, art brushes, Recolour, freeform and grid mesh gradients, per-layer gradients, stacked fills/strokes,
-paths, booleans, text, artboards, images, autosave, and crash recovery.
+Everything from **0.8.1** — SVG export, Phase 7 complete (appearance stacks, transparency, effects and gallery,
+patterns, symbols and grid sets, art brushes, Recolour, freeform and grid mesh gradients), plus paths, booleans, text,
+artboards, images, autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -31,15 +31,15 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (485 tests); `npm run smoke` (200 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (489 tests); `npm run smoke` (201 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **SVG export is a documented subset**, not a round-trip guarantee; the limits above are intentional.
-- SVG import, SVGZ, PDF, and `.ai` interchange are not built yet.
+- **SVG import is a strict subset**, not a general SVG engine; unsupported features refuse the file with warnings.
+- SVGZ, PDF, and `.ai` interchange are not built yet.
 - Mesh gradients are regular grids; freeform points are numeric fields; art brushes stamp rather than stretch.
 - Symbol instances are snapshots; sets are grids; Recolour is an HSL shift.
 - Character/paragraph styles remain the Phase 6 exception.
@@ -49,10 +49,10 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **485 unit tests**, production build, and **200 packaged steps** across six reports.
-- New packaged step exports the current document through the desktop bridge and reads the SVG back (9,275 bytes).
-- Unit tests pin the viewport/artboard offset, group opacity, primitive and path geometry, gradient defs, text
-  escaping, hidden omission, and the explicit image-omission comment.
-- The exported artifact is `docs/evidence/svg-export-0.8.1.svg`.
+- Typecheck, layer check, **489 unit tests**, production build, and **201 packaged steps** across six reports.
+- New packaged step imports the SVG exported earlier back into 47 editable top-level nodes.
+- Unit tests pin the supported subset mapping, gradients/strokes/fill opacity, strict warnings, malformed XML refusal,
+  and an export→import round trip.
+- The rendered proof (`docs/evidence/svg-import-0.8.2.png`) shows the imported artwork and layer list.
 
 </details>

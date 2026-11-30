@@ -39,6 +39,7 @@ import type { LayerRow } from './panels/layerRows.ts'
 import { importImageBytes, pickImageFile } from './files/imageImport.ts'
 import { newDocument, openDocument, recoverDocument, requestNewDocument, requestOpenDocument, saveDocument } from './files/fileActions.ts'
 import { exportSvgFile } from './files/svgExport.ts'
+import { importSvgFile } from './files/svgImport.ts'
 import { assetRegistry } from '../state/assetRegistry.ts'
 import { childIndex, createGroup, createImage, type ShapeKind, type ShapeParams } from '../doc/document.ts'
 import { actualSize, canvasCenter, fitArtboard, fitRect, zoomByStep } from '../geom/viewport.ts'
@@ -2760,6 +2761,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'file.exportSvg':
       void exportSvgFile()
+      return
+    case 'file.importSvg':
+      void importSvgFile()
       return
     case 'file.placeLinked':
       void placeImageFromDialog(true)

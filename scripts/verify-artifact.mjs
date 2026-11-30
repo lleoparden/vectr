@@ -224,6 +224,8 @@ const SINCE = {
   'data-add-freeform-point': '0.7.9',
   'data-mesh-row': '0.8.0',
   'Export SVG…': '0.8.1',
+  'Import SVG…': '0.8.2',
+  fillOpacity: '0.8.2',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

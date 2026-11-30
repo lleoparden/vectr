@@ -89,6 +89,9 @@ export function validateShapeGeometry(node: LayerNode): ValidationResult | null 
     }
   }
   if (!isGroup(node)) {
+    if (node.style.fillOpacity !== undefined && (!Number.isFinite(node.style.fillOpacity) || node.style.fillOpacity < 0 || node.style.fillOpacity > 1)) {
+      return fail('non-finite', `Node ${node.id} has a fill opacity outside 0..1.`, node.id)
+    }
     const stroke = node.style.stroke
     if (stroke !== null) {
       if (!Number.isFinite(stroke.width) || stroke.width < 0 || stroke.width > 1000) {

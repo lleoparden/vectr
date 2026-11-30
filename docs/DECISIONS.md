@@ -2730,3 +2730,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Declared limits:** images are omitted with a comment; effects, masks/clips, knockout, patterns, brushes,
   freeform/mesh, stroke alignment/width profiles, and text wrapping are not represented; group rotation is about the
   SVG origin. These are written in the release notes and catalog, not left for the user to discover.
+
+## 2026-11-30 - SVG import is strict, and fill opacity is a document field
+
+- **Strict subset:** the importer converts what the model can represent and returns named warnings for everything else;
+  the action refuses the import when warnings exist. That is better than a partially imported drawing the user believes
+  is complete.
+- **Small XML reader:** Node has no DOMParser, so the importer uses a tiny tag/attribute reader with tests. It does not
+  attempt CSS selectors, external styles, `<use>`, filters, masks, or pattern/gradient server graphs beyond simple
+  `url(#id)` fills.
+- **`Style.fillOpacity` (format v28):** `fill="none"` is common and the model had no way to say "stroke only". A
+  fill-only opacity field is a small, renderer-wide, validated addition; it also survives SVG export as `fill-opacity`.
+- **New unsaved document:** import replaces the document only when it is clean and opens a new unsaved doc; it never
+  writes over a project or silently discards dirty work.

@@ -49,6 +49,7 @@ export const MENU_BAR: MenuSpec[] = [
       command('file.placeLinked'),
       { kind: 'separator' },
       command('file.exportSvg'),
+      command('file.importSvg'),
       { kind: 'separator' },
       command('file.recover'),
     ],

@@ -31,6 +31,7 @@ function shapeSignature(shape: SceneShape): string {
   if (shape.pattern !== null) signature += `,pattern:${JSON.stringify(shape.pattern)}`
   if (shape.brushId !== null) signature += `,brush:${shape.brushId}`
   if (shape.freeform !== null) signature += `,freeform:${JSON.stringify(shape.freeform)}`
+  if (shape.fillOpacity !== 1) signature += `,fillOpacity:${shape.fillOpacity}`
   if (shape.mesh !== null) signature += `,mesh:${JSON.stringify(shape.mesh)}`
   // Text content and metrics affect pixels exactly as geometry does.
   if (shape.text !== null) {

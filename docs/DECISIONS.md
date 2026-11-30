@@ -2823,3 +2823,9 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Boundary catch:** `svgToDocument`, `pdfToDocument`, and `aiToDocument` wrap their internal readers and return the existing refusal shape. A malformed file should produce a message, not a renderer exception; the catch is the file-ingest boundary, not a blanket error swallow.
 - **Depth cap:** the SVG XML reader refuses nesting beyond 512 before the recursive tree walk. A crafted deeply nested SVG would otherwise exhaust the stack before the document layer ever sees it.
 - **Deterministic fuzzing:** the test mutations are seeded and reproducible. They cover truncation, inserted markup, deleted bytes, and stray delimiters for SVG and PDF, plus malformed native AI manifests; no runtime cost ships with them.
+
+## 2026-11-30 - The capability audit is stricter than the catalog's "building" label
+
+- **Verdicts are scoped, not binary:** a capability can ship and still be `Partial` because the catalog row names more than the product does (free transform without shear, vertical text without proven bidi, colour books). Calling those "verified" would repeat the drift Phase 9 exists to remove.
+- **39 rows, no unclassified row:** the audit table is keyed by catalog ID and a test fails if a row is missing, duplicated, has an unknown verdict, or a deferred reason disappears. The audit and catalog are now mechanically coupled.
+- **No owner exceptions claimed:** every deferred row carries a reason; planned rows are simply not built and are not presented as exceptions.

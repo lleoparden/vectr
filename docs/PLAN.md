@@ -100,7 +100,7 @@ Scope in [MASTER_PLAN.md](MASTER_PLAN.md): capability audit, stability and harde
 | Slice | State |
 | --- | --- |
 | 9.1 Import hardening | **Complete in scope** (0.9.1): SVG/PDF/AI entry points refuse malformed input without throwing; deterministic fuzzing (150 SVG + 150 PDF seeds), deep-nesting cap, and malformed-manifest cases |
-| 9.2 Capability audit | Not started: every catalog item verified, deferred with a reason, or an owner-approved exception |
+| 9.2 Capability audit | **Complete in scope** (0.9.2): all 39 catalog rows audited in `AUDIT_PHASE9.md` — 22 verified, 5 partial with named gaps, 6 planned, 6 deferred with reasons; a test keeps the catalog and audit in step |
 | 9.3 Stability at scale | Not started: crash paths, recovery proof, large documents, memory budgets |
 | 9.4 Platforms | Not started: macOS launch/packaged run, Linux build and launch |
 | 9.5 Performance | Not started: frozen-fixture budgets, culling/retained regions, `PERF-01` closer |

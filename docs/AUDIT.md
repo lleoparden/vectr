@@ -1,5 +1,7 @@
 # Audit: what should exist by the end of Phase 3, and what does
 
+> **Current Phase 9 audit:** [AUDIT_PHASE9.md](AUDIT_PHASE9.md) classifies all 39 catalog rows. This older document remains as the Phase 0-3 evidence record.
+
 **Date:** 2026-10-18 · **Scope:** Phases 0-3 · **Method:** three passes, not a doc read.
 
 1. **Catalog rows** in [PARITY_CATALOG.md](PARITY_CATALOG.md) against the phase deliverables in
@@ -119,7 +121,7 @@ catalog claims were stale and are corrected.
 
 | # | Gate | State |
 |---|---|---|
-| 70 | Unit suite | ✅ 506/506 |
+| 70 | Unit suite | ✅ 509/509 |
 | 71 | Typecheck and production build | ✅ clean |
 | 72 | Packaged run | ✅ 206 steps, 6 reports, all passing |
 | 73 | Layer check | ✅ 96 files |

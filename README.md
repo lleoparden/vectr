@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.9.1-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.9.1)
+[![Release](https://img.shields.io/badge/release-v0.9.2-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.9.2)
 
 </div>
 
@@ -53,11 +53,11 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phase 7 and Phase 8 are complete in scope. Phase 9 is in progress with import hardening; the capability audit, platform proof, performance, accessibility, and localization remain.**
+**Phase 7 and Phase 8 are complete in scope. Phase 9 has import hardening and a line-by-line capability audit; stability, platform proof, performance, accessibility, and localization remain.**
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 506 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 509 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, symbols and instances, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
 | Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients |
@@ -68,7 +68,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 | React + Tailwind compiler | Phase 10 |
 | macOS / Linux | Phase 9 |
 
-Feature by feature, including what is deliberately not built: [**docs/AUDIT.md**](docs/AUDIT.md).
+Feature by feature, including what is deliberately not built: [**docs/AUDIT_PHASE9.md**](docs/AUDIT_PHASE9.md).
 
 Releases are [here](https://github.com/lleoparden/vectr/releases), one per shipped slice, each with its own
 installer; the notes come from [`docs/RELEASES.md`](docs/RELEASES.md) and a tag never moves.
@@ -119,7 +119,7 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 506 unit tests + layer rule + UI standards
+npm test             # 509 unit tests + layer rule + UI standards
 npm run build        # vite build
 npm run smoke        # packaged evidence: 159 steps across six reports
 ```
@@ -148,7 +148,7 @@ The phase-by-phase plan with exit criteria is [**docs/MASTER_PLAN.md**](docs/MAS
 | --- | --- |
 | [docs/PLAN.md](docs/PLAN.md) | What is being worked on now |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | What shipped, with the evidence for it |
-| [docs/AUDIT.md](docs/AUDIT.md) | Feature by feature: built, partial, or missing |
+| [docs/AUDIT_PHASE9.md](docs/AUDIT_PHASE9.md) | Phase 9 audit: every capability verified, partial, planned, or deferred |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Why the settled choices are settled |
 | [docs/PARITY_CATALOG.md](docs/PARITY_CATALOG.md) | The capability catalogue and its status rules |
 | [docs/PARITY_ROADMAP.md](docs/PARITY_ROADMAP.md) | The reference architecture and the ranked gap list |

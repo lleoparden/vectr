@@ -2048,7 +2048,7 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     )
   }
   // 11. Pathfinder: two overlapping rectangles unite into one editable path, in one undo entry.
-  documentStore.dispatch({ type: 'insertNodes', parentId: documentStore.getState().document.root.id, index: 0, nodes: [createRect('PF A', 100, 100, 100, 100), createRect('PF B', 150, 150, 100, 100)] }, 'pathfinder fixture')
+  documentStore.dispatch({ type: 'insertNodes', parentId: documentStore.getState().document.root.id, index: 0, nodes: [createRect('PF A', 3000, 2000, 100, 100), createRect('PF B', 3050, 2050, 100, 100)] }, 'pathfinder fixture')
   const fixture = documentStore.getState().document.root.children.filter((node) => node.name === 'PF A' || node.name === 'PF B')
   documentStore.setSelection(fixture.map((node) => node.id))
   await settle(80)
@@ -2084,10 +2084,10 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   const viewport = documentStore.getState().viewport
   const canvasRect = canvas.getBoundingClientRect()
   const at = (x: number, y: number, buttons: number) => ({ bubbles: true, clientX: canvasRect.left + x * viewport.zoom + viewport.panX, clientY: canvasRect.top + y * viewport.zoom + viewport.panY, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons })
-  canvas.dispatchEvent(new PointerEvent('pointerdown', at(120, 120, 1)))
-  canvas.dispatchEvent(new PointerEvent('pointermove', at(180, 180, 1)))
-  canvas.dispatchEvent(new PointerEvent('pointermove', at(220, 220, 1)))
-  canvas.dispatchEvent(new PointerEvent('pointerup', at(220, 220, 0)))
+  canvas.dispatchEvent(new PointerEvent('pointerdown', at(3020, 2020, 1)))
+  canvas.dispatchEvent(new PointerEvent('pointermove', at(3080, 2080, 1)))
+  canvas.dispatchEvent(new PointerEvent('pointermove', at(3120, 2120, 1)))
+  canvas.dispatchEvent(new PointerEvent('pointerup', at(3120, 2120, 0)))
   await settle(150)
   const built = documentStore.getState().document.root.children.filter((node) => node.type === 'path' && node.name.startsWith('Shape Builder'))
   record(

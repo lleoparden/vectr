@@ -2781,6 +2781,9 @@ export function runEditorAction(id: EditorActionId): void {
     case 'file.importAi':
       void importAiFile()
       return
+    case 'file.fidelity':
+      workspaceStore.setFidelityOpen(true)
+      return
     case 'file.placeLinked':
       void placeImageFromDialog(true)
       return

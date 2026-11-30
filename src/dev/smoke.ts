@@ -3206,6 +3206,24 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     )
   }
 
+  // 56. File fidelity: the in-app matrix names exact/approximated/omitted features per format.
+  runEditorAction('file.fidelity')
+  await settle(150)
+  const fidelityDialog = document.querySelector('[data-fidelity-dialog="open"]')
+  record(
+    'File Fidelity reports SVG, PDF, and AI differences',
+    fidelityDialog !== null &&
+      (fidelityDialog.textContent ?? '').includes('SVG') &&
+      (fidelityDialog.textContent ?? '').includes('PDF') &&
+      (fidelityDialog.textContent ?? '').includes('AI') &&
+      (fidelityDialog.textContent ?? '').includes('native manifest'),
+    fidelityDialog === null ? 'no dialog' : 'matrix open',
+  )
+  Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fidelity-dialog="open"] button'))
+    .find((button) => button.textContent?.trim() === 'Close')
+    ?.click()
+  await settle(80)
+
   return { passed: steps.every((step) => step.ok), steps }
 }
 

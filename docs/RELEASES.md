@@ -2,23 +2,18 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** adds **PDF-compatible `.ai` interchange**: export a one-page AI/PDF with Vectr's native layer tree
-embedded, and reopen it exactly in Vectr.
+**Vectr <version>** adds **File Fidelity**: an in-app matrix that says exactly what SVG, PDF, and AI export preserve, approximate, or omit for the current document.
 
 ### What changed
 
-- **File ▸ Export AI… / Import AI…**: the `.ai` is a normal one-page PDF — Illustrator and viewers open the page — with
-  the native manifest embedded as PDF comments. Vectr reopens the exact layer tree; files without the marker fall back
-  to the strict PDF importer.
-- **Honest limit**: this is **not Illustrator's native editable AI format**. Illustrator sees a PDF page, not Vectr
-  layers. Images are refused because asset bytes are not embedded yet.
-- **No format change**: documents stay at v28.
+- **File ▸ File Fidelity…** analyses the document and lists exact, approximated, and omitted features for SVG, PDF, and AI — only the features actually in use.
+- **Published matrix** at `docs/FIDELITY.md`, using the same vocabulary as the dialog so the product and the claim cannot drift.
+- **AI note**: the dialog states that AI is a PDF page plus Vectr’s manifest, not native Illustrator layers.
+- **No format change**; no export behavior changed.
 
 ### What is in this build
 
-Everything from **0.8.5** — PDF export/import with bleed and crop marks, SVG export/import, Phase 7 complete
-(appearance stacks, transparency, effects and gallery, patterns, symbols and grid sets, art brushes, Recolour,
-freeform and grid mesh gradients), plus paths, booleans, text, artboards, images, autosave, and crash recovery.
+Everything from **0.8.6** — PDF-compatible AI round-trip, PDF export/import with bleed/marks, SVG export/import, Phase 7 complete (appearance stacks, transparency, effects and gallery, patterns, symbols and grid sets, art brushes, Recolour, freeform and grid mesh gradients), plus paths, booleans, text, artboards, images, autosave, and crash recovery.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -29,17 +24,17 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (498 tests); `npm run smoke` (204 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (500 tests); `npm run smoke` (205 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- **AI is not Illustrator-native editable**; it is a PDF page plus a Vectr manifest. Images are refused.
-- PDF import remains a strict one-page uncompressed vector subset and ignores TrimBox.
-- PDF export remains a one-page vector subset; font embedding and registration/colour bars are not built.
-- SVG import remains strict; SVGZ is not supported.
+- Fidelity is a behavior report, not a byte-level guarantee for every external viewer.
+- Illustrator-native `.ai`, font embedding, TrimBox-aware PDF import, SVGZ, and registration/colour bars remain.
+- PDF import is a strict one-page uncompressed vector subset.
+- SVG import remains strict.
 - Mesh gradients are regular grids; art brushes stamp; symbol instances are snapshots.
 
 </details>
@@ -47,9 +42,9 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **498 unit tests**, production build, and **204 packaged steps** across six reports.
-- New packaged step exports a **153,740-byte** `.ai` and reopens **59 native nodes**.
-- Unit tests pin the native round trip, PDF fallback, and asset refusal.
-- Artifacts: `docs/evidence/ai-interchange-0.8.6.ai` and `ai-interchange-0.8.6.png`.
+- Typecheck, layer check, **500 unit tests**, production build, and **205 packaged steps** across six reports.
+- New packaged step opens File Fidelity and asserts the SVG/PDF/AI sections and the AI-native note.
+- Unit tests pin feature detection and per-format classification.
+- The screenshot `docs/evidence/fidelity-report-0.8.7.png` shows the dialog on a gradient/effect document.
 
 </details>

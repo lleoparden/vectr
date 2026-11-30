@@ -231,6 +231,7 @@ const SINCE = {
   'data-pdf-export': '0.8.5',
   'Export AI…': '0.8.6',
   'Import AI…': '0.8.6',
+  'data-fidelity-dialog': '0.8.7',
 }
 
 const bundlePath = listFiles(asar.header).find((file) => /(^|\/)dist\/assets\/index-[^/]+\.js$/u.test(file))

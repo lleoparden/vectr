@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 9.3: stability at scale (2026-12-01)
+
+- **Malformed native projects can no longer throw:** `deserializeDocument` catches malformed node trees and validation
+  exceptions, returning `invalid-document`. The native-manifest fuzz case that found a `children is not iterable`
+  crash is now a refusal.
+- **Nesting is bounded:** `validateDocument` refuses more than 256 levels with the new `depth-limit` code, before
+  recursive render/serialize consumers see the tree. The SVG reader has its own 512-level cap.
+- **Large flat documents round-trip:** a 10,000-primitive document validates, serializes, and reopens with all 10,000
+  nodes.
+- **Evidence:** 512 unit tests and the same **206 packaged steps**; `docs/STABILITY.md` records the crash boundaries,
+  memory budgets, recovery proof, and known limits.
+
 ## Phase 9.2: capability audit (2026-11-30)
 
 - **All 39 catalog rows audited** in `docs/AUDIT_PHASE9.md`: 22 verified, 5 partial with named gaps, 6 planned, and 6

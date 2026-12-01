@@ -2829,3 +2829,9 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Verdicts are scoped, not binary:** a capability can ship and still be `Partial` because the catalog row names more than the product does (free transform without shear, vertical text without proven bidi, colour books). Calling those "verified" would repeat the drift Phase 9 exists to remove.
 - **39 rows, no unclassified row:** the audit table is keyed by catalog ID and a test fails if a row is missing, duplicated, has an unknown verdict, or a deferred reason disappears. The audit and catalog are now mechanically coupled.
 - **No owner exceptions claimed:** every deferred row carries a reason; planned rows are simply not built and are not presented as exceptions.
+
+## 2026-12-01 - Stability means named limits, not "no crashes happen"
+
+- **Native manifests get the same fail-closed boundary as files:** malformed trees and validation throws become an `invalid-document` refusal. The fuzz case exposed a real `children is not iterable` exception; catching only at the boundary would have hidden a malformed project, but the refusal now names the reason.
+- **Depth is a validation rule, not a renderer patch:** 256 levels are refused before recursive consumers. A renderer-only guard would leave save/serialize/undo walks exposed.
+- **10,000 primitives is measured, not claimed eliminated:** validation and native round-trip pass; rendering at that scale remains the Phase 9.5 performance question. The packaged stress evidence remains 1,000 shapes + 48 images.

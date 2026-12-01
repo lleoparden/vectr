@@ -33,12 +33,17 @@ export type ValidationCode =
   | 'locked'
   /** An asset record is missing, disallowed, or still referenced (issue #17). */
   | 'invalid-asset'
+  /** A document or subtree exceeds the supported nesting depth (Phase 9.3). */
+  | 'depth-limit'
 
 export type ValidationIssue = { code: ValidationCode; message: string; nodeId?: NodeId }
 
 export type ValidationResult = { ok: true } | { ok: false; issue: ValidationIssue }
 
 const ok: ValidationResult = { ok: true }
+
+/** Deep nesting is a correctness and stack-safety limit, not a UI preference. */
+export const MAX_DOCUMENT_DEPTH = 256
 
 export function fail(code: ValidationCode, message: string, nodeId?: NodeId): ValidationResult {
   return { ok: false, issue: nodeId === undefined ? { code, message } : { code, message, nodeId } }
@@ -259,7 +264,10 @@ export function validateDocument(document: Document): ValidationResult {
   const brushIssue = brushesProblem(brushList)
   if (brushIssue !== null) return fail(brushIssue.code, brushIssue.message)
   const brushIds = new Set(brushList.map((brush) => brush.id))
-  const walk = (node: LayerNode, ancestry: Set<NodeId>): ValidationResult => {
+  const walk = (node: LayerNode, ancestry: Set<NodeId>, depth: number): ValidationResult => {
+    if (depth > MAX_DOCUMENT_DEPTH) {
+      return fail('depth-limit', `Node ${node.id} is nested deeper than ${MAX_DOCUMENT_DEPTH} levels.`, node.id)
+    }
     if (seen.has(node.id)) return fail('duplicate-id', `Duplicate node id ${node.id}.`, node.id)
     seen.add(node.id)
     if (ancestry.has(node.id)) return fail('cycle', `Node ${node.id} is its own ancestor.`, node.id)
@@ -412,12 +420,12 @@ export function validateDocument(document: Document): ValidationResult {
     const next = new Set(ancestry)
     next.add(node.id)
     for (const child of node.children) {
-      const childResult = walk(child, next)
+      const childResult = walk(child, next, depth + 1)
       if (!childResult.ok) return childResult
     }
     return ok
   }
-  return walk(document.root, new Set())
+  return walk(document.root, new Set(), 0)
 }
 
 /** Checks a destination parent and index without mutating anything. */

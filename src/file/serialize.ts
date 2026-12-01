@@ -71,7 +71,16 @@ export function deserializeDocument(text: string): DeserializeResult {
     }
   }
 
-  const upgraded = migrated.formatVersion < 3 ? upgradeImages(migrated) : migrated
+  const upgraded = (() => {
+    try {
+      return migrated.formatVersion < 3 ? upgradeImages(migrated) : migrated
+    } catch {
+      return null
+    }
+  })()
+  if (upgraded === null) {
+    return { ok: false, code: 'invalid-document', message: 'The document tree is malformed.' }
+  }
   const document: Document = {
     formatVersion: upgraded.formatVersion,
     revision: typeof upgraded.documentRevision === 'number' ? upgraded.documentRevision : 0,
@@ -87,12 +96,20 @@ export function deserializeDocument(text: string): DeserializeResult {
     brushes: Array.isArray(upgraded.brushes) ? upgraded.brushes : undefined,
   }
 
-  const validation = validateDocument(document)
-  if (!validation.ok) {
+  try {
+    const validation = validateDocument(document)
+    if (!validation.ok) {
+      return {
+        ok: false,
+        code: 'invalid-document',
+        message: `The document is not valid (${validation.issue.code}): ${validation.issue.message}`,
+      }
+    }
+  } catch (cause) {
     return {
       ok: false,
       code: 'invalid-document',
-      message: `The document is not valid (${validation.issue.code}): ${validation.issue.message}`,
+      message: `The document tree is malformed: ${cause instanceof Error ? cause.message : String(cause)}`,
     }
   }
   return { ok: true, document, manifest: upgraded }

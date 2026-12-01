@@ -2835,3 +2835,10 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Native manifests get the same fail-closed boundary as files:** malformed trees and validation throws become an `invalid-document` refusal. The fuzz case exposed a real `children is not iterable` exception; catching only at the boundary would have hidden a malformed project, but the refusal now names the reason.
 - **Depth is a validation rule, not a renderer patch:** 256 levels are refused before recursive consumers. A renderer-only guard would leave save/serialize/undo walks exposed.
 - **10,000 primitives is measured, not claimed eliminated:** validation and native round-trip pass; rendering at that scale remains the Phase 9.5 performance question. The packaged stress evidence remains 1,000 shapes + 48 images.
+
+## 2026-12-01 - Platform proof is a packaged run, not an installer claim
+
+- **The packaged app is the subject:** the Platforms workflow builds an unpacked app and launches its real executable with a 206-step smoke. It does not claim the DMG/NSIS/AppImage installers were installed.
+- **Results are written by main, not scraped from stdout:** packaged GUI apps do not reliably expose console output on Windows. `--smoke-exit --smoke-output` writes a JSON result after all reports; CI verifies it.
+- **Linux has a documented baseline:** 786.4 MiB idle under software WebGL/Xvfb, so the Linux budget is 900 MiB while the Windows/macOS reference stays 600 MiB. The stress budget remains 1,200 MiB.
+- **Platform CI is allowed to be slower:** macOS runners queue; the job still passed when scheduled, and the result is recorded by run id rather than by assuming local parity.

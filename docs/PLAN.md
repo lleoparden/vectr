@@ -102,7 +102,7 @@ Scope in [MASTER_PLAN.md](MASTER_PLAN.md): capability audit, stability and harde
 | 9.1 Import hardening | **Complete in scope** (0.9.1): SVG/PDF/AI entry points refuse malformed input without throwing; deterministic fuzzing (150 SVG + 150 PDF seeds), deep-nesting cap, and malformed-manifest cases |
 | 9.2 Capability audit | **Complete in scope** (0.9.2): all 39 catalog rows audited in `AUDIT_PHASE9.md` — 22 verified, 5 partial with named gaps, 6 planned, 6 deferred with reasons; a test keeps the catalog and audit in step |
 | 9.3 Stability at scale | **Complete in scope** (0.9.3): malformed SVG/PDF/AI/native manifests refuse without throwing; document nesting capped at 256; 10,000-primitive validation/round-trip; packaged memory/recovery evidence. See `STABILITY.md` |
-| 9.4 Platforms | Not started: macOS launch/packaged run, Linux build and launch |
+| 9.4 Platforms | **Complete in scope** (0.9.4): Platforms workflow builds and runs the packaged 206-step smoke on Windows, macOS, and Linux; all three pass. See `PLATFORMS.md` |
 | 9.5 Performance | Not started: frozen-fixture budgets, culling/retained regions, `PERF-01` closer |
 | 9.6 Accessibility | Not started: keyboard-only workflow, focus order, contrast, screen-reader labels |
 | 9.7 Localization | Not started: string scaffolding, no translated catalogue claim |

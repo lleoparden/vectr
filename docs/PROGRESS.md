@@ -1,6 +1,19 @@
 # Progress
 
 
+## Phase 9.4: platform proof (2026-12-01)
+
+- **Packaged smoke on all three platforms:** the Platforms workflow built an unpacked app on Windows, macOS, and
+  Ubuntu, launched it with `--smoke=stress --smoke-exit`, and verified six reports / **206 steps**.
+- **CI run:** [Platforms #46718861854](https://github.com/lleoparden/vectr/actions/runs/46718861854) — Windows, macOS,
+  and Linux all successful. Evidence: `docs/evidence/platforms-{windows,macos,linux}-0.9.4.json`.
+- **Linux memory baseline:** 786.4 MiB idle under software WebGL/Xvfb; the documented Linux budget is 900 MiB, while
+  Windows/macOS stay at 600 MiB and the stress budget stays 1,200 MiB.
+- **Automation:** main writes `smoke.json` after the reports, so packaged GUI apps do not depend on console capture;
+  `npm run package:linux` and the `verify-smoke-log.mjs` result check ship with it.
+- **Limits:** the workflow launches unpacked builds, not installed DMG/NSIS/AppImage; macOS remains unsigned; Linux is
+  not a release asset yet.
+
 ## Phase 9.3: stability at scale (2026-12-01)
 
 - **Malformed native projects can no longer throw:** `deserializeDocument` catches malformed node trees and validation

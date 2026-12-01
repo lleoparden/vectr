@@ -6,25 +6,33 @@ Phase 9.4. Windows is the reference platform; macOS and Linux are proven by the 
 
 | Platform | Build | Packaged launch | Evidence |
 | --- | --- | --- | --- |
-| Windows x64 | NSIS installer, per-user | Reference; local + CI | 206-step packaged smoke; [artifact-0.9.3.json](evidence/artifact-0.9.3.json) |
-| macOS arm64/x64 | DMG, ad-hoc signed | CI (Platforms workflow) | results uploaded as `smoke-macos-latest` |
-| Linux x64 | AppImage via `npm run package:linux`; unpacked app in CI | CI under Xvfb | results uploaded as `smoke-ubuntu-latest` |
+| Windows x64 | NSIS installer, per-user | Reference; local + CI | 6 reports / 206 steps, [platforms-windows-0.9.4.json](evidence/platforms-windows-0.9.4.json) |
+| macOS arm64/x64 | DMG, ad-hoc signed | CI, packaged app | 6 reports / 206 steps, [platforms-macos-0.9.4.json](evidence/platforms-macos-0.9.4.json) |
+| Linux x64 | AppImage via `npm run package:linux`; unpacked app in CI | CI under Xvfb | 6 reports / 206 steps, [platforms-linux-0.9.4.json](evidence/platforms-linux-0.9.4.json) |
+
+**CI run:** [Platforms #46718861854](https://github.com/lleoparden/vectr/actions/runs/46718861854) — all three jobs
+successful.
 
 ## What the platform run proves
 
 - The packaged app starts with its preload bridge, CanvasKit renderer, and image/font assets.
 - Six reports run: editor, files/recovery, text, UI, paths/files, and memory.
 - All 206 steps pass, including save/reopen and the file round-trips.
-- The result is written by the main process to `smoke.json`; CI verifies six reports and 206 steps.
+- The main process writes the result to `smoke.json`; CI verifies six reports and 206 steps.
+
+## Memory budgets by platform
+
+- **Windows reference:** 600 MiB idle, 1,200 MiB stress.
+- **macOS:** measured 569.0 MiB idle, same 600/1,200 budget.
+- **Linux CI:** measured 786.4 MiB idle; the documented budget is **900 MiB** because Chromium/CanvasKit run on
+  software WebGL under Xvfb. The stress budget stays 1,200 MiB.
+
+The Linux budget is a platform baseline, not a relaxation of the product's Windows budget. A Linux desktop with a
+working GPU may measure lower; CI records the software-rendering case.
 
 ## Limits
 
 - The macOS build is unsigned and not notarized; CI launches the unpacked app, not a quarantined DMG.
 - Linux is CI-verified under Xvfb; it is not a published installer target in the release workflow yet.
-- The Platforms workflow is manual (`workflow_dispatch`) and is not a required check.
+- The Platforms workflow runs on pull requests and manual dispatch; it is not a required branch check.
 - Windows remains the reference; platform-specific visual rendering is not compared pixel-for-pixel.
-
-## Result log
-
-The workflow artifacts are the record for each run. Windows packaged smoke also passed locally on 2026-12-01 with
-6 reports and 206 steps. macOS/Linux results are attached to the Platforms run.

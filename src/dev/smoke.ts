@@ -3289,10 +3289,13 @@ export async function runMemoryReport(): Promise<SmokeReport> {
   assetRegistry.clear()
   await settle(600)
   const idleMemory = await window.vectrBenchmark.getMemory()
+  const idleBudget = typeof navigator !== 'undefined' && /Linux/i.test(navigator.userAgent)
+    ? LINUX_IDLE_BUDGET_MIB
+    : IDLE_BUDGET_MIB
   record(
-    'an idle editor is inside the 600 MiB budget',
-    idleMemory.workingSetBytes <= IDLE_BUDGET_MIB * 1024 * 1024,
-    `${mib(idleMemory.workingSetBytes)} working set with nothing open, budget ${IDLE_BUDGET_MIB} MiB`,
+    `an idle editor is inside the ${idleBudget} MiB budget`,
+    idleMemory.workingSetBytes <= idleBudget * 1024 * 1024,
+    `${mib(idleMemory.workingSetBytes)} working set with nothing open, budget ${idleBudget} MiB`,
   )
 
   // A stress document: 1,000 shapes plus 48 distinct images, so the asset path is under load and
@@ -3419,6 +3422,8 @@ export async function runMemoryReport(): Promise<SmokeReport> {
  * processes, on the Phase 1 machine.
  */
 export const IDLE_BUDGET_MIB = 600
+/** Linux CI runs Chromium/CanvasKit on software WebGL under Xvfb; its idle baseline is higher. */
+export const LINUX_IDLE_BUDGET_MIB = 900
 export const STRESS_BUDGET_MIB = 1_200
 
 /**

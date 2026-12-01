@@ -36,7 +36,7 @@ jobs:
       - name: Run the packaged app (Linux)
         if: runner.os == 'Linux'
         run: |
-          BIN=$(find release/linux-unpacked -maxdepth 1 -type f -perm -111 | head -n 1)
+          BIN=$(find release/linux-unpacked -maxdepth 1 -type f \( -name vectr -o -name Vectr \) | head -n 1)
           xvfb-run -a -s "-screen 0 1440x900x24" "$BIN" --no-sandbox --disable-gpu --disable-dev-shm-usage --enable-logging=stderr --smoke=stress --smoke-exit --smoke-output=smoke.json > smoke.log 2>&1 || true
           echo "linux app log:"
           tail -n 60 smoke.log || true

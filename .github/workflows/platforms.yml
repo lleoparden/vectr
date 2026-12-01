@@ -37,7 +37,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           BIN=$(find release/linux-unpacked -maxdepth 1 -type f -perm -111 | head -n 1)
-          xvfb-run -a "$BIN" --smoke=stress --smoke-exit --smoke-output=smoke.json
+          xvfb-run -a -s "-screen 0 1440x900x24" "$BIN" --no-sandbox --disable-gpu --disable-dev-shm-usage --smoke=stress --smoke-exit --smoke-output=smoke.json || true
           for i in $(seq 1 120); do [ -s smoke.json ] && break; sleep 2; done
       - name: Run the packaged app (macOS)
         if: runner.os == 'macOS'

@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.9.3-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.9.3)
+[![Release](https://img.shields.io/badge/release-v0.9.4-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.9.4)
 
 </div>
 
@@ -53,7 +53,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phase 7 and Phase 8 are complete in scope. Phase 9 has import hardening, a full capability audit, and stability-at-scale evidence; macOS/Linux proof, performance, accessibility, and localization remain.**
+**Phase 7 and Phase 8 are complete in scope. Phase 9 has import hardening, a full capability audit, stability-at-scale evidence, and packaged proof on Windows, macOS, and Linux; performance, accessibility, and localization remain.**
 
 | Area | State |
 | --- | --- |
@@ -149,6 +149,7 @@ The phase-by-phase plan with exit criteria is [**docs/MASTER_PLAN.md**](docs/MAS
 | [docs/PLAN.md](docs/PLAN.md) | What is being worked on now |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | What shipped, with the evidence for it |
 | [docs/AUDIT_PHASE9.md](docs/AUDIT_PHASE9.md) | Phase 9 audit: every capability verified, partial, planned, or deferred |
+| [docs/PLATFORMS.md](docs/PLATFORMS.md) | Packaged Windows/macOS/Linux proof and platform budgets |
 | [docs/STABILITY.md](docs/STABILITY.md) | Crash boundaries, scale evidence, and budgets |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Why the settled choices are settled |
 | [docs/PARITY_CATALOG.md](docs/PARITY_CATALOG.md) | The capability catalogue and its status rules |

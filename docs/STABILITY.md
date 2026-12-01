@@ -11,7 +11,7 @@ Phase 9.3 evidence. Stability here means four concrete claims, each with a failu
 
 ## Budgets and measured limits
 
-- **Idle memory:** 600 MiB budget, measured 456.8 MiB in the packaged stress report.
+- **Idle memory:** 600 MiB Windows/macOS budget, measured 456.8 MiB on Windows; Linux CI uses a documented 900 MiB software-rendering baseline.
 - **Stress document:** 1,000 shapes + 48 images; peak **624.7 MiB** against a 1,200 MiB budget.
 - **Decoded assets:** cache bounded and emptied on close; the packaged report records 0 decoded images after close.
 - **Renderer scale:** 10,000 primitives is the recorded limit; performance closures and `PERF-01` remain Phase 9.5.

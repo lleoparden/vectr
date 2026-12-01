@@ -2,25 +2,35 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** adds **stability at scale**: malformed projects fail closed, nesting is bounded, and a
-10,000-primitive document round-trips.
+**Vectr <version>** adds **platform proof**: the packaged 206-step smoke now runs and passes on Windows, macOS, and
+Linux.
 
 ### What changed
 
-- **Malformed native projects refuse instead of throwing.** `deserializeDocument` catches malformed node trees and
-  validation exceptions; the fuzz case that found a `children is not iterable` exception now returns
-  `invalid-document`.
-- **Nesting cap:** documents deeper than **256 levels** refuse with `depth-limit` before recursive render/serialize
-  walks. The SVG reader keeps its 512-level cap.
-- **Large-document proof:** a 10,000-primitive document validates, serializes, and reopens with all 10,000 nodes.
-- **Documented evidence:** `docs/STABILITY.md` records the crash boundaries, budgets, recovery proof, and limits.
-- No user-visible behavior change for valid documents.
+- **Platforms workflow** builds an unpacked app on all three OSes, launches the real executable, and verifies six
+  reports / 206 steps.
+- **Smoke result file:** the main process writes `smoke.json` after the reports, so packaged GUI apps do not depend on
+  console capture; `--smoke-exit` closes automatically.
+- **Linux packaging:** `npm run package:linux` builds an AppImage; CI runs the unpacked app under Xvfb.
+- **Documented Linux baseline:** 786.4 MiB idle on software WebGL; the Linux budget is 900 MiB, while Windows/macOS
+  stay at 600 MiB and stress stays at 1,200 MiB.
+- **No user-visible behavior change** for normal starts.
+
+### Platform results
+
+| Platform | Result |
+| --- | --- |
+| Windows x64 | 6 reports / 206 steps, passed |
+| macOS (arm64 runner) | 6 reports / 206 steps, passed |
+| Ubuntu under Xvfb | 6 reports / 206 steps, passed |
+
+CI: [Platforms #46718861854](https://github.com/lleoparden/vectr/actions/runs/46718861854). Evidence is in
+`docs/evidence/platforms-{windows,macos,linux}-0.9.4.json`; details in `docs/PLATFORMS.md`.
 
 ### What is in this build
 
-Everything from **0.9.2** — Phase 8 complete in scope (SVG/SVGZ, PDF with print marks, PDF-compatible AI, File
-Fidelity), the Phase 9 capability audit, import hardening, Phase 7, and the editor, path, type, and appearance work
-before it.
+Everything from **0.9.3** — Phase 8 complete in scope, Phase 9 import hardening, the capability audit, and
+stability-at-scale evidence — plus the editor, path, type, appearance, and file work before it.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -38,10 +48,9 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- Phase 9 remains in progress: macOS/Linux launch proof, performance closures and `PERF-01`, accessibility, and
-  localization scaffolding.
-- The 10,000-primitive renderer limit is measured, not eliminated.
-- There is no OS-level crash reporter or telemetry.
+- Platform CI launches unpacked builds, not installed DMG/NSIS/AppImage packages.
+- macOS remains unsigned and not notarized; Linux is not a published release asset yet.
+- Phase 9 remains in progress: performance/`PERF-01`, accessibility, and localization.
 - Illustrator-native `.ai`/EPS and font embedding remain deferred from Phase 8.
 
 </details>
@@ -49,8 +58,8 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **512 unit tests**, production build, and **206 packaged steps**.
-- `tests/stability.test.ts`: deep-tree refusal, 10,000-primitive round-trip, and 60 mutated native manifests.
-- **93 artifact checks**; receipt `docs/evidence/artifact-0.9.3.json` matches the ASAR.
+- Typecheck, layer check, **512 unit tests**, production build.
+- **206 packaged steps on Windows, macOS, and Linux**, all green in the Platforms workflow.
+- **93 artifact checks**; receipt `docs/evidence/artifact-0.9.4.json` matches the ASAR.
 
 </details>

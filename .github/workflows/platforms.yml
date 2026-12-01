@@ -1,0 +1,60 @@
+name: Platforms
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packaged-smoke:
+    name: packaged smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build the unpacked app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --dir --publish never
+      - name: Install the Linux display and Electron libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgbm1 libasound2t64 || sudo apt-get install -y xvfb libgbm1 libasound2
+      - name: Run the packaged app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          BIN=$(find release/linux-unpacked -maxdepth 1 -type f -perm -111 | head -n 1)
+          xvfb-run -a "$BIN" --smoke=stress --smoke-exit --smoke-output=smoke.json
+          for i in $(seq 1 120); do [ -s smoke.json ] && break; sleep 2; done
+      - name: Run the packaged app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          APP=$(find release -maxdepth 3 -name Vectr.app -type d | head -n 1)
+          "$APP/Contents/MacOS/Vectr" --smoke=stress --smoke-exit --smoke-output=smoke.json
+          for i in $(seq 1 120); do [ -s smoke.json ] && break; sleep 2; done
+      - name: Run the packaged app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & .\release\win-unpacked\Vectr.exe --smoke=stress --smoke-exit --smoke-output=smoke.json
+          for ($i = 0; $i -lt 120; $i++) { if ((Test-Path smoke.json) -and ((Get-Item smoke.json).Length -gt 0)) { break }; Start-Sleep -Seconds 2 }
+      - name: Verify the reports
+        run: node scripts/verify-smoke-log.mjs smoke.json
+      - name: Upload the smoke log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.os }}
+          path: smoke.json

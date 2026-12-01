@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('vectrFiles', {
   readRecovery: () => ipcRenderer.invoke('recovery:read'),
   clearRecovery: () => ipcRenderer.invoke('recovery:clear'),
   allowClose: () => ipcRenderer.invoke('app:allow-close'),
+  finishSmoke: (passed, reports) => ipcRenderer.send('smoke:finish', { passed, reports }),
   onBeforeClose: (handler) => {
     ipcRenderer.on('app:before-close', () => handler())
   },

@@ -131,6 +131,8 @@ declare global {
       }>
       clearRecovery: () => Promise<{ ok: boolean }>
       allowClose: () => Promise<{ ok: boolean }>
+      /** Automated platform runs: exit after the smoke reports with pass/fail status. */
+      finishSmoke: (passed: boolean, reports: Array<{ passed: boolean }>) => void
       onBeforeClose: (handler: () => void) => void
     }
   }

@@ -158,7 +158,7 @@ function createWindow() {
           ...debugQuery,
         }
       : smokeValue !== null
-        ? { smoke: smokeValue, ...debugQuery }
+        ? { smoke: smokeValue, ...(smokeExit ? { smokeExit: '1' } : {}), ...debugQuery }
         : debugQuery,
   })
 
@@ -215,6 +215,16 @@ function createWindow() {
 /** Optional editor smoke switch: '--smoke' or '--smoke=stress'. */
 const smokeArgument = process.argv.find((argument) => argument === '--smoke' || argument.startsWith('--smoke='))
 const smokeValue = smokeArgument === undefined ? null : smokeArgument.includes('=') ? smokeArgument.split('=')[1] : '1'
+const smokeExit = process.argv.includes('--smoke-exit')
+const smokeOutputArgument = process.argv.find((argument) => argument.startsWith('--smoke-output='))
+const smokeOutput = smokeOutputArgument === undefined ? null : smokeOutputArgument.slice('--smoke-output='.length)
+if (smokeOutput !== null) {
+  try {
+    fs.writeFileSync(smokeOutput, '')
+  } catch {
+    // A log path that cannot be created is reported by the smoke verification step.
+  }
+}
 
 // A screenshot run must not see a recovery prompt from an earlier run, so it uses a fresh profile.
 if (screenshotArgument !== undefined) {
@@ -494,6 +504,17 @@ app.whenReady().then(() => {
     allowClose = true
     mainWindow?.close()
     return { ok: true }
+  })
+
+  ipcMain.on('smoke:finish', (_event, result) => {
+    if (smokeOutput !== null) {
+      try {
+        fs.writeFileSync(smokeOutput, JSON.stringify(result))
+      } catch {
+        // The CI verifier reports a missing result file.
+      }
+    }
+    setTimeout(() => app.exit(result?.passed === true ? 0 : 1), 250)
   })
 
   ipcMain.handle('image:open', async () => {

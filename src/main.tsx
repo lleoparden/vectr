@@ -43,19 +43,29 @@ if (search.has('debug')) {
 if (search.has('smoke')) {
   window.setTimeout(() => {
     void (async () => {
+      const reports: Array<{ passed: boolean }> = []
       const report = runEditorSmoke(documentStore)
+      reports.push(report)
       console.log(`[vectr-smoke] ${JSON.stringify(report)}`)
       const files = await runFileRoundTrip()
+      reports.push(files)
       console.log(`[vectr-file] ${JSON.stringify(files)}`)
       if (search.get('smoke') === 'stress') {
         const text = await runTextEntryReport()
+        reports.push(text)
         console.log(`[vectr-text] ${JSON.stringify(text)}`)
         const toolOptions = await runToolOptionsReport()
+        reports.push(toolOptions)
         console.log(`[vectr-ui] ${JSON.stringify(toolOptions)}`)
         const shapes = await runShapeToolsReport()
+        reports.push(shapes)
         console.log(`[vectr-path] ${JSON.stringify(shapes)}`)
         const memory = await runMemoryReport()
+        reports.push(memory)
         console.log(`[vectr-memory] ${JSON.stringify(memory)}`)
+      }
+      if (search.has('smokeExit')) {
+        window.vectrFiles?.finishSmoke(reports.every((entry) => entry.passed), reports)
       }
     })()
   }, 1_500)

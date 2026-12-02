@@ -11,7 +11,7 @@ subset with a missing panel is partial.
 shipped subset with a named gap. **Planned** = not built. **Deferred** = deliberately outside the milestone with a
 reason, not an accidental omission.
 
-**Summary:** 22 verified · 5 partial · 6 planned · 6 deferred · **39 audited**. No row is unclassified, and no deferred
+**Summary:** 23 verified · 4 partial · 6 planned · 6 deferred · **39 audited**. No row is unclassified, and no deferred
 row lacks a reason.
 
 | ID | Capability | Verdict | Evidence | Named limit / reason |
@@ -51,7 +51,7 @@ row lacks a reason.
 | FILE-07 | Font embedding/subsetting in PDF and SVG | Deferred | `FIDELITY.md`, catalog reason | Type0/CID subsetting and a paired importer are required |
 | UI-01 | Illustrator-familiar workspace, menus, tools, panels | Partial | shell/menu/panel tests, `uiStandards.test.ts`, packaged UI steps | Fixed-width dock; no floating panels; several Illustrator panels live in Properties |
 | UI-02 | Shortcuts, command palette, workspaces, preferences, localization | Planned | Shortcut map | Command palette, workspaces, and localization are not built |
-| PERF-01 | Large-document rendering, memory budgets, idle, recovery | Partial | benchmark suite, `[vectr-memory]` budgets, 10k-primitive record | Phase 9.5 must close budgets, culling, and PERF-01 |
+| PERF-01 | Large-document rendering, memory budgets, idle, recovery | Verified | benchmark suite, `[vectr-memory]` budgets, platform runs, `PERFORMANCE.md` | Closed for the accepted gate; 10,000 loose primitives remains the published limit |
 | AUTO-01 | Account-scoped MCP and audit trail | Deferred | — | Phase 11; no service/account exists |
 | COMP-01 | One readable React component per layer | Deferred | — | Phase 10 |
 | COMP-02 | Tailwind mapping, inline SVG, assets, fidelity | Deferred | — | Phase 10 |

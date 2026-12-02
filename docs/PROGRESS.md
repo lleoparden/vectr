@@ -1,6 +1,21 @@
 # Progress
 
 
+## Phase 9.5-9.7: performance, accessibility, localization (2026-12-02)
+
+- **Performance:** `PERF-01` closes for the accepted gate in `docs/PERFORMANCE.md` — frozen 1,000-shape p95, memory
+  budgets, and three-platform packaged evidence. The 10,000-loose-primitive case remains a published 82–90 ms limit;
+  culling/retained regions are explicitly not built.
+- **Accessibility:** `docs/ACCESSIBILITY.md` audits keyboard paths, dialog semantics/focus/Escape, the global focus
+  ring, live status, and contrast. `tests/accessibility.test.ts` pins the contrast ratios, dialog roles/labels, focus
+  ring, and status live region. Known limits: canvas screen-reader representation, forced colours, text scaling, no
+  recorded NVDA/VoiceOver run.
+- **Localization:** `src/app/i18n.ts` provides one English catalogue, `t()` interpolation, visible missing keys, and
+  locale fallback; the window title already uses it. `docs/LOCALIZATION.md` states only English ships and command
+  labels remain English.
+- **Evidence:** **518 unit tests**, **206 packaged steps** on Windows/macOS/Linux, and `PERF-01`/accessibility/
+  localization docs.
+
 ## Phase 9.4: platform proof (2026-12-01)
 
 - **Packaged smoke on all three platforms:** the Platforms workflow built an unpacked app on Windows, macOS, and

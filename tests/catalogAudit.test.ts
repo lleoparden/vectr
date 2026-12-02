@@ -47,7 +47,7 @@ test('every catalog row is classified in the Phase 9 audit', () => {
   for (const row of audited) {
     assert.ok(['Verified', 'Partial', 'Planned', 'Deferred'].includes(row.verdict), `${row.id}: ${row.verdict}`)
   }
-  assert.match(audit, /22 verified · 5 partial · 6 planned · 6 deferred · \*\*39 audited\*\*/)
+  assert.match(audit, /23 verified · 4 partial · 6 planned · 6 deferred · \*\*39 audited\*\*/)
 })
 
 test('deferred catalog rows carry a reason', () => {

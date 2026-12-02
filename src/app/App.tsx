@@ -30,10 +30,17 @@ import { ToolOptionsBar } from './shell/ToolOptionsBar.tsx'
 import { ToolPalette } from './shell/ToolPalette.tsx'
 import { PanelDock } from './panels/PanelDock.tsx'
 import { useEditorShortcuts } from './menus/useEditorShortcuts.ts'
+import { useEditorState } from '../state/useEditorState.ts'
+import { t } from './i18n.ts'
 
 export function App() {
   useEditorShortcuts()
   const settings = useSettings()
+  const editor = useEditorState()
+
+  useEffect(() => {
+    document.title = t('app.windowTitle', { name: editor.document.name.trim() || t('app.untitled') })
+  }, [editor.document.name])
 
   useEffect(() => {
     // Recovery (issue #19): if the last session died with a copy waiting, say so and offer it back;

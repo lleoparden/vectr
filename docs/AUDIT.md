@@ -121,7 +121,7 @@ catalog claims were stale and are corrected.
 
 | # | Gate | State |
 |---|---|---|
-| 70 | Unit suite | ✅ 512/512 |
+| 70 | Unit suite | ✅ 518/518 |
 | 71 | Typecheck and production build | ✅ clean |
 | 72 | Packaged run | ✅ 206 steps, 6 reports, all passing |
 | 73 | Layer check | ✅ 96 files |

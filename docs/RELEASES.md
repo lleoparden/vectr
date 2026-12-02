@@ -2,35 +2,36 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version>** adds **platform proof**: the packaged 206-step smoke now runs and passes on Windows, macOS, and
-Linux.
+**Vectr <version> closes Phase 9** — the core parity gate. Performance budgets are recorded, accessibility is audited,
+and localization scaffolding is in place.
 
 ### What changed
 
-- **Platforms workflow** builds an unpacked app on all three OSes, launches the real executable, and verifies six
-  reports / 206 steps.
-- **Smoke result file:** the main process writes `smoke.json` after the reports, so packaged GUI apps do not depend on
-  console capture; `--smoke-exit` closes automatically.
-- **Linux packaging:** `npm run package:linux` builds an AppImage; CI runs the unpacked app under Xvfb.
-- **Documented Linux baseline:** 786.4 MiB idle on software WebGL; the Linux budget is 900 MiB, while Windows/macOS
-  stay at 600 MiB and stress stays at 1,200 MiB.
-- **No user-visible behavior change** for normal starts.
+- **`PERF-01` closes for the accepted gate:** frozen 1,000-shape p95, memory budgets, and three-platform packaged
+  evidence. The 10,000-loose-primitive case remains a published **82–90 ms limit**; culling/retained regions are not
+  built. Details in `docs/PERFORMANCE.md`.
+- **Accessibility audit:** keyboard paths, dialog roles/focus/Escape, global focus ring, live status, and WCAG AA
+  contrast are checked in `docs/ACCESSIBILITY.md` and `tests/accessibility.test.ts`.
+- **Localization scaffolding:** one English catalogue with `t()` interpolation, visible missing keys, locale fallback,
+  and a localized window title. Only English ships; command labels remain English.
+- **No workflow-breaking behavior change**; normal starts are unchanged.
 
-### Platform results
+### Phase 9 result
 
-| Platform | Result |
+| Slice | Result |
 | --- | --- |
-| Windows x64 | 6 reports / 206 steps, passed |
-| macOS (arm64 runner) | 6 reports / 206 steps, passed |
-| Ubuntu under Xvfb | 6 reports / 206 steps, passed |
-
-CI: [Platforms #46718861854](https://github.com/lleoparden/vectr/actions/runs/46718861854). Evidence is in
-`docs/evidence/platforms-{windows,macos,linux}-0.9.4.json`; details in `docs/PLATFORMS.md`.
+| 9.1 Import hardening | Completed |
+| 9.2 Capability audit | Completed, 39 rows classified |
+| 9.3 Stability at scale | Completed |
+| 9.4 Platforms | Windows/macOS/Linux packaged smoke passed |
+| 9.5 Performance | Completed for the accepted gate |
+| 9.6 Accessibility | Completed in scope, limits named |
+| 9.7 Localization | Completed scaffolding |
 
 ### What is in this build
 
-Everything from **0.9.3** — Phase 8 complete in scope, Phase 9 import hardening, the capability audit, and
-stability-at-scale evidence — plus the editor, path, type, appearance, and file work before it.
+Everything from **0.9.4** — Phase 8 complete in scope, import hardening, the capability audit, stability-at-scale
+evidence, and packaged platform proof — plus the editor, path, type, appearance, and file work before it.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -41,25 +42,27 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (512 tests); `npm run smoke` (206 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (518 tests); `npm run smoke` (206 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- Platform CI launches unpacked builds, not installed DMG/NSIS/AppImage packages.
-- macOS remains unsigned and not notarized; Linux is not a published release asset yet.
-- Phase 9 remains in progress: performance/`PERF-01`, accessibility, and localization.
+- 10,000 loose primitives remains 82–90 ms; no culling or retained regions yet.
+- No canvas screen-reader representation, forced-colors theme, or text-scaling setting.
+- Only English ships; no translated catalogue or locale switcher.
 - Illustrator-native `.ai`/EPS and font embedding remain deferred from Phase 8.
+- Platform CI launches unpacked builds; macOS is unsigned; Linux is not a release asset yet.
 
 </details>
 
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **512 unit tests**, production build.
-- **206 packaged steps on Windows, macOS, and Linux**, all green in the Platforms workflow.
-- **93 artifact checks**; receipt `docs/evidence/artifact-0.9.4.json` matches the ASAR.
+- Typecheck, layer check, **518 unit tests**, production build.
+- **206 packaged steps** on Windows, macOS, and Linux, all green ([Platforms run](https://github.com/lleoparden/vectr/actions/runs/46718861854)).
+- **93 artifact checks**; receipt `docs/evidence/artifact-0.10.0.json` matches the ASAR.
+- Performance/accessibility/localization docs and tests listed above.
 
 </details>

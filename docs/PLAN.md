@@ -106,6 +106,16 @@ Scope in [MASTER_PLAN.md](MASTER_PLAN.md): capability audit, stability and harde
 | 9.5 Performance | **Complete in scope** (0.10.0): accepted gate documented in `PERFORMANCE.md`; `PERF-01` closed for 1,000-shape p95 and memory budgets; 10,000 loose primitives remains a published limit, culling/retained regions not built |
 | 9.6 Accessibility | **Complete in scope** (0.10.0): keyboard/dialog/focus/contrast/live-status audit in `ACCESSIBILITY.md`; tests for contrast, dialog semantics, and focus ring |
 | 9.7 Localization | **Complete in scope** (0.10.0): `src/app/i18n.ts` catalogue, interpolation, fallback, and a localized window title; only English ships |
+## Phase 10 - React and Tailwind compiler (in progress)
+
+Contract in [COMPILER.md](COMPILER.md). Phase 10 turns the active artboard into maintainable application code.
+
+| Slice | State |
+| --- | --- |
+| 10.1 Component compiler | **Complete in scope** (0.11.0): one exported component per layer, groups compose, deterministic TSX with Tailwind geometry/paint and inline CSS adjuncts; images referenced with warnings; File > Export React… |
+| 10.2 Asset output + gradients/clips in SVG | Not started |
+| 10.3 Preview and round-trip comparison | Not started |
+| 10.4 Compiler support matrix | Started as the human matrix in `COMPILER.md`; generated matrix not built |
 ## Phase 2 history (complete, for reference)
 
 The Phase 2 slices shipped across #75-#102 and are audited in `docs/PROGRESS.md`. Their records stay in this

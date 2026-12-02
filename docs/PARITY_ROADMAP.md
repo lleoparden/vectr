@@ -72,7 +72,7 @@ The order changes so that "feels good" is early and the compiler is not stranded
 | **6 Type** | Area text, text on a path, threading, styles, vertical type, text-to-outline | Their gap 6 |
 | **7 Appearance and effects** | Appearance stacks, transparency groups, raster effects, brushes/patterns/symbols, mesh and recolour | The depth a real illustration needs |
 | **8 Files and interoperability** | SVG/SVGZ, PDF, PDF-compatible `.ai`, fidelity matrix | Closed in scope at 0.9.0. Illustrator-native `.ai`/EPS and font embedding are deferred with reasons |
-| **9 Core parity gate** | Capability audit, hardening, platforms, performance, accessibility | Their gaps 3, 4, 5, 10, 15, 19 |
+| **9 Core parity gate** | Capability audit, hardening, platforms, performance, accessibility, localization | Closed in scope at 0.10.0; 10k primitives and full a11y/i18n remain named limits |
 | **10 Compiler** | React and Tailwind output - the differentiator | Unchanged position, now with a document model that supports more of what it must emit |
 
 ## What we will not do

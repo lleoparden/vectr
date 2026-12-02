@@ -181,6 +181,8 @@ Point and area text, text on a path, threading, character and paragraph styles, 
 
 **Exit:** the parity claim is defensible line by line, and the app survives real files on real machines.
 
+**Status (2026-12-02):** closed in scope at **0.10.0**. Import hardening, the 39-row capability audit, stability-at-scale evidence, packaged Windows/macOS/Linux proof, the accepted performance gate, accessibility audit, and localization scaffolding ship; 10,000 loose primitives, culling/retained regions, canvas screen-reader representation, and translated catalogues remain named limits.
+
 ## Phase 10 - React and Tailwind compiler
 
 **Goal:** turn a Vectr document into maintainable application code - the differentiator.

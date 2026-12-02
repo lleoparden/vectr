@@ -92,7 +92,7 @@ export function StatusBar() {
         {SEPARATOR}
         <span className="flex items-center gap-1.5" title={state.filePath ?? 'This document has not been saved yet'}>
           <Dot tone={dirty ? 'dirty' : 'saved'} />
-          <span className={dirty ? 'text-ink-muted' : 'text-ink-faint'}>{dirty ? 'Unsaved changes' : 'Saved'}</span>
+          <span aria-live="polite" className={dirty ? 'text-ink-muted' : 'text-ink-faint'}>{dirty ? 'Unsaved changes' : 'Saved'}</span>
         </span>
         {SEPARATOR}
         <Button

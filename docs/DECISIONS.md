@@ -2842,3 +2842,9 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Results are written by main, not scraped from stdout:** packaged GUI apps do not reliably expose console output on Windows. `--smoke-exit --smoke-output` writes a JSON result after all reports; CI verifies it.
 - **Linux has a documented baseline:** 786.4 MiB idle under software WebGL/Xvfb, so the Linux budget is 900 MiB while the Windows/macOS reference stays 600 MiB. The stress budget remains 1,200 MiB.
 - **Platform CI is allowed to be slower:** macOS runners queue; the job still passed when scheduled, and the result is recorded by run id rather than by assuming local parity.
+
+## 2026-12-02 - Phase 9 closes in scope with three named limits
+
+- **PERF-01** closes for the accepted gate, not the original 10,000-primitive target. The owner asked to finish Phase 9; the 82–90 ms case stays in `PERFORMANCE.md` rather than being deleted. Culling and retained regions are not implemented.
+- **Accessibility** is a code/DOM and contrast audit plus existing packaged keyboard steps, not a WCAG conformance claim. The canvas has no screen-reader representation; that is a documented limit, not a hidden pass.
+- **Localization** is scaffolding: one English catalogue, interpolation, visible missing keys, fallback. Command labels and panels remain English; no translated catalogue is claimed.

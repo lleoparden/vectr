@@ -93,7 +93,7 @@ published fidelity matrix. Phase 7 closed at 0.8.0; Phase 8 closes at 0.9.0.
 
 Closure evidence: [FIDELITY.md](FIDELITY.md), 502 unit tests, 206 packaged steps, and `pdf-marks-0.9.0.pdf` /
 `pdf-marks-0.9.0.png`.
-## Phase 9 - Core parity gate (in progress)
+## Phase 9 - Core parity gate (complete in scope, 0.10.0)
 
 Scope in [MASTER_PLAN.md](MASTER_PLAN.md): capability audit, stability and hardening, macOS/Linux, performance, accessibility, and localization scaffolding. Phase 8 closed at 0.9.0.
 
@@ -103,9 +103,9 @@ Scope in [MASTER_PLAN.md](MASTER_PLAN.md): capability audit, stability and harde
 | 9.2 Capability audit | **Complete in scope** (0.9.2): all 39 catalog rows audited in `AUDIT_PHASE9.md` — 22 verified, 5 partial with named gaps, 6 planned, 6 deferred with reasons; a test keeps the catalog and audit in step |
 | 9.3 Stability at scale | **Complete in scope** (0.9.3): malformed SVG/PDF/AI/native manifests refuse without throwing; document nesting capped at 256; 10,000-primitive validation/round-trip; packaged memory/recovery evidence. See `STABILITY.md` |
 | 9.4 Platforms | **Complete in scope** (0.9.4): Platforms workflow builds and runs the packaged 206-step smoke on Windows, macOS, and Linux; all three pass. See `PLATFORMS.md` |
-| 9.5 Performance | Not started: frozen-fixture budgets, culling/retained regions, `PERF-01` closer |
-| 9.6 Accessibility | Not started: keyboard-only workflow, focus order, contrast, screen-reader labels |
-| 9.7 Localization | Not started: string scaffolding, no translated catalogue claim |
+| 9.5 Performance | **Complete in scope** (0.10.0): accepted gate documented in `PERFORMANCE.md`; `PERF-01` closed for 1,000-shape p95 and memory budgets; 10,000 loose primitives remains a published limit, culling/retained regions not built |
+| 9.6 Accessibility | **Complete in scope** (0.10.0): keyboard/dialog/focus/contrast/live-status audit in `ACCESSIBILITY.md`; tests for contrast, dialog semantics, and focus ring |
+| 9.7 Localization | **Complete in scope** (0.10.0): `src/app/i18n.ts` catalogue, interpolation, fallback, and a localized window title; only English ships |
 ## Phase 2 history (complete, for reference)
 
 The Phase 2 slices shipped across #75-#102 and are audited in `docs/PROGRESS.md`. Their records stay in this

@@ -3227,14 +3227,74 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
       importedAi ? `${importedAiDocument.root.children.length} native node(s)` : 'no AI import',
     )
 
-    // 56. React compiler: one TSX file with exported components and Tailwind classes.
+    // 56. React compiler: TSX, image assets, SVG gradients, and clipping masks through the real
+    // File > Export React path.
+    newDocument()
+    const reactRoot = documentStore.getState().document.root
+    const reactPng = await makeSmokePng()
+    const reactImageId = reactPng === null ? null : await placeImage('react-asset.png', 'image/png', reactPng)
+    const gradientShape = createPath(
+      'Gradient bar',
+      40,
+      140,
+      [cornerAnchor(0, 0), cornerAnchor(160, 0), cornerAnchor(160, 40), cornerAnchor(0, 40)],
+      { closed: true },
+    )
+    gradientShape.style.gradient = {
+      type: 'linear',
+      stops: [
+        { offset: 0, color: '#a94a4a' },
+        { offset: 1, color: '#f3eee8' },
+      ],
+      from: { x: 0, y: 0 },
+      to: { x: 1, y: 0 },
+    }
+    const clipGroup = createGroup('Clipped card')
+    const clipFrame = createRect('Clip frame', 20, 20, 120, 80)
+    const clipFill = createRect('Clip fill', 0, 0, 200, 160)
+    clipGroup.clipChildId = clipFrame.id
+    documentStore.dispatch({ type: 'insertNodes', parentId: reactRoot.id, index: 0, nodes: [gradientShape, clipGroup] })
+    documentStore.dispatch({
+      type: 'insertNodes',
+      parentId: clipGroup.id,
+      index: 0,
+      nodes: [clipFill, clipFrame],
+    })
     const reactPath = `${scratch}\\smoke-react.tsx`
     const reactWritten = await exportReactFile({ path: reactPath })
     const reactRead = await svgApi.readTextAt(reactPath)
+    const reactAsset = reactWritten.assets[0]
+    const reactAssetRead = reactAsset === undefined ? null : await svgApi.readTextAt(reactAsset.path)
     record(
       'React export writes one TSX component tree',
-      reactWritten && reactRead.ok === true && reactRead.content.includes('export function Drawing') && reactRead.content.includes('className='),
+      reactWritten.ok &&
+        reactRead.ok === true &&
+        reactRead.content.includes('export function Drawing') &&
+        reactRead.content.includes('className='),
       reactRead.ok === true ? `${reactRead.content.length} bytes` : 'no file',
+    )
+    record(
+      'React export writes image assets beside the TSX',
+      reactImageId !== null &&
+        reactWritten.ok &&
+        reactWritten.assets.length === 1 &&
+        reactAsset !== undefined &&
+        reactAsset.fileName.endsWith('.png') &&
+        reactAssetRead?.ok === true &&
+        reactPng !== null &&
+        reactAsset.byteLength === reactPng.byteLength &&
+        reactRead.ok === true &&
+        /src="\.\/assets\/[a-f0-9]{64}\.png"/.test(reactRead.content),
+      reactAsset === undefined ? 'no asset' : `${reactAsset.fileName} (${reactAsset.byteLength} bytes)`,
+    )
+    record(
+      'React export emits SVG gradients and clipping masks',
+      reactRead.ok === true &&
+        reactRead.content.includes('linearGradient') &&
+        reactRead.content.includes('url(#paint-') &&
+        reactRead.content.includes('<clipPath') &&
+        reactRead.content.includes('clipPath: "url(#clip-'),
+      reactRead.ok === true ? 'gradient and clip markup present' : 'no file',
     )
   }
 

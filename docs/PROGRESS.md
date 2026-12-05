@@ -1,6 +1,23 @@
 # Progress
 
 
+## Phase 10.2: asset output, SVG gradients, and clipping masks (2026-12-05)
+
+- **Images are emitted, not just referenced.** File > Export React writes content-addressed files to `./assets/`
+  beside the TSX (`<sha256>.<png|jpg>`), emitted before the TSX through temporary files and renames. A missing
+  descriptor, missing bytes, or an unsupported MIME type refuses the whole export with a named error; the compiler
+  itself remains a pure document transform and never reads bytes.
+- **SVG gradients and clips.** Line, polygon, star, arc, and path components emit `<defs>` and paint with
+  `fill="url(#...)"`/`stroke="url(#...)"` using the SVG exporter's object-bounding-box mapping; a group's
+  `clipChildId` compiles to a deterministic `clipPath`, with the clip child omitted from the painted tree.
+- **Named limits:** image crop and raster masks, opacity masks, knockout groups, group rotation, text gradients,
+  group clip children, and `line`/open-arc clip shapes stay warnings. The canvas clip outline ignoring clip-child
+  rotation is recorded as a pre-existing renderer gap, not changed here.
+- **Evidence:** **531 unit tests** (13 compiler tests include syntactic TSX parsing), `npm run typecheck`,
+  `npm run build`, and `npm run smoke` pass with **209 packaged steps** (was 207). The packaged run exports a
+  gradient path, a clipped group, and an 89-byte PNG, then reads the asset back. Artifacts:
+  `docs/evidence/react-assets-0.11.1.tsx` and `docs/evidence/react-assets-0.11.1.json`.
+
 ## Phase 10.1: component compiler (2026-12-02)
 
 - **File > Export React…** compiles the active artboard to one TSX file: one exported component per visible layer,

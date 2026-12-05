@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.11.0-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.0)
+[![Release](https://img.shields.io/badge/release-v0.11.1-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.1)
 
 </div>
 
@@ -53,11 +53,11 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phases 7, 8, and 9 are complete in scope. Phase 10 has started with the component compiler; asset output, preview, and the generated support matrix remain.**
+**Phases 7, 8, and 9 are complete in scope. Phase 10 has shipped its component compiler, image asset output, SVG gradients, and clipping masks; preview and the generated support matrix remain.**
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 522 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 531 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, symbols and instances, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
 | Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients |
@@ -65,7 +65,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
 | Text | Point, area, path, live-threaded, vertical, outlines, and missing-font resolution. No character/paragraph style presets |
 | File interchange | Native format, SVG/SVGZ, PDF with print marks, PDF-compatible AI, and File Fidelity diagnostics — see `docs/FIDELITY.md` |
-| React + Tailwind compiler | Phase 10 |
+| React + Tailwind compiler | Phase 10.1-10.2: one component per layer, Tailwind/inline SVG mapping, emitted image assets, SVG gradients, and clipping masks; preview and generated matrix remain |
 | macOS / Linux | Phase 9 |
 
 Feature by feature, including what is deliberately not built: [**docs/AUDIT_PHASE9.md**](docs/AUDIT_PHASE9.md).
@@ -119,9 +119,9 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 522 unit tests + layer rule + UI standards
+npm test             # 531 unit tests + layer rule + UI standards
 npm run build        # vite build
-npm run smoke        # packaged evidence: 207 steps across six reports
+npm run smoke        # packaged evidence: 209 steps across six reports
 ```
 
 `npm run smoke` launches the packaged app and drives it with real input — text editing, undo, recovery, hit testing, the wheel, a rotation drag, the panels. If it fails with `Cannot read properties of undefined (reading 'whenReady')`, the shell has `ELECTRON_RUN_AS_NODE=1` set; clear it for the run (`$env:ELECTRON_RUN_AS_NODE=''` in PowerShell) — that is not a Vectr bug.

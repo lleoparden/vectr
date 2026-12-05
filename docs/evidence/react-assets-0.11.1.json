@@ -1,0 +1,26 @@
+{
+  "version": "0.11.1",
+  "capturedAt": "2026-12-05",
+  "platform": "Windows x64",
+  "unitTests": 531,
+  "packagedSteps": 209,
+  "export": {
+    "tsx": "react-assets-0.11.1.tsx",
+    "tsxBytes": 1503,
+    "tsxSha256": "738168d1b0d1e45341616789148d401e26615bc486a8526485a325f68bce9d37",
+    "assetFileName": "d12cbfc4ec79ca42414e91365229975c7f800f391f98fd18d797606eff1f3d81.png",
+    "assetBytes": 89,
+    "assetSha256": "d12cbfc4ec79ca42414e91365229975c7f800f391f98fd18d797606eff1f3d81",
+    "assertions": [
+      "the TSX exports Drawing and components",
+      "the image src points at ./assets/<64 hex>.png",
+      "the asset is written beside the TSX with the expected byte length",
+      "the TSX contains a linearGradient with url(#paint-...)",
+      "the TSX contains a clipPath and a clipPath style reference"
+    ]
+  },
+  "probe": "packaged smoke --smoke=stress",
+  "branch": "feat/react-assets",
+  "issue": 251,
+  "verification": "verify-smoke-log: 6 reports, 209 steps, 0 failed"
+}

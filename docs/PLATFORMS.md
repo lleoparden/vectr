@@ -1,30 +1,30 @@
 # Platform status
 
 Phase 9.4. Windows is the reference platform; macOS and Linux are proven by the **Platforms** workflow
-(`.github/workflows/platforms.yml`), which builds an unpacked app and runs the full 206-step packaged smoke with
+(`.github/workflows/platforms.yml`), which builds an unpacked app and runs the full 207-step packaged smoke with
 `--smoke=stress --smoke-exit --smoke-output=smoke.json`.
 
 | Platform | Build | Packaged launch | Evidence |
 | --- | --- | --- | --- |
-| Windows x64 | NSIS installer, per-user | Reference; local + CI | 6 reports / 206 steps, [platforms-windows-0.9.4.json](evidence/platforms-windows-0.9.4.json) |
-| macOS arm64/x64 | DMG, ad-hoc signed | CI, packaged app | 6 reports / 206 steps, [platforms-macos-0.9.4.json](evidence/platforms-macos-0.9.4.json) |
-| Linux x64 | AppImage via `npm run package:linux`; unpacked app in CI | CI under Xvfb | 6 reports / 206 steps, [platforms-linux-0.9.4.json](evidence/platforms-linux-0.9.4.json) |
+| Windows x64 | NSIS installer, per-user | Reference; local + CI | 6 reports / 207 steps, [platforms-windows-0.11.0.json](evidence/platforms-windows-0.11.0.json) |
+| macOS arm64/x64 | DMG, ad-hoc signed | CI, packaged app | 6 reports / 207 steps, [platforms-macos-0.11.0.json](evidence/platforms-macos-0.11.0.json) |
+| Linux x64 | AppImage via `npm run package:linux`; unpacked app in CI | CI under Xvfb | 6 reports / 207 steps, [platforms-linux-0.11.0.json](evidence/platforms-linux-0.11.0.json) |
 
-**CI run:** [Platforms #46718861854](https://github.com/lleoparden/vectr/actions/runs/46718861854) — all three jobs
+**CI run:** [Platforms #46854967727](https://github.com/lleoparden/vectr/actions/runs/46854967727) — all three jobs
 successful.
 
 ## What the platform run proves
 
 - The packaged app starts with its preload bridge, CanvasKit renderer, and image/font assets.
 - Six reports run: editor, files/recovery, text, UI, paths/files, and memory.
-- All 206 steps pass, including save/reopen and the file round-trips.
-- The main process writes the result to `smoke.json`; CI verifies six reports and 206 steps.
+- All 207 steps pass, including save/reopen and the file round-trips.
+- The main process writes the result to `smoke.json`; CI verifies six reports and 207 steps.
 
 ## Memory budgets by platform
 
 - **Windows reference:** 600 MiB idle, 1,200 MiB stress.
-- **macOS:** measured 569.0 MiB idle, same 600/1,200 budget.
-- **Linux CI:** measured 786.4 MiB idle; the documented budget is **900 MiB** because Chromium/CanvasKit run on
+- **macOS:** measured 560.7 MiB idle, same 600/1,200 budget.
+- **Linux CI:** measured 786.2 MiB idle; the documented budget is **900 MiB** because Chromium/CanvasKit run on
   software WebGL under Xvfb. The stress budget stays 1,200 MiB.
 
 The Linux budget is a platform baseline, not a relaxation of the product's Windows budget. A Linux desktop with a

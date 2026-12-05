@@ -10,7 +10,7 @@ import { workspaceStore } from '../../state/workspaceStore.ts'
 
 export type ReactExportResult = {
   ok: boolean
-  /** Absolute paths written: the TSX first, then its assets. Empty when nothing was written. */
+  /** Absolute paths written: the assets first, then the TSX. Empty when nothing was written. */
   files: string[]
   /** Asset receipts from main: the path and byte count actually written. */
   assets: Array<{ fileName: string; path: string; byteLength: number }>

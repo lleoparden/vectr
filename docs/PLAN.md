@@ -113,9 +113,94 @@ Contract in [COMPILER.md](COMPILER.md). Phase 10 turns the active artboard into 
 | Slice | State |
 | --- | --- |
 | 10.1 Component compiler | **Complete in scope** (0.11.0): one exported component per layer, groups compose, deterministic TSX with Tailwind geometry/paint and inline CSS adjuncts; images referenced with warnings; File > Export React… |
-| 10.2 Asset output + gradients/clips in SVG | Not started |
+| 10.2 Asset output + gradients/clips in SVG | **Complete in scope** (0.11.1): content-addressed image files beside the TSX, inline-SVG gradient defs for vector paint, and group clipping masks as `clipPath`; crop, raster masks, and opacity masks stay named warnings |
 | 10.3 Preview and round-trip comparison | Not started |
 | 10.4 Compiler support matrix | Started as the human matrix in `COMPILER.md`; generated matrix not built |
+
+## Phase 10.2 - asset output, SVG gradients, and clipping masks (complete in scope, 0.11.1)
+
+**Tracking:** epic [#14](https://github.com/lleoparden/vectr/issues/14), sub-issue
+[#251](https://github.com/lleoparden/vectr/issues/251). Branch `feat/react-assets`, stacked on
+`feat/react-compiler` (PR #250) because 10.1 is not on `main` yet; the pull request re-targets `main` once #250
+merges. 10.2 closes as **0.11.1** (patch bump, per the release gate).
+
+**Problem.** 0.11.0 emits one component per layer, but two kinds of artwork are still only named in a warning:
+image components point at `./assets/<assetId>` with no extension and no bytes on disk, and gradients or clipping
+masks on line, polygon, star, arc, and path nodes fall back to solid paint or disappear. The output is honest about
+the loss, but a developer cannot use it without repairing broken images and wrong artwork by hand. 10.2 closes that
+gap for images and for vector clips, and makes every remaining image limit (crop, raster mask) explicit.
+
+**Scope.**
+
+1. **Asset output.**
+   - `compileDocument` takes an options object (`{ artboardId, assets }`) where `assets` is the document's
+     `AssetRef[]`. It returns `assets: [{ assetId, fileName, mimeType }]` for the images it actually emits, deduped
+     and in deterministic document order.
+   - A generated `src` becomes `./assets/<hash>.<png|jpg>`: the content id without `sha256-`, with the extension
+     from the asset MIME type. The compiler stays a pure document transform; it never reads bytes.
+   - `exportReactFile` resolves those ids from `assetRegistry`. A missing descriptor, missing bytes, or an
+     unsupported MIME type refuses the whole export with a named error before anything is written. Crop and raster
+     masks are not exported yet and now produce explicit warnings instead of silence.
+   - A new main-process `file:export-react` handler writes the assets first (temporary file, then rename) and the
+     TSX last, so a failure leaves the previous TSX intact. `assets/` is derived beside the chosen TSX; safe names
+     come only from a validated content hash plus MIME type. Repeated exports are deterministic, and stale asset
+     files are never deleted. The handler returns the written file list for packaged evidence.
+2. **Gradients inside inline SVG.**
+   - Path, line, polygon, star, and arc components emit `<defs>` with a linear or radial gradient and reference it
+     with `fill="url(#...)"` or `stroke="url(#...)"`, using the same object-bounding-box mapping as the SVG
+     exporter and the first fill/stroke layer the other paint paths already use.
+   - Ids are deterministic per component (`paint-<Component>`), fill and stroke opacity are preserved, open arcs
+     and lines keep `fill="none"` as the renderer draws them, and text gradients remain a named warning.
+3. **Vector clipping masks in SVG.**
+   - A group's `clipChildId` compiles to a `<clipPath>` built from the clip child's real geometry and transform,
+     referenced by the group wrapper's `clipPath` style. The clip child is not painted as a visible component,
+     which matches the renderer; nested group clips intersect naturally.
+   - Ids are deterministic (`clip-<Component>`). Opacity masks, knockout groups, group rotation, and a clip child
+     that is itself a group remain warned, as they are today.
+   - The compiler follows the SVG exporter's leaf transform (translation, scale, rotation). The canvas clip outline
+     currently ignores clip-child rotation; that pre-existing renderer gap is recorded, not changed here.
+
+**Likely files.** `src/file/react.ts`, `src/file/svg.ts` (shared transform helper), `src/app/files/reactExport.ts`,
+`electron/main.cjs`, `electron/preload.cjs`, `src/state/assetRegistry.ts` (read-only use), the bridge type
+declaration, `tests/reactCompiler.test.ts` (or a new `tests/reactAssets.test.ts`), `src/dev/smoke.ts`, and
+`docs/{COMPILER,PROGRESS,PLAN,DECISIONS,PARITY_CATALOG,RELEASES}.md`. `package.json` gets 0.11.1.
+
+**Outcome and evidence (0.11.1).** Unit coverage in `tests/reactCompiler.test.ts` (13 tests), with 531 tests in the
+full suite; `npm run typecheck`, `npm run build`, and `npm run smoke` pass. The packaged run is **209 steps** (was
+207) and the three React steps cover the TSX, a content-addressed PNG beside it, and gradient/clip markup. The
+generated TSX and the asset receipt are recorded as
+[`docs/evidence/react-assets-0.11.1.tsx`](evidence/react-assets-0.11.1.tsx) and
+[`docs/evidence/react-assets-0.11.1.json`](evidence/react-assets-0.11.1.json). The packaged assertion uses the
+React spelling `clipPath` (the JSX style prop); `clip-path` is the same CSS feature under its CSS name.
+
+**Boundaries.** The document model, commands, history, renderer, and persisted format do not change. The compiler
+still imports nothing into its output and remains layer L3; the action stays L6 and the disk write stays in main.
+No new dependency. Asset bytes cross IPC the same way image import already does.
+
+**Acceptance and evidence.**
+   - Unit tests: gradient defs and URL references for path and polygon fills and for line/stroke paint; clip
+     markup, clip-child omission, transform and nesting; asset file naming, extensions, dedupe, and deterministic
+     ids; refusal on missing descriptor/bytes; crop and mask warnings; identical output for repeated compiles;
+     syntactic validity of the generated TSX.
+   - Packaged smoke: export a document containing an image, a gradient path, and a clipped group through the real
+     File > Export React path; assert the TSX contains `clipPath` and `url(#`, and that the emitted asset file
+     exists with the expected content length.
+   - Run `npm run typecheck`, `npm test`, `npm run build`, and `npm run smoke`; record the generated TSX and asset
+     receipt under `docs/evidence/react-assets-0.11.1.*`.
+   - Update the support matrix and catalog compiler values for images, SVG gradients, and clipping masks; update
+     progress, decisions (asset layout, clip transform policy), and the 0.11.1 release notes.
+
+**Explicit non-goals.** Export preview and round-trip comparison (10.3), a generated support matrix (10.4), asset
+pruning, image crop/raster-mask export, opacity-mask or knockout export, group rotation, text gradients, Tailwind
+theme extraction, multi-artboard component trees, and any renderer or document-format change.
+
+**Risks and rollback.** The risk surface is file I/O: a wrong asset name could overwrite a neighbouring file, and
+a partial write could leave a mixed export. Content-addressed names, hash/MIME validation, assets-first ordering,
+and a TSX-last write contain it; the unit tests pin the naming and the smoke run proves the packaged path. The
+slice is additive to the compiler and rolls back by reverting the branch. The clip-path CSS mapping is proven by
+markup and packaged file evidence in this slice; the pixel-level comparison belongs to 10.3 and is named as
+residual doubt, not claimed.
+
 ## Phase 2 history (complete, for reference)
 
 The Phase 2 slices shipped across #75-#102 and are audited in `docs/PROGRESS.md`. Their records stay in this

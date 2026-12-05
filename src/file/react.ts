@@ -1,15 +1,19 @@
 /**
- * React + Tailwind compiler, first slice (Phase 10.1).
+ * React + Tailwind compiler (Phase 10).
  *
- * The compiler is deliberately a pure document transform: one exported component per layer, groups
- * compose child components, and every numeric geometry value becomes a Tailwind arbitrary value or
- * a small inline CSS adjunct. Unsupported appearance is named in the generated header and returned
- * as warnings; nothing is silently guessed.
+ * The compiler is deliberately a pure document transform: one exported component per layer,
+ * groups compose child components, and every numeric geometry value becomes a Tailwind arbitrary
+ * value or a small inline CSS adjunct. Unsupported appearance is named in the generated header and
+ * returned as warnings; nothing is silently guessed.
+ *
+ * Phase 10.2 emits the image assets a document references, paints SVG gradients inside inline SVG
+ * shapes, and compiles a group's vector clipping mask to a clipPath. It never reads asset bytes.
  */
 
 import { outlinePoints } from '../geom/shapeGeometry.ts'
 import type {
   Artboard,
+  AssetRef,
   Document,
   FillGradient,
   GroupNode,
@@ -22,11 +26,33 @@ import type {
   TextNode,
 } from '../doc/types.ts'
 import { isGroup } from '../doc/types.ts'
+import { svgGradientMarkup, svgTransformFor } from './svg.ts'
+
+export type CompileOptions = {
+  artboardId?: string | null
+  /** Asset descriptors from the document; the compiler only needs ids, MIME types, and sizes. */
+  assets?: readonly AssetRef[]
+}
+
+export type CompiledAsset = {
+  assetId: string
+  fileName: string
+  mimeType: string
+}
 
 export type CompileResult = {
   code: string
   components: string[]
   warnings: string[]
+  /** Image assets the emitted components reference, deduped and in document order. */
+  assets: CompiledAsset[]
+  /** Image asset ids that have no descriptor or no exportable MIME type. */
+  missingAssets: string[]
+}
+
+const ASSET_EXTENSIONS: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
 }
 
 const number = (value: number): string => String(Math.round(value * 100) / 100)
@@ -51,6 +77,14 @@ function rgba(hex: string, alpha: number): string {
   if (match === null) return hex
   const value = parseInt(match[1], 16)
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${Math.round(alpha * 1000) / 1000})`
+}
+
+/** The deterministic file name an asset is written under beside the TSX, or null when unsupported. */
+export function assetFileName(assetId: string, mimeType: string): string | null {
+  const hash = assetId.startsWith('sha256-') ? assetId.slice('sha256-'.length) : assetId
+  if (!/^[a-f0-9]{64}$/i.test(hash)) return null
+  const extension = ASSET_EXTENSIONS[mimeType]
+  return extension === undefined ? null : `${hash.toLowerCase()}.${extension}`
 }
 
 function gradientCss(gradient: FillGradient): string {
@@ -89,14 +123,20 @@ function paint(style: Style, warnings: Set<string>): { fill: string; backgroundI
   return { fill: style.fill }
 }
 
-function strokeOf(style: Style, warnings: Set<string>): { color: string; width: number; opacity: number } | null {
+type StrokePaint = { color: string; width: number; opacity: number; gradient?: FillGradient }
+
+function strokeOf(style: Style, warnings: Set<string>): StrokePaint | null {
   const layer = style.strokes?.[0]
   if (style.strokes !== undefined && style.strokes.length > 1) warnings.add('Only the first stroke layer is exported.')
   const stroke = layer ?? style.stroke
   if (stroke === null || stroke === undefined || stroke.width <= 0) return null
-  const gradient = 'gradient' in stroke ? stroke.gradient : undefined
-  if (gradient !== undefined) warnings.add('Stroke gradients fall back to the solid stroke colour.')
-  return { color: gradient !== undefined ? gradient.stops[0]?.color ?? style.fill : stroke.color, width: stroke.width, opacity: layer?.opacity ?? 1 }
+  if (layer === undefined) return { color: stroke.color, width: stroke.width, opacity: 1 }
+  return {
+    color: layer.color,
+    width: layer.width,
+    opacity: layer.opacity,
+    ...(layer.gradient === undefined ? {} : { gradient: layer.gradient }),
+  }
 }
 
 function effectsStyle(style: Style): Array<[string, string]> {
@@ -144,45 +184,108 @@ function anchorsPath(node: PathNode): string {
   return [first, ...rest].filter(Boolean).join(' ')
 }
 
-function svgShape(node: LayerNode, style: Style, warnings: Set<string>): string | null {
+function polygonPoints(node: LeafNode): string | null {
+  if (node.type !== 'polygon' && node.type !== 'star' && node.type !== 'arc') return null
+  const points = outlinePoints({
+    kind: node.type,
+    width: node.width,
+    height: node.height,
+    sides: node.type === 'polygon' ? node.sides : undefined,
+    points: node.type === 'star' ? node.points : undefined,
+    innerRadius: node.type === 'star' ? node.innerRadius : undefined,
+    startAngle: node.type === 'arc' ? node.startAngle : undefined,
+    sweepAngle: node.type === 'arc' ? node.sweepAngle : undefined,
+    pie: node.type === 'arc' ? node.pie : undefined,
+  })
+  if (points === null || points.length < 2) return null
+  return points.map((point) => `${number(point.x)},${number(point.y)}`).join(' ')
+}
+
+function fillAttributes(value: string, opacity: number, rule?: 'nonzero' | 'evenodd'): string {
+  if (opacity <= 0 || value === 'none') return ' fill="none"'
+  return ` fill="${value}"${opacity < 1 ? ` fillOpacity="${number(opacity)}"` : ''}${rule === 'evenodd' ? ' fillRule="evenodd"' : ''}`
+}
+
+function strokeAttributes(stroke: StrokePaint | null): string {
+  if (stroke === null) return ''
+  return ` stroke="${stroke.color}" strokeWidth="${number(stroke.width)}"${stroke.opacity < 1 ? ` strokeOpacity="${number(stroke.opacity)}"` : ''}`
+}
+
+/** SVG paint markup is JSX-safe: React spells the stop attribute `stopColor`. */
+function jsxGradientMarkup(gradient: FillGradient, id: string): string {
+  return svgGradientMarkup(gradient, id).replaceAll('stop-color=', 'stopColor=')
+}
+
+function svgPaint(style: Style, warnings: Set<string>): { fill: string; opacity: number; gradient: FillGradient | null } {
+  if (style.brushId !== undefined) warnings.add('Art-brush strokes are not exported.')
+  if (style.mesh !== undefined || style.freeform !== undefined) {
+    warnings.add('Freeform/mesh gradients fall back to the solid fill.')
+    return { fill: style.fill, opacity: style.fillOpacity ?? 1, gradient: null }
+  }
+  if (style.patternId !== undefined) {
+    warnings.add('Pattern fills fall back to the solid fill.')
+    return { fill: style.fill, opacity: style.fillOpacity ?? 1, gradient: null }
+  }
+  const layer = style.fills?.[0]
+  if (layer !== undefined) {
+    if (style.fills !== undefined && style.fills.length > 1) warnings.add('Only the first fill layer is exported.')
+    return { fill: layer.color, opacity: (style.fillOpacity ?? 1) * layer.opacity, gradient: layer.gradient ?? null }
+  }
+  if (style.gradient !== undefined && style.gradient !== null) {
+    return { fill: style.fill, opacity: style.fillOpacity ?? 1, gradient: style.gradient }
+  }
+  return { fill: style.fill, opacity: style.fillOpacity ?? 1, gradient: null }
+}
+
+function svgShape(node: LeafNode, style: Style, warnings: Set<string>, name: string): string | null {
+  const defs: string[] = []
+  const fillPaint = svgPaint(style, warnings)
+  let fillValue = fillPaint.fill
+  if (fillPaint.gradient !== null) {
+    const id = `paint-${name}`
+    defs.push(jsxGradientMarkup(fillPaint.gradient, id))
+    fillValue = `url(#${id})`
+  }
+  const stroke = strokeOf(style, warnings)
+  let strokeValue = stroke?.color ?? 'none'
+  if (stroke?.gradient !== undefined) {
+    const id = `stroke-${name}`
+    defs.push(jsxGradientMarkup(stroke.gradient, id))
+    strokeValue = `url(#${id})`
+  }
+  const paintedStroke = stroke === null ? null : { ...stroke, color: strokeValue }
+  const defsMarkup = defs.length === 0 ? '' : `<defs>${defs.join('')}</defs>`
+  const wrapper = `className="absolute left-[${number(node.transform.x)}px] top-[${number(node.transform.y)}px] h-[${number(node.height)}px] w-[${number(node.width)}px] overflow-visible" viewBox="0 0 ${number(node.width)} ${number(node.height)}"`
+
   if (node.type === 'line') {
     const points = outlinePoints({ kind: 'line', width: node.width, height: node.height, lineFrom: node.from }) ?? []
     if (points.length < 2) return null
-    const stroke = strokeOf(style, warnings)
-    return `<svg className="absolute left-[${number(node.transform.x)}px] top-[${number(node.transform.y)}px] h-[${number(node.height)}px] w-[${number(node.width)}px] overflow-visible" viewBox="0 0 ${number(node.width)} ${number(node.height)}"><line x1="${number(points[0].x)}" y1="${number(points[0].y)}" x2="${number(points[1].x)}" y2="${number(points[1].y)}" stroke="${stroke?.color ?? style.fill}" strokeWidth="${stroke?.width ?? 1}" /></svg>`
+    return `<svg ${wrapper}>${defsMarkup}<line x1="${number(points[0].x)}" y1="${number(points[0].y)}" x2="${number(points[1].x)}" y2="${number(points[1].y)}" fill="none"${strokeAttributes(paintedStroke)} /></svg>`
   }
   if (node.type === 'path') {
     const data = anchorsPath(node)
     if (data === '') return null
-    if (style.gradient !== undefined && style.gradient !== null) warnings.add('Path gradients fall back to the solid fill.')
-    const fill = style.fillOpacity === 0 ? 'none' : style.fill
-    const stroke = strokeOf(style, warnings)
-    const attrs = [`d=${JSON.stringify(data)}`, `fill="${fill}"`, `fillRule="${node.fillRule}"`]
-    if (stroke !== null) attrs.push(`stroke="${stroke.color}"`, `strokeWidth="${stroke.width}"`)
-    return `<svg className="absolute left-[${number(node.transform.x)}px] top-[${number(node.transform.y)}px] h-[${number(node.height)}px] w-[${number(node.width)}px] overflow-visible" viewBox="0 0 ${number(node.width)} ${number(node.height)}"><path ${attrs.join(' ')} /></svg>`
+    return `<svg ${wrapper}>${defsMarkup}<path d=${quote(data)}${fillAttributes(fillValue, fillPaint.opacity, node.fillRule)}${strokeAttributes(paintedStroke)} /></svg>`
   }
   if (node.type === 'polygon' || node.type === 'star' || node.type === 'arc') {
-    const points = outlinePoints({
-      kind: node.type,
-      width: node.width,
-      height: node.height,
-      sides: node.type === 'polygon' ? node.sides : undefined,
-      points: node.type === 'star' ? node.points : undefined,
-      innerRadius: node.type === 'star' ? node.innerRadius : undefined,
-      startAngle: node.type === 'arc' ? node.startAngle : undefined,
-      sweepAngle: node.type === 'arc' ? node.sweepAngle : undefined,
-      pie: node.type === 'arc' ? node.pie : undefined,
-    })
-    if (points === null || points.length < 2) return null
-    const value = points.map((point) => `${number(point.x)},${number(point.y)}`).join(' ')
-    const stroke = strokeOf(style, warnings)
+    const value = polygonPoints(node)
+    if (value === null) return null
     const tag = node.type === 'arc' && !node.pie ? 'polyline' : 'polygon'
-    return `<svg className="absolute left-[${number(node.transform.x)}px] top-[${number(node.transform.y)}px] h-[${number(node.height)}px] w-[${number(node.width)}px] overflow-visible" viewBox="0 0 ${number(node.width)} ${number(node.height)}"><${tag} points="${value}" fill="${style.fill}"${stroke === null ? '' : ` stroke="${stroke.color}" strokeWidth="${stroke.width}"`} /></svg>`
+    const fill = tag === 'polyline' ? fillAttributes('none', 0) : fillAttributes(fillValue, fillPaint.opacity)
+    return `<svg ${wrapper}>${defsMarkup}<${tag} points="${value}"${fill}${strokeAttributes(paintedStroke)} /></svg>`
   }
   return null
 }
 
-function leafBody(node: LeafNode, warnings: Set<string>): string {
+function imageWarnings(node: ImageNode, warnings: Set<string>): void {
+  const crop = node.crop
+  if (crop.x !== 0 || crop.y !== 0 || crop.width !== 1 || crop.height !== 1) {
+    warnings.add(`Image ${node.name} is cropped; the full asset is exported.`)
+  }
+  if (node.maskAssetId !== null) warnings.add(`Image ${node.name} has a raster mask that is not exported.`)
+}
+
+function leafBody(node: LeafNode, warnings: Set<string>, assetFile: string | null, componentName: string): string {
   const style = node.style
   const paintValue = paint(style, warnings)
   const stroke = strokeOf(style, warnings)
@@ -191,8 +294,12 @@ function leafBody(node: LeafNode, warnings: Set<string>): string {
   const common = [...transformStyle(node), ...opacity, ...blend, ...effectsStyle(style)]
 
   if (node.type === 'image') {
+    imageWarnings(node, warnings)
+    if (assetFile === null) {
+      return `<div className={${quote([...positionClasses(node), `h-[${number(node.height)}px]`, `w-[${number(node.width)}px]`, 'bg-[#cccccc]'].join(' '))}} />`
+    }
     const classes = [...positionClasses(node), `h-[${number(node.height)}px]`, `w-[${number(node.width)}px]`, 'object-cover']
-    return `<img className={${quote(classes.join(' '))}}${styleObject(common)} src=${quote(`./assets/${node.assetId}`)} alt="" />`
+    return `<img className={${quote(classes.join(' '))}}${styleObject(common)} src=${quote(`./assets/${assetFile}`)} alt="" />`
   }
 
   if (node.type === 'rect' || node.type === 'ellipse') {
@@ -203,6 +310,7 @@ function leafBody(node: LeafNode, warnings: Set<string>): string {
     else if ((style.fillOpacity ?? 1) < 1) styles.push(['background', rgba(paintValue.fill, style.fillOpacity ?? 1)])
     else classes.push(`bg-[${paintValue.fill}]`)
     if (stroke !== null) {
+      if (stroke.gradient !== undefined) warnings.add('Box stroke gradients fall back to the solid stroke colour.')
       classes.push(`border-[${number(stroke.width)}px]`, `border-[${stroke.color}]`)
       styles.push(['boxSizing', 'border-box'])
     }
@@ -211,7 +319,7 @@ function leafBody(node: LeafNode, warnings: Set<string>): string {
 
   if (node.type === 'text') return textBody(node, common, warnings)
 
-  const svg = svgShape(node, style, warnings)
+  const svg = svgShape(node, style, warnings, componentName)
   if (svg !== null) {
     const styles = styleObject(common)
     return styles === '' ? svg : svg.replace('<svg ', `<svg${styles} `)
@@ -225,6 +333,9 @@ function textBody(node: TextNode, common: Array<[string, string | number]>, warn
   if (node.textPath !== undefined) warnings.add('Text on a path is exported as straight text.')
   if (node.orientation === 'vertical') warnings.add('Vertical text is exported horizontally.')
   if (node.threadNextId !== undefined || node.threadHeadId !== undefined) warnings.add('Threaded text is exported as independent frames.')
+  if ((node.style.fills?.[0]?.gradient ?? node.style.gradient) != null) {
+    warnings.add('Text gradients fall back to the solid fill.')
+  }
   const styles: Array<[string, string | number]> = [
     ...common,
     ['fontSize', node.fontSize],
@@ -239,30 +350,78 @@ function textBody(node: TextNode, common: Array<[string, string | number]>, warn
   return `<p className={${quote(classes.join(' '))}}${styleObject(styles)}>{${quote(node.text)}}</p>`
 }
 
-function groupBody(group: GroupNode, children: string[], warnings: Set<string>): string {
-  if (group.clipChildId != null) warnings.add('Clipping masks are not exported.')
+function clipGeometry(child: LeafNode): string | null {
+  const transform = svgTransformFor(child)
+  const placed = transform === null ? '' : ` transform=${quote(transform)}`
+  if (child.type === 'rect') {
+    return `<rect width="${number(child.width)}" height="${number(child.height)}"${child.cornerRadius > 0 ? ` rx="${number(child.cornerRadius)}"` : ''}${placed} />`
+  }
+  if (child.type === 'ellipse') {
+    return `<ellipse cx="${number(child.width / 2)}" cy="${number(child.height / 2)}" rx="${number(child.width / 2)}" ry="${number(child.height / 2)}"${placed} />`
+  }
+  if (child.type === 'path') {
+    const data = anchorsPath(child)
+    if (data === '') return null
+    return `<path d=${quote(data)}${child.fillRule === 'evenodd' ? ' fillRule="evenodd"' : ''}${placed} />`
+  }
+  if (child.type === 'line') return null
+  if (child.type === 'arc' && !child.pie) return null
+  const value = polygonPoints(child)
+  return value === null ? null : `<polygon points="${value}"${placed} />`
+}
+
+function clipMarkup(group: GroupNode, name: string, warnings: Set<string>): { id: string; markup: string } | null {
+  if (group.clipChildId === undefined || group.clipChildId === null) return null
+  const child = group.children.find((candidate) => candidate.id === group.clipChildId)
+  if (child === undefined) return null
+  if (isGroup(child)) {
+    warnings.add('A group cannot be used as a clipping mask in exported output.')
+    return null
+  }
+  const geometry = clipGeometry(child)
+  if (geometry === null) {
+    warnings.add(`A ${child.type} cannot be used as a clipping mask in exported output.`)
+    return null
+  }
+  const id = `clip-${name}`
+  return {
+    id,
+    markup: `<svg className="absolute h-0 w-0" aria-hidden="true"><defs><clipPath id="${id}">${geometry}</clipPath></defs></svg>`,
+  }
+}
+
+function groupBody(group: GroupNode, children: string[], warnings: Set<string>, name: string): string {
   if (group.maskChildId != null) warnings.add('Opacity masks are not exported.')
   if (group.knockout === true) warnings.add('Knockout groups are not exported.')
   if (group.transform.rotation !== 0) warnings.add('Group rotation is not exported.')
+  const clip = clipMarkup(group, name, warnings)
   const styles: Array<[string, string | number]> = [
     ...transformStyle(group),
     ...(group.opacity !== undefined && group.opacity < 1 ? [['opacity', group.opacity] as [string, number]] : []),
     ...(group.blendMode !== undefined && group.blendMode !== 'normal' ? [['mixBlendMode', group.blendMode] as [string, string]] : []),
+    ...(clip === null ? [] : [['clipPath', `url(#${clip.id})`] as [string, string]]),
   ]
   const className = ['absolute', `left-[${number(group.transform.x)}px]`, `top-[${number(group.transform.y)}px]`].join(' ')
-  const inner = children.map((name) => `    <${name} />`).join('\n')
+  const inner = [
+    ...(clip === null ? [] : [`    ${clip.markup}`]),
+    ...children.map((childName) => `    <${childName} />`),
+  ].join('\n')
   return `  <div className={${quote(className)}}${styleObject(styles)}>${inner === '' ? '' : `\n${inner}\n  `}</div>`
 }
 
 /** Compiles the active artboard into one TSX file. */
-export function compileDocument(document: Document, artboardId?: string | null): CompileResult {
+export function compileDocument(document: Document, options: CompileOptions = {}): CompileResult {
   const artboard: Artboard | undefined =
-    document.artboards.find((candidate) => candidate.id === artboardId) ?? document.artboards[0]
+    document.artboards.find((candidate) => candidate.id === options.artboardId) ?? document.artboards[0]
   const width = artboard?.width ?? 1200
   const height = artboard?.height ?? 800
   const warnings = new Set<string>()
   const names = new Map<string, string>()
   const used = new Set(['Drawing'])
+  const assetById = new Map<string, AssetRef>()
+  for (const asset of options.assets ?? []) assetById.set(asset.id, asset)
+  const emittedAssets = new Map<string, CompiledAsset>()
+  const missingAssets = new Set<string>()
 
   const collect = (node: LayerNode): void => {
     if (node.hidden) return
@@ -284,7 +443,6 @@ export function compileDocument(document: Document, artboardId?: string | null):
   for (const child of document.root.children) collect(child)
 
   const components: string[] = []
-  const referenced = new Set<string>()
 
   const emit = (node: LayerNode): string => {
     const name = names.get(node.id)
@@ -296,15 +454,22 @@ export function compileDocument(document: Document, artboardId?: string | null):
         const childName = emit(child)
         if (childName !== '') childNames.push(childName)
       }
-      referenced.add(name)
-      components.push(`export function ${name}() {\n  return (\n${groupBody(node, childNames, warnings)}\n  )\n}`)
+      components.push(`export function ${name}() {\n  return (\n${groupBody(node, childNames, warnings, name)}\n  )\n}`)
       return name
     }
+    let assetFile: string | null = null
     if (node.type === 'image') {
-      imageWarning(node, warnings)
+      const ref = assetById.get(node.assetId)
+      const fileName = ref === undefined ? null : assetFileName(ref.id, ref.mimeType)
+      if (ref === undefined || fileName === null) {
+        missingAssets.add(node.assetId)
+        warnings.add(`Image ${node.name} has no exportable asset descriptor (${node.assetId}).`)
+      } else {
+        assetFile = fileName
+        emittedAssets.set(ref.id, { assetId: ref.id, fileName, mimeType: ref.mimeType })
+      }
     }
-    referenced.add(name)
-    components.push(`export function ${name}() {\n  return (\n    ${leafBody(node as LeafNode, warnings)}\n  )\n}`)
+    components.push(`export function ${name}() {\n  return (\n    ${leafBody(node as LeafNode, warnings, assetFile, name)}\n  )\n}`)
     return name
   }
 
@@ -328,9 +493,7 @@ export function compileDocument(document: Document, artboardId?: string | null):
     code: `${header}\n\n${components.join('\n\n')}${components.length > 0 ? '\n\n' : ''}${root}\n`,
     components: ['Drawing', ...components.map((component) => /export function (\w+)/.exec(component)?.[1] ?? '')].filter(Boolean),
     warnings: [...warnings],
+    assets: [...emittedAssets.values()],
+    missingAssets: [...missingAssets],
   }
-}
-
-function imageWarning(node: ImageNode, warnings: Set<string>): void {
-  warnings.add(`Image ${node.assetId} references ./assets/${node.assetId}; asset bytes are not emitted.`)
 }

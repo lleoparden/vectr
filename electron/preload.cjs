@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('vectrFiles', {
   openProjectAt: (directory) => ipcRenderer.invoke('file:open-at', directory),
   saveProject: (payload) => ipcRenderer.invoke('file:save', payload),
   exportFile: (payload) => ipcRenderer.invoke('file:export', payload),
+  exportReact: (payload) => ipcRenderer.invoke('file:export-react', payload),
   readTextAt: (filePath) => ipcRenderer.invoke('file:read-text-at', filePath),
   importSvg: (payload) => ipcRenderer.invoke('file:import-svg', payload),
   importPdf: (payload) => ipcRenderer.invoke('file:import-pdf', payload),

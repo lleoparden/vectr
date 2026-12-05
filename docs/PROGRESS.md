@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 10.1: component compiler (2026-12-02)
+
+- **File > Export React…** compiles the active artboard to one TSX file: one exported component per visible layer,
+  stable collision-safe names, groups compose child components, deterministic output.
+- **Tailwind mapping:** position/size/background/border/radius classes for boxes; inline SVG for line/polygon/star/arc/
+  path; inline CSS only for transforms, gradients, shadows, blur, and text metrics.
+- **No hidden loss:** patterns/brushes/freeform/mesh, fill/stroke stacks, masks/clips/knockout, area/path/threaded/
+  vertical text, and image assets are named in the generated header and returned as compiler warnings. Assets are
+  referenced at `./assets/<assetId>` but not emitted.
+- **Evidence:** 522 unit tests, **207 packaged steps**, a 21,679-byte generated TSX that parses with esbuild, and
+  `docs/COMPILER.md` with the contract/matrix. Artifact `docs/evidence/react-compiler-0.11.0.tsx`.
+
 ## Phase 9.5-9.7: performance, accessibility, localization (2026-12-02)
 
 - **Performance:** `PERF-01` closes for the accepted gate in `docs/PERFORMANCE.md` — frozen 1,000-shape p95, memory

@@ -28,6 +28,7 @@ import { documentToAi } from '../file/ai.ts'
 import { importAiFile } from '../app/files/aiImport.ts'
 import { importSvgFile } from '../app/files/svgImport.ts'
 import { exportSvgzFile } from '../app/files/svgExport.ts'
+import { exportReactFile } from '../app/files/reactExport.ts'
 import { importPdfFile } from '../app/files/pdfImport.ts'
 import { planGroup } from '../app/editing/arrange.ts'
 import { addCmykSwatch, addGradientStop, addGuide, applySwatch, linearGradientFrom, nudgeSelection, placeImage, removeGradientStop, removeSwatch, runEditorAction, setSelectionBlendMode, setSelectionCornerRadius, setSelectionGradient, setSelectionGradientTarget, setSelectionGradientType, setSelectionRotation, setSelectionStrokeAlign } from '../app/actions.ts'
@@ -3225,9 +3226,19 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
         importedAiDocument.root.children.length === importedPdfDocument.root.children.length,
       importedAi ? `${importedAiDocument.root.children.length} native node(s)` : 'no AI import',
     )
+
+    // 56. React compiler: one TSX file with exported components and Tailwind classes.
+    const reactPath = `${scratch}\\smoke-react.tsx`
+    const reactWritten = await exportReactFile({ path: reactPath })
+    const reactRead = await svgApi.readTextAt(reactPath)
+    record(
+      'React export writes one TSX component tree',
+      reactWritten && reactRead.ok === true && reactRead.content.includes('export function Drawing') && reactRead.content.includes('className='),
+      reactRead.ok === true ? `${reactRead.content.length} bytes` : 'no file',
+    )
   }
 
-  // 56. File fidelity: the in-app matrix names exact/approximated/omitted features per format.
+  // 57. File fidelity: the in-app matrix names exact/approximated/omitted features per format.
   runEditorAction('file.fidelity')
   await settle(150)
   const fidelityDialog = document.querySelector('[data-fidelity-dialog="open"]')

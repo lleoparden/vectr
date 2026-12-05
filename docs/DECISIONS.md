@@ -2848,3 +2848,9 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **PERF-01** closes for the accepted gate, not the original 10,000-primitive target. The owner asked to finish Phase 9; the 82–90 ms case stays in `PERFORMANCE.md` rather than being deleted. Culling and retained regions are not implemented.
 - **Accessibility** is a code/DOM and contrast audit plus existing packaged keyboard steps, not a WCAG conformance claim. The canvas has no screen-reader representation; that is a documented limit, not a hidden pass.
 - **Localization** is scaffolding: one English catalogue, interpolation, visible missing keys, fallback. Command labels and panels remain English; no translated catalogue is claimed.
+
+## 2026-12-02 - The compiler starts as a pure document transform
+
+- **One component per layer, no runtime:** the generated TSX imports nothing and targets React's automatic JSX runtime. The compiler returns code, component names, and warnings; the UI only writes the file.
+- **Tailwind first, CSS adjunct second:** geometry, size, fill, stroke, radius, and position become arbitrary Tailwind values. Inline CSS is limited to what Tailwind cannot express honestly: transforms, gradient backgrounds, shadows/blur, and text metrics.
+- **Warnings are part of the contract:** the generated header lists unsupported appearance, and the returned warnings are testable. Assets are referenced but not emitted; that is a named gap, not a silent broken image.

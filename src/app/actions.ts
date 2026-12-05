@@ -44,6 +44,7 @@ import { exportPdfFile } from './files/pdfExport.ts'
 import { importPdfFile } from './files/pdfImport.ts'
 import { exportAiFile } from './files/aiExport.ts'
 import { importAiFile } from './files/aiImport.ts'
+import { exportReactFile } from './files/reactExport.ts'
 import { assetRegistry } from '../state/assetRegistry.ts'
 import { childIndex, createGroup, createImage, type ShapeKind, type ShapeParams } from '../doc/document.ts'
 import { actualSize, canvasCenter, fitArtboard, fitRect, zoomByStep } from '../geom/viewport.ts'
@@ -2786,6 +2787,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'file.fidelity':
       workspaceStore.setFidelityOpen(true)
+      return
+    case 'file.exportReact':
+      void exportReactFile()
       return
     case 'file.placeLinked':
       void placeImageFromDialog(true)

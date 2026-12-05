@@ -29,5 +29,5 @@ console.log(`steps: ${steps.length}`)
 if (failed.length > 0) {
   for (const step of failed) console.error(`FAILED: ${step.name} (${step.detail})`)
 }
-if (reports.length !== 6 || steps.length !== 206 || failed.length > 0) process.exit(1)
+if (reports.length !== 6 || steps.length !== 207 || failed.length > 0) process.exit(1)
 console.log('packaged platform smoke passed')

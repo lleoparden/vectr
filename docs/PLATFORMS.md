@@ -1,24 +1,26 @@
 # Platform status
 
 Phase 9.4. Windows is the reference platform; macOS and Linux are proven by the **Platforms** workflow
-(`.github/workflows/platforms.yml`), which builds an unpacked app and runs the full 207-step packaged smoke with
-`--smoke=stress --smoke-exit --smoke-output=smoke.json`.
+(`.github/workflows/platforms.yml`), which builds an unpacked app and runs the full packaged smoke (209 steps at
+0.11.1) with `--smoke=stress --smoke-exit --smoke-output=smoke.json`.
 
 | Platform | Build | Packaged launch | Evidence |
 | --- | --- | --- | --- |
-| Windows x64 | NSIS installer, per-user | Reference; local + CI | 6 reports / 207 steps, [platforms-windows-0.11.0.json](evidence/platforms-windows-0.11.0.json) |
-| macOS arm64/x64 | DMG, ad-hoc signed | CI, packaged app | 6 reports / 207 steps, [platforms-macos-0.11.0.json](evidence/platforms-macos-0.11.0.json) |
-| Linux x64 | AppImage via `npm run package:linux`; unpacked app in CI | CI under Xvfb | 6 reports / 207 steps, [platforms-linux-0.11.0.json](evidence/platforms-linux-0.11.0.json) |
+| Windows x64 | NSIS installer, per-user | Reference; local + CI | 6 reports / 207 steps in the 0.11.0 capture, [platforms-windows-0.11.0.json](evidence/platforms-windows-0.11.0.json) |
+| macOS arm64/x64 | DMG, ad-hoc signed | CI, packaged app | 6 reports / 207 steps in the 0.11.0 capture, [platforms-macos-0.11.0.json](evidence/platforms-macos-0.11.0.json) |
+| Linux x64 | AppImage via `npm run package:linux`; unpacked app in CI | CI under Xvfb | 6 reports / 207 steps in the 0.11.0 capture, [platforms-linux-0.11.0.json](evidence/platforms-linux-0.11.0.json) |
 
-**CI run:** [Platforms #46854967727](https://github.com/lleoparden/vectr/actions/runs/46854967727) — all three jobs
-successful.
+**CI run:** [Platforms #47506257676](https://github.com/lleoparden/vectr/actions/runs/47506257676) at 0.11.1 —
+**6 reports / 209 steps**, all three jobs successful (Windows 1m37s, macOS 1m44s, Ubuntu 1m23s). The 0.11.0
+capture ([run #46854967727](https://github.com/lleoparden/vectr/actions/runs/46854967727)) is the JSON evidence in the
+table: 6 reports / 207 steps, all three jobs successful.
 
 ## What the platform run proves
 
 - The packaged app starts with its preload bridge, CanvasKit renderer, and image/font assets.
 - Six reports run: editor, files/recovery, text, UI, paths/files, and memory.
-- All 207 steps pass, including save/reopen and the file round-trips.
-- The main process writes the result to `smoke.json`; CI verifies six reports and 207 steps.
+- All 209 steps pass, including save/reopen and the file round-trips.
+- The main process writes the result to `smoke.json`; CI verifies six reports and 209 steps.
 
 ## Memory budgets by platform
 

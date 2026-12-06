@@ -21,7 +21,7 @@ primitive case is still recorded as the renderer limit; culling and retained reg
 - The packaged stress report builds 1,000 shapes plus 48 images, renders 0.25×/1×/2×/4× frames, saves, reopens,
   clears, and records working set at each step.
 - The renderer uses CanvasKit recorded pictures in buckets; thumbnails share the recorded scene rather than rebuilding it.
-- Platform runs (Windows/macOS/Linux) execute the same 207-step report; Linux uses a software-WebGL baseline.
+- Platform runs (Windows/macOS/Linux) execute the same 209-step report; Linux uses a software-WebGL baseline.
 
 ## Why this closes `PERF-01`
 

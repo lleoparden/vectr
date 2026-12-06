@@ -2,24 +2,27 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> starts Phase 10**: File ▸ Export React… turns the active artboard into one TSX component tree with
-Tailwind geometry and paint.
+**Vectr <version> finishes the Phase 10 asset pass**: File ▸ Export React… now writes the images a drawing uses as
+real files beside the TSX, paints gradients inside inline SVG shapes, and compiles group clipping masks.
 
 ### What changed
 
-- **One component per layer**, stable collision-safe names, groups compose child components, deterministic output.
-- **Tailwind first**: arbitrary position/size/background/border/radius classes; inline CSS only for transforms,
-  gradients, shadows, blur, and text metrics.
-- **Inline SVG** for lines, polygons, stars, arcs, and Bézier paths; rect/ellipse become `div`s.
-- **Explicit warnings** in the generated header for patterns/brushes/freeform/mesh fallbacks, stacks, masks, text on a
-  path, threaded/vertical text, and referenced-but-not-emitted image assets.
-- **No runtime**: the TSX imports nothing and targets React's automatic JSX runtime.
-- New **File ▸ Export React…** command.
+- **Image assets are emitted.** Each referenced image becomes `./assets/<sha256>.<png|jpg>` beside the chosen TSX;
+  the main process writes assets first and the TSX last, so a failure leaves the previous export intact. A missing
+  descriptor or unsupported MIME type refuses the export with a named error instead of a broken `src`.
+- **Gradients work inside inline SVG.** Line, polygon, star, arc, and path components emit `<defs>` and paint fills and
+  strokes with `url(#...)`, using the same bounding-box mapping as SVG export.
+- **Vector clipping masks compile.** A group's clip object becomes a deterministic `clipPath`, and the clip object is
+  not painted as a visible layer.
+- **Remaining image limits are explicit:** crop and raster masks, opacity masks, knockout groups, group rotation, text
+  gradients, group clip children, and line/open-arc clips warn in the generated header.
+- **No runtime**: the TSX still imports nothing and targets React's automatic JSX runtime. Components, names, and
+  Tailwind mapping are unchanged from 0.11.0.
 
 ### What is in this build
 
-Everything from **0.10.0** — Phase 9 complete in scope, Phase 8 file interchange, the editor, path, type, and
-appearance work before it.
+Everything from **0.11.0** — Phase 10.1's one-component-per-layer compiler and the editor, path, type, appearance,
+and file-interchange work before it.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -30,18 +33,19 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (522 tests); `npm run smoke` (207 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (531 tests); `npm run smoke` (209 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
-- Image assets are referenced at `./assets/<assetId>` but not emitted.
-- Fill/stroke stacks use the first layer; patterns, brushes, freeform/mesh fall back to solid; clip/mask/knockout and
-  group rotation warn.
+- Image crop and raster masks export the full asset and a warning; there is no cropped or masked copy yet.
+- Opacity masks, knockout groups, group rotation, and text gradients remain warnings.
+- A group used as a clip child and line/open-arc clip shapes warn instead of producing a `clipPath`.
+- Fill/stroke stacks use the first layer; patterns, brushes, freeform/mesh fall back to solid.
 - Text on a path, threaded text, and vertical text are exported as straight horizontal frames.
-- Export preview, round-trip comparison, and a generated support matrix remain Phase 10.2-10.4.
+- Export preview and round-trip comparison (10.3) and a generated support matrix (10.4) are still ahead.
 - Native `.ai`/EPS and font embedding remain deferred from Phase 8.
 
 </details>
@@ -49,10 +53,11 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **522 unit tests**, production build.
-- **207 packaged steps**, including writing a 21,679-byte TSX and checking `export function Drawing` and Tailwind
-  classes; the generated file parses with esbuild.
-- **93 artifact checks**; receipt `docs/evidence/artifact-0.11.0.json` matches the ASAR.
-- Contract/matrix: [`docs/COMPILER.md`](docs/COMPILER.md); artifact `docs/evidence/react-compiler-0.11.0.tsx`.
+- Typecheck, layer check, **531 unit tests** (including 13 compiler tests and syntactic TSX parsing), production build.
+- **209 packaged steps** (was 207), including a real File ▸ Export React run that writes a gradient path, a clipped
+  group, and an 89-byte PNG, reads the asset back, and finds `clipPath` and `url(#` in the TSX.
+- Generated TSX and asset receipt: `docs/evidence/react-assets-0.11.1.tsx`,
+  `docs/evidence/react-assets-0.11.1.json`.
+- Contract/matrix: [`docs/COMPILER.md`](docs/COMPILER.md).
 
 </details>

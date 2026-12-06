@@ -44,7 +44,8 @@ const attributes = (entries: Array<[string, string | null]>): string =>
     .map(([name, value]) => ` ${name}="${escapeXml(value ?? '')}"`)
     .join('')
 
-function transformFor(node: LayerNode): string | null {
+/** The SVG transform attribute a node's local transform maps to; shared with the compiler. */
+export function svgTransformFor(node: LayerNode): string | null {
   const { x, y, rotation, scaleX, scaleY } = node.transform
   const parts: string[] = []
   if (x !== 0 || y !== 0) parts.push(`translate(${number(x)} ${number(y)})`)
@@ -59,7 +60,7 @@ function transformFor(node: LayerNode): string | null {
   return parts.length === 0 ? null : parts.join(' ')
 }
 
-function gradientMarkup(gradient: FillGradient, id: string): string {
+export function svgGradientMarkup(gradient: FillGradient, id: string): string {
   const stops = gradient.stops
     .map((stop) => `<stop offset="${number(stop.offset)}" stop-color="${escapeXml(stop.color)}"/>`)
     .join('')
@@ -79,7 +80,7 @@ function fillPaint(style: Style, defs: string[], counter: { value: number }): Pa
   if (gradient !== null) {
     counter.value += 1
     const id = `gradient-${counter.value}`
-    defs.push(gradientMarkup(gradient, id))
+    defs.push(svgGradientMarkup(gradient, id))
     return { fill: `url(#${id})`, opacity: fillOpacity }
   }
   return { fill: layer?.color ?? style.fill, opacity: fillOpacity }
@@ -127,7 +128,7 @@ function pathData(anchors: PathNode['anchors'], closed: boolean, subpaths?: Path
 }
 
 function shapeMarkup(node: ShapeNode, style: Style, defs: string[], counter: { value: number }): string {
-  const transform = transformFor(node)
+  const transform = svgTransformFor(node)
   const fill = fillPaint(style, defs, counter)
   const common: Array<[string, string | null]> = [
     ['transform', transform],
@@ -175,7 +176,7 @@ function shapeMarkup(node: ShapeNode, style: Style, defs: string[], counter: { v
 function textMarkup(node: TextNode, style: Style): string {
   const anchor = node.align === 'center' ? 'middle' : node.align === 'right' ? 'end' : 'start'
   const x = node.align === 'center' ? node.width / 2 : node.align === 'right' ? node.width : 0
-  const transform = transformFor(node)
+  const transform = svgTransformFor(node)
   return `<text${attributes([
     ['transform', transform],
     ['x', number(x)],
@@ -196,7 +197,7 @@ function nodeMarkup(node: LayerNode, defs: string[], counter: { value: number },
       .filter((child) => !skip.has(child.id))
       .map((child) => nodeMarkup(child, defs, counter, depth + 1))
       .join('')
-    const transform = transformFor(node)
+    const transform = svgTransformFor(node)
     return `<g${attributes([
       ['transform', transform],
       ['opacity', (node.opacity ?? 1) < 1 ? number(node.opacity ?? 1) : null],

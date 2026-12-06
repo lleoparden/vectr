@@ -78,6 +78,23 @@ declare global {
         | { ok: true; canceled: false; path: string }
         | { ok: false; code: string; message: string }
       >
+      /** React export (Phase 10.2): the TSX plus the image assets it references. */
+      exportReact: (payload: {
+        suggestedName?: string
+        content: string
+        assets: Array<{ fileName: string; bytes: Uint8Array }>
+        /** Automated runs only; the UI omits it so the dialog appears. */
+        path?: string
+      }) => Promise<
+        | { ok: true; canceled: true }
+        | {
+            ok: true
+            canceled: false
+            path: string
+            assets: Array<{ fileName: string; path: string; byteLength: number }>
+          }
+        | { ok: false; code: string; message: string }
+      >
       readTextAt: (filePath: string) => Promise<{ ok: true; content: string } | { ok: false; code: string; message: string }>
       importSvg: (payload?: { path?: string }) => Promise<
         | { ok: true; canceled: true }

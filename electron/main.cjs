@@ -316,6 +316,57 @@ app.whenReady().then(() => {
     }
   })
 
+  /**
+   * React export (Phase 10.2): the TSX plus the image assets it references. Assets are
+   * content-addressed, written first, and the TSX last, so a failure keeps the previous file.
+   */
+  ipcMain.handle('file:export-react', async (_event, payload) => {
+    const settings = payload || {}
+    let filePath = typeof settings.path === 'string' && settings.path !== '' ? settings.path : null
+    if (filePath === null) {
+      const result = await dialog.showSaveDialog(mainWindow, {
+        title: 'Export React component',
+        defaultPath: settings.suggestedName || 'Drawing.tsx',
+        filters: [{ name: 'React component', extensions: ['tsx'] }],
+      })
+      if (result.canceled || !result.filePath) return { ok: true, canceled: true }
+      filePath = result.filePath
+    }
+    const entries = Array.isArray(settings.assets) ? settings.assets : []
+    if (entries.length > 1024) {
+      return { ok: false, code: 'invalid-asset', message: 'A React export may carry at most 1024 assets.' }
+    }
+    for (const entry of entries) {
+      const fileName = entry && typeof entry.fileName === 'string' ? entry.fileName : ''
+      if (!/^[a-f0-9]{64}\.(png|jpg)$/.test(fileName)) {
+        return { ok: false, code: 'invalid-asset', message: `Asset file name ${fileName} is not content-addressed.` }
+      }
+      if (!(entry.bytes instanceof Uint8Array) || entry.bytes.byteLength === 0) {
+        return { ok: false, code: 'invalid-asset', message: `Asset ${fileName} has no bytes.` }
+      }
+    }
+    try {
+      const assetDirectory = path.join(path.dirname(filePath), 'assets')
+      const written = []
+      if (entries.length > 0) await fs.promises.mkdir(assetDirectory, { recursive: true })
+      for (const entry of entries) {
+        const target = path.join(assetDirectory, entry.fileName)
+        if (!fs.existsSync(target)) {
+          const temporary = `${target}.tmp`
+          await fs.promises.writeFile(temporary, Buffer.from(entry.bytes))
+          await fs.promises.rename(temporary, target)
+        }
+        written.push({ fileName: entry.fileName, path: target, byteLength: entry.bytes.byteLength })
+      }
+      const temporary = `${filePath}.tmp`
+      await fs.promises.writeFile(temporary, String(settings.content ?? ''), 'utf8')
+      await fs.promises.rename(temporary, filePath)
+      return { ok: true, canceled: false, path: filePath, assets: written }
+    } catch (cause) {
+      return failure(cause)
+    }
+  })
+
   ipcMain.handle('file:read-text-at', async (_event, filePath) => {
     try {
       return { ok: true, content: await fs.promises.readFile(String(filePath), 'utf8') }

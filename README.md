@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.11.1-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.1)
+[![Release](https://img.shields.io/badge/release-v0.11.2-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.2)
 
 </div>
 
@@ -53,11 +53,11 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phases 7, 8, and 9 are complete in scope. Phase 10 has shipped its component compiler, image asset output, SVG gradients, and clipping masks; preview and the generated support matrix remain.**
+**Phases 7, 8, and 9 are complete in scope. Phase 10 has shipped its component compiler, image asset output, SVG gradients, clipping masks, and the export preview with round-trip comparison; the generated support matrix remains.**
 
 | Area | State |
 | --- | --- |
-| Document, undo/redo, autosave, recovery | Shipped, 531 tests |
+| Document, undo/redo, autosave, recovery | Shipped, 538 tests |
 | Tools, transforms, rotation, zoom | Shipped as state machines |
 | Paint: fills, strokes, gradients, blends, swatches | Shipped: stacked fills/strokes with per-layer gradients, pattern swatches and fills, symbols and instances, Recolour Artwork, caps, joins, dashes, alignment, width profiles, sixteen blend modes, CMYK/spot swatches |
 | Appearance | Shipped: drop shadow, blur, glow, a reorderable effect stack, a seven-preset Effect Gallery, appearance stacks, and per-layer gradients |
@@ -119,9 +119,9 @@ npm run package:win   # optional: build the installer into release/
 
 ```bash
 npm run typecheck    # tsc --noEmit
-npm test             # 531 unit tests + layer rule + UI standards
+npm test             # 538 unit tests + layer rule + UI standards
 npm run build        # vite build
-npm run smoke        # packaged evidence: 209 steps across six reports
+npm run smoke        # packaged evidence: 212 steps across six reports
 ```
 
 `npm run smoke` launches the packaged app and drives it with real input — text editing, undo, recovery, hit testing, the wheel, a rotation drag, the panels. If it fails with `Cannot read properties of undefined (reading 'whenReady')`, the shell has `ELECTRON_RUN_AS_NODE=1` set; clear it for the run (`$env:ELECTRON_RUN_AS_NODE=''` in PowerShell) — that is not a Vectr bug.

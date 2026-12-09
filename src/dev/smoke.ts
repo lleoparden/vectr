@@ -13,7 +13,7 @@
 import { createEllipse, createGroup, createPath, createRect, createText, findNode, worldBounds } from '../doc/document.ts'
 import { cornerAnchor } from '../geom/path.ts'
 import { localToScene } from '../doc/pathEdit.ts'
-import { nodeSize, type LayerNode } from '../doc/types.ts'
+import { nodeSize, type LayerNode, type LeafNode } from '../doc/types.ts'
 import { hitTest, hierarchySelection, lassoHitTest, marqueeHitTest } from '../doc/hitTest.ts'
 import { unionBounds } from '../doc/transform.ts'
 import { rotatePoint, scaleFactors, scaledTransform } from '../geom/transform.ts'
@@ -3296,9 +3296,61 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
         reactRead.content.includes('clipPath: "url(#clip-'),
       reactRead.ok === true ? 'gradient and clip markup present' : 'no file',
     )
+
+    // 57. React export preview (Phase 10.3): the real command opens the dialog, the compiled scene
+    // matches the document with no round-trip differences, and the per-layer report is visible.
+    runEditorAction('file.previewReact')
+    await settle(200)
+    const reactPreview = document.querySelector('[data-react-preview="open"]')
+    const reactOutcomes = reactPreview?.querySelectorAll('[data-react-preview-outcome]').length ?? 0
+    record(
+      'React preview opens with the source, the compiled scene, and per-layer outcomes',
+      reactPreview !== null &&
+        reactPreview.querySelector('[data-react-preview-source]') !== null &&
+        reactPreview.querySelector('[data-react-preview-scene]') !== null &&
+        reactPreview.querySelector('[data-react-preview-copy]') !== null &&
+        reactPreview.querySelector('[data-react-preview-export]') !== null &&
+        reactOutcomes === 4 &&
+        (reactPreview.textContent ?? '').includes('4 exact'),
+      reactPreview === null ? 'no dialog' : `${reactOutcomes} outcome row(s)`,
+    )
+    const reactRoundTrip = reactPreview?.querySelector('[data-react-preview-roundtrip="clean"]')
+    record(
+      'React preview round trip finds no differences',
+      reactRoundTrip != null && (reactRoundTrip.textContent ?? '').includes('0 differences'),
+      reactRoundTrip == null ? 'no round trip' : (reactRoundTrip.textContent ?? '').trim(),
+    )
+    Array.from(reactPreview?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+      .find((button) => button.textContent?.trim() === 'Close')
+      ?.click()
+    await settle(80)
+
+    // A pattern layer makes the preview name an approximation, not just count components.
+    const previewPattern = createRect('Pattern preview', 80, 220, 60, 40) as LeafNode
+    previewPattern.style.patternId = 'missing-pattern'
+    documentStore.dispatch({
+      type: 'insertNodes',
+      parentId: reactRoot.id,
+      index: 0,
+      nodes: [previewPattern],
+    })
+    runEditorAction('file.previewReact')
+    await settle(200)
+    const reactPreviewApproximate = document.querySelector('[data-react-preview-outcome="approximate"]')
+    record(
+      'React preview reports approximate layers with their reasons',
+      reactPreviewApproximate !== null &&
+        (reactPreviewApproximate.textContent ?? '').includes('Pattern preview') &&
+        (reactPreviewApproximate.textContent ?? '').includes('Pattern fills'),
+      reactPreviewApproximate === null ? 'no approximate row' : 'pattern row present',
+    )
+    Array.from(document.querySelectorAll<HTMLButtonElement>('[data-react-preview="open"] button'))
+      .find((button) => button.textContent?.trim() === 'Close')
+      ?.click()
+    await settle(80)
   }
 
-  // 57. File fidelity: the in-app matrix names exact/approximated/omitted features per format.
+  // 58. File fidelity: the in-app matrix names exact/approximated/omitted features per format.
   runEditorAction('file.fidelity')
   await settle(150)
   const fidelityDialog = document.querySelector('[data-fidelity-dialog="open"]')

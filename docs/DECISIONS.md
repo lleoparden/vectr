@@ -2537,7 +2537,7 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   the single stroke; the renderer had never actually wired it, and the same was true of cap/join/dash. The fix is in
   this slice because per-layer controls would otherwise be controls over nothing.
 - **Signature covers stacks:** `contentSignature` now includes `fills` and `strokes`. It previously did not, so a stack
-  edit changed the document without repainting — the gradient-cache bug again, and the reason a per-layer control must
+  edit changed the document without repainting â€” the gradient-cache bug again, and the reason a per-layer control must
   come with a signature test.
 - **Reorder is arrows, not drag:** Appearance rows have up/down buttons. Drag-reordering inside a panel is a larger
   interaction (pointer capture, drop indicators, keyboard parity) and is a deliberate divergence from Illustrator,
@@ -2549,7 +2549,7 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   `maskInverted` for Invert Mask. This mirrors `clipChildId`, persists without a second mask tree, and lets a mask and
   a clip coexist. The mask object keeps its style and transform and is not painted on its own.
 - **Solid fill means one luminance:** instead of a spatial luma filter, the scene resolves the mask to one `luma` value
-  (fill luminance × the mask object's opacity) plus its outline. That is exactly Illustrator's rule for a solid mask
+  (fill luminance Ã— the mask object's opacity) plus its outline. That is exactly Illustrator's rule for a solid mask
   and keeps the renderer's job small. Gradients/fill stacks are a declared gap, not a silent approximation.
 - **The group composites into the mask field:** CanvasKit's `ColorFilter.MakeLuma` returned an unusable alpha in this
   build (white produced alpha 1/255), and Skia blend modes only affect drawn geometry, so a DstIn path cannot erase
@@ -2559,7 +2559,7 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Hit testing ignores mask alpha:** a masked-out point still selects the object; clipping already follows its path,
   but mask luminance is continuous, so a threshold would be a new, arbitrary rule. Recorded as a limit.
 - **Clipping masks were not wired:** the Phase 2.8 catalog claim was true of the model and renderer but not of the
-  action hub — no case handled `object.makeClip`. The shared mask planner now backs both, and both menu commands act.
+  action hub â€” no case handled `object.makeClip`. The shared mask planner now backs both, and both menu commands act.
 
 ## 2026-11-29 - Per-layer gradients belong to the layer
 
@@ -2678,7 +2678,7 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 
 ## 2026-11-30 - Symbol sets are grid groups, not a sprayer
 
-- **A set is a normal group of instances:** placing a set creates a wrapper group with rows × columns snapshot
+- **A set is a normal group of instances:** placing a set creates a wrapper group with rows Ã— columns snapshot
   instances at the active artboard centre, so layers, transforms, ungroup, and undo need no new model. The dialog
   exposes Rows, Columns, and Gap.
 - **Grids only:** Illustrator's Symbol Sprayer and the symbol-set editing tools are separate interaction projects. The
@@ -2714,7 +2714,7 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Phase close:** Phase 7 shipped in slices 0.6.6 through 0.7.9; with the last 7.5 feature the phase closes at
   **0.8.0**. Earlier phase/slice numbering (0.7.2/0.7.3) could not survive multi-slice phases once 0.7.5 was used for
   Recolour; the release gate's phase-close minor bump is the authority.
-- **Regular-grid mesh:** `Style.mesh` is rows × columns colour nodes evenly spaced in the object's box, sampled
+- **Regular-grid mesh:** `Style.mesh` is rows Ã— columns colour nodes evenly spaced in the object's box, sampled
   bilinearly. Arbitrary mesh lines, warping, and per-patch Bezier handles are not modelled; they would need a mesh
   topology and a direct-manipulation editor. The limit is recorded instead of pretending a full Illustrator mesh.
 - **Raster field:** like freeform, mesh samples into a bounded 96x96 image cached by definition. Precedence is fill
@@ -2845,7 +2845,7 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 
 ## 2026-12-02 - Phase 9 closes in scope with three named limits
 
-- **PERF-01** closes for the accepted gate, not the original 10,000-primitive target. The owner asked to finish Phase 9; the 82–90 ms case stays in `PERFORMANCE.md` rather than being deleted. Culling and retained regions are not implemented.
+- **PERF-01** closes for the accepted gate, not the original 10,000-primitive target. The owner asked to finish Phase 9; the 82â€“90 ms case stays in `PERFORMANCE.md` rather than being deleted. Culling and retained regions are not implemented.
 - **Accessibility** is a code/DOM and contrast audit plus existing packaged keyboard steps, not a WCAG conformance claim. The canvas has no screen-reader representation; that is a documented limit, not a hidden pass.
 - **Localization** is scaffolding: one English catalogue, interpolation, visible missing keys, fallback. Command labels and panels remain English; no translated catalogue is claimed.
 
@@ -2862,3 +2862,10 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Gradients are defined in the same inline SVG as the shape.** Path, line, polygon, star, and arc components emit `<defs>` and paint with `fill="url(#...)"` or `stroke="url(#...)"`, using the SVG exporter's object-bounding-box mapping and the first fill/stroke layer the rest of the compiler already reads. Text gradients remain a named warning because a `<p>` cannot carry an SVG paint server.
 - **Clipping uses the exporter's leaf transform, with the renderer gap named.** A group's `clipChildId` becomes a `clipPath` built from the clip child's real geometry and `translate/scale/rotate`; the clip child is not painted as a component. The canvas clip outline currently ignores clip-child rotation, so the exported clip can differ from the canvas in exactly that case. That pre-existing renderer gap is recorded rather than silently fixed in the compiler, and pixel comparison belongs to 10.3.
 - **Image crop and raster masks stay warned.** The full asset is emitted and the warning names the loss, because exporting a cropped copy or a mask composite would change the document/asset contract and needs its own slice.
+
+## 2026-12-09 - The preview is a value preview and the round trip is our own reader
+
+- **The preview renders emitted values, not generated code.** The dialog rebuilds the parsed scene with React elements and inline CSS from the classes the compiler writes. Executing the generated TSX or relying on the app's Tailwind build would need arbitrary-class generation and a runtime sandbox; neither is worth the risk, and the panel says the developer's own Tailwind build resolves the real classes.
+- **The round-trip reader is constrained to Vectr's output grammar.** `reactRoundTrip.ts` parses exported functions, one returned JSX expression, quoted class/style values, text children, component references, and inline SVG without eval, a DOM, or the TypeScript parser. It reports `{ component, field, expected, actual }` and a named parse error; it is not a general TSX parser.
+- **Outcomes are attributed from the compiler's own warnings.** `CompileResult.outcomes` records `exact`, `approximate`, or `omitted` per component while emitting, so the dialog cannot invent a second fidelity model; the emitted `code` stays byte-identical and a golden test pins the 0.11.1 evidence file.
+- **The source snapshot is the canvas renderer's own picture.** A read-only `renderArtboard` draws the recorded buckets into a capped offscreen surface while the dialog is open; it mutates no document state and is disposed with the surface.

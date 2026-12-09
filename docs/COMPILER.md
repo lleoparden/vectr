@@ -1,7 +1,8 @@
 # React + Tailwind compiler
 
-Phase 10.1-10.2 contract and support matrix. Vectr turns the **active artboard** into one TSX file with one
-exported component per visible layer; groups compose child components.
+Phase 10.1-10.3 contract and support matrix. Vectr turns the **active artboard** into one TSX file with one
+exported component per visible layer; groups compose child components, and a preview shows the compiled scene,
+per-layer fidelity, and a read-back of the emitted TSX.
 
 ## Contract
 
@@ -15,8 +16,23 @@ exported component per visible layer; groups compose child components.
 - **Assets are emitted beside the TSX.** Images reference `./assets/<hash>.<png|jpg>`, derived from the content id
   and MIME type; the desktop bridge writes those bytes first and the TSX last. A missing descriptor or bytes refuses
   the whole export with a named error, and the compiler itself stays a pure document transform.
+- **Preview and round trip.** File ▸ Preview React Export… shows the active artboard beside the compiled scene,
+  lists one outcome per exported component (`exact`, `approximate`, or `omitted`) with the warnings that caused it,
+  and reads the emitted TSX back to compare component names, positions, sizes, text, asset paths, fills, and SVG
+  geometry. The reader is a parser for Vectr's own output: it never evaluates the TSX, imports no DOM, and reports a
+  named parse error instead of crashing. The preview is a **value preview**; the developer's Tailwind build resolves
+  the generated classes in the real app.
 
-## Support matrix (0.11.1)
+## Outcome vocabulary
+
+- **Exact:** every visible property of the layer maps without loss.
+- **Approximate:** the layer is emitted, but at least one property is named as different (first fill/stroke layer,
+  pattern/brush/mesh fallback, crop, text path, threaded/vertical text, group rotation, unsupported clip shape,
+  stroke gradient fallback, and the effects that ride on the wrapper).
+- **Omitted:** the layer has no usable mapping (an image with no exportable asset descriptor, or a node type with no
+  mapping yet).
+
+## Support matrix (0.11.2)
 
 | Capability | Mapping | Status |
 | --- | --- | --- |
@@ -41,7 +57,6 @@ exported component per visible layer; groups compose child components.
 
 ## What comes next
 
-- Export preview and a round-trip comparison against the canvas (10.3).
 - A per-capability support matrix generated from the same analysis as File Fidelity (10.4).
 - Image crop and raster-mask export, opacity-mask/knockout export, group rotation, and text gradients remain named
   warnings until a later slice maps them.

@@ -114,7 +114,7 @@ Contract in [COMPILER.md](COMPILER.md). Phase 10 turns the active artboard into 
 | --- | --- |
 | 10.1 Component compiler | **Complete in scope** (0.11.0): one exported component per layer, groups compose, deterministic TSX with Tailwind geometry/paint and inline CSS adjuncts; images referenced with warnings; File > Export React… |
 | 10.2 Asset output + gradients/clips in SVG | **Complete in scope** (0.11.1): content-addressed image files beside the TSX, inline-SVG gradient defs for vector paint, and group clipping masks as `clipPath`; crop, raster masks, and opacity masks stay named warnings |
-| 10.3 Preview and round-trip comparison | Not started |
+| 10.3 Preview and round-trip comparison | **Complete** (0.11.2): a Preview React Export dialog shows the compiled result, per-layer exact/approximate/omitted outcomes, and a TSX read-back comparison against the document |
 | 10.4 Compiler support matrix | Started as the human matrix in `COMPILER.md`; generated matrix not built |
 
 ## Phase 10.2 - asset output, SVG gradients, and clipping masks (complete in scope, 0.11.1)
@@ -200,6 +200,108 @@ and a TSX-last write contain it; the unit tests pin the naming and the smoke run
 slice is additive to the compiler and rolls back by reverting the branch. The clip-path CSS mapping is proven by
 markup and packaged file evidence in this slice; the pixel-level comparison belongs to 10.3 and is named as
 residual doubt, not claimed.
+
+## Phase 10.3 - export preview and round-trip comparison (complete, 0.11.2)
+
+**Tracking:** epic [#14](https://github.com/lleoparden/vectr/issues/14), sub-issue
+[#254](https://github.com/lleoparden/vectr/issues/254). Branch `feat/react-preview`, based on `main` at 0.11.1.
+10.3 closes as **0.11.2** (patch bump).
+
+**Problem.** The compiler is only inspectable after the fact: a developer exports a file, opens it elsewhere, and
+learns from the generated header what changed. There is no way to see the mapping loss per layer before writing,
+and nothing proves that the emitted TSX still represents the document after the emission code changes. "Preview and
+round-trip comparison against the source document" is the Phase 10 exit requirement and the remaining raw edge of
+the compiler experience.
+
+**Proposed scope (option A: analysis, preview, and read-back).**
+
+1. **A compiler analysis model, without changing the output.**
+   - While compiling, record a `ReactScene`: one entry per exported component with its node id, layer name and type,
+     box (`x`, `y`, `width`, `height`), emitted tag (`div`, `p`, `img`, `svg`), class tokens, inline style entries,
+     text content, SVG fragment, asset file name, child component names, and an outcome of `exact`,
+     `approximate`, or `omitted` with the reasons that produced it.
+   - Outcomes come from the existing warning decisions, attributed to the node that caused them (crop, raster
+     mask, first fill/stroke layer, pattern/brush/mesh fallback, text on a path/threaded/vertical/text gradient,
+     opacity mask, knockout, group rotation, clip limitations, missing asset).
+   - `CompileResult.code` stays **byte-identical**; a golden test compiles the 0.11.1 evidence document and compares
+     against `docs/evidence/react-assets-0.11.1.tsx` so preview work cannot silently change what users receive.
+2. **A round-trip reader.**
+   - New `src/file/reactRoundTrip.ts` (L3, pure, no DOM, no eval, no `typescript` import) reads the emitted TSX with
+     a parser constrained to the grammar this compiler writes: exported functions, one JSX expression, quoted
+     `className` strings, inline style objects, text children, and SVG fragments.
+   - It reconstructs a normalized scene and compares it with the analysis model: component count, names, tags, box
+     values, style entries, text, asset `src`, child order, and SVG element geometry attributes. Differences are
+     returned as `{ component, field, expected, actual }`; an unparseable shape is a named difference, never a
+     crash.
+   - This proves emitter and analysis agree, and it catches a wrong class or dropped attribute without executing
+     generated code.
+3. **The preview dialog.**
+   - A new command `file.previewReact` ("Preview React Export…") in the File menu after Export React…, opening
+     `ReactPreviewDialog` through the workspace store, with the same focus trap/Escape behaviour as File Fidelity.
+   - Left: a snapshot of the active artboard from the existing CanvasKit renderer, so it shows what the canvas
+     actually draws. Right: the compiled scene rendered as React elements with inline CSS built from the same values
+     the classes encode. No `dangerouslySetInnerHTML`, no eval, no execution of generated TSX; the panel says the
+     preview shows emitted values while the developer's Tailwind build resolves the classes.
+   - Below: per-component outcome rows with reasons, warning list, and a round-trip summary ("parsed back: N
+     components, 0 differences") that lists any difference. Actions: Copy TSX, Export…, Close.
+   - The renderer gains one read-only method to draw the active artboard into an offscreen surface (clipped to the
+     artboard bounds, capped size) for the snapshot; it uses the same recorded pictures as the canvas, mutates no
+     document state, and imports no React.
+4. **Tests and evidence.**
+   - Analysis outcomes for pattern, crop, raster-mask, text-path, threaded/vertical text, group rotation, opacity
+     mask, knockout, and clip-history fixtures.
+   - Round-trip: zero differences for the evidence document; tampering one `left-[...]`, one fill, one text run, and
+     one asset `src` is caught with the exact component/field; malformed markup yields a named difference.
+   - Golden TSX equality with 0.11.1.
+   - Packaged smoke: open the dialog through the real command, assert component and outcome counts, round-trip zero,
+     copy, and close; record the dialog screenshot and a JSON summary under `docs/evidence/react-preview-0.11.2.*`.
+   - `npm run typecheck`, `npm test`, `npm run build`, `npm run smoke`, all three Platforms jobs.
+5. **Docs and release.**
+   - `docs/COMPILER.md` gains the preview/round-trip contract and the outcome vocabulary; `docs/PROGRESS.md`,
+     `docs/PLAN.md`, `docs/DECISIONS.md` (preview is value preview, not code execution; artboard snapshot policy),
+     `docs/PARITY_CATALOG.md` (compiler preview/round-trip), `docs/RELEASES.md`, README/site current state, and
+     `package.json` 0.11.2.
+
+**Alternatives considered.** Option B keeps the dialog and per-layer outcomes but drops the TSX reader, comparing
+the analysis model with the source document directly; it is smaller and still useful, but it cannot catch an
+emission bug because it never looks at the emitted file. Option C shows the generated code and warnings only; it is
+the smallest and does not satisfy "round-trip comparison" in any real sense.
+
+**Likely files.** `src/file/react.ts` (analysis recording; optional `src/file/reactAnalysis.ts`), new
+`src/file/reactRoundTrip.ts`, `src/render/EditorRenderer.ts` (artboard snapshot), new
+`src/app/shell/ReactPreviewDialog.tsx`, `src/app/files/reactExport.ts` (shared compile options), `src/app/actions.ts`,
+`src/app/commands/registry.ts`, `src/app/menus/menuModel.ts`, `src/state/workspaceStore.ts`, `src/app/App.tsx`,
+`tests/reactCompiler.test.ts` and a new `tests/reactRoundTrip.test.ts`, `src/dev/smoke.ts`, and the docs above.
+
+**Boundaries.** The document model, commands that mutate documents, history, persisted format, and geometry are
+unchanged. The compiler remains L3 and stays a pure document transform; the dialog is L6; no new dependency; no TSX
+is executed. The renderer remains React-free and never mutates the document.
+
+**Acceptance.** The dialog opens from File ▸ Preview React Export…, matches the real export for the evidence
+document, reports every mapping loss per layer, and reports zero round-trip differences on that document; a
+deliberately broken emission is reported as a difference. Existing exports are byte-identical to 0.11.1. All checks
+and the packaged run pass on all three platforms.
+
+**Explicit non-goals.** Executing the TSX, bundling Tailwind or generating its theme, pixel-diff overlays, the
+generated support matrix (10.4), multi-artboard component trees, asset pruning, image crop/raster-mask export,
+opacity-mask/knockout/group-rotation/text-gradient export, and any document-format change.
+
+**Risks and rollback.** The reader is the risk: it could drift from the emitter or become a second grammar. It is
+constrained to our own output, tamper-tested, and reports differences instead of guessing; the golden TSX test
+keeps emission frozen. The preview is a value preview and is labelled as one, so it cannot be mistaken for a
+browser render. The snapshot is capped and created only while the dialog is open, so memory stays bounded. The
+slice is additive and rolls back by reverting the branch; no document or asset file is touched.
+
+**Outcome and evidence (0.11.2).** `CompileResult` now returns `outcomes`; `src/file/reactRoundTrip.ts` reads the
+emitted TSX and compares it with the document; File ▸ Preview React Export renders the artboard and compiled scene
+with the outcome table and round-trip status. `tests/reactRoundTrip.test.ts` adds 7 tests (clean round trip, the
+0.11.1 golden file, outcome attribution for pattern/rotation/missing assets and for crop, raster mask, text path,
+vertical text, opacity mask, and knockout, three tamper cases, and malformed markup); the suite is **538 tests**.
+`npm run typecheck`, `npm run build`, and `npm run smoke` pass with **212 packaged steps** (was 209); the packaged run
+opens the real dialog, reports four exact components and zero differences, then names a pattern layer's
+approximation and reason. The 0.11.1 evidence TSX is byte-identical and remains the frozen emission record. The dialog
+screenshot and packaged summary are `docs/evidence/react-preview-0.11.2.png` and
+`docs/evidence/react-preview-0.11.2.json`.
 
 ## Phase 2 history (complete, for reference)
 

@@ -58,6 +58,7 @@ export const MENU_BAR: MenuSpec[] = [
       { kind: 'separator' },
       command('file.fidelity'),
       command('file.exportReact'),
+      command('file.previewReact'),
       { kind: 'separator' },
       command('file.recover'),
     ],

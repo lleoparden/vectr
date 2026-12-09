@@ -19,8 +19,8 @@ table: 6 reports / 207 steps, all three jobs successful.
 
 - The packaged app starts with its preload bridge, CanvasKit renderer, and image/font assets.
 - Six reports run: editor, files/recovery, text, UI, paths/files, and memory.
-- All 209 steps pass, including save/reopen and the file round-trips.
-- The main process writes the result to `smoke.json`; CI verifies six reports and 209 steps.
+- All 212 steps pass, including save/reopen and the file round-trips.
+- The main process writes the result to `smoke.json`; CI verifies six reports and the expected step count.
 
 ## Memory budgets by platform
 

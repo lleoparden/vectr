@@ -1,6 +1,26 @@
 # Progress
 
 
+## Phase 10.3: export preview and round-trip comparison (2026-12-09)
+
+- **File ▸ Preview React Export…** opens the active artboard beside a value preview of the compiled scene, with one
+  `exact`/`approximate`/`omitted` outcome per exported component and the warnings that caused it. The preview renders
+  emitted values inline, never executes the generated TSX, and says the developer's Tailwind build resolves the real
+  classes.
+- **Round trip against the document.** A constrained reader (`src/file/reactRoundTrip.ts`, L3, no DOM/eval/TypeScript
+  parser) reads the emitted TSX and compares component names, positions, sizes, text, asset paths, fills, and SVG
+  geometry. A clean document reports zero differences; a tampered class, fill, text run, asset path, or malformed
+  markup is reported by component and field, never trusted.
+- **Output is frozen.** `CompileResult` gains `outcomes`; a golden test compiles the 0.11.1 evidence scene and
+  compares byte-for-byte with `docs/evidence/react-assets-0.11.1.tsx`. The renderer gains one read-only
+  `renderArtboard` snapshot that draws the existing recorded buckets into a capped offscreen surface.
+- **Evidence:** **538 unit tests** (7 new round-trip tests, including attribution for crop, raster mask, text on a
+  path, vertical text, opacity mask, and knockout), `npm run typecheck`, `npm run build`, and `npm run smoke`
+  pass with **212 packaged steps** (was 209). The packaged run opens the real dialog, finds the source snapshot and
+  compiled scene, reports four exact components and zero round-trip differences, then adds a pattern layer and names
+  its approximation and reason. Contract and outcome vocabulary: `docs/COMPILER.md`; the release is **0.11.2**.
+  Evidence files: `docs/evidence/react-preview-0.11.2.png` (dialog) and `.json` (counts and assertions).
+
 ## Phase 10.2: asset output, SVG gradients, and clipping masks (2026-12-05)
 
 - **Images are emitted, not just referenced.** File > Export React writes content-addressed files to `./assets/`

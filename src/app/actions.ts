@@ -2791,6 +2791,9 @@ export function runEditorAction(id: EditorActionId): void {
     case 'file.exportReact':
       void exportReactFile()
       return
+    case 'file.previewReact':
+      workspaceStore.setReactPreviewOpen(true)
+      return
     case 'file.placeLinked':
       void placeImageFromDialog(true)
       return

@@ -409,6 +409,54 @@ export class EditorRenderer {
     }
   }
 
+  /**
+   * Renders one artboard into a PNG data URL for the React export preview (Phase 10.3).
+   *
+   * It draws the same recorded bucket pictures the canvas draws, clipped to the artboard, into an
+   * offscreen surface capped at `maxSize`. It reads no React and mutates no document state; the
+   * caller creates it only while the dialog is open, so the allocation is bounded and released
+   * with the surface.
+   */
+  renderArtboard(artboardId: string | null, maxSize: number): string | null {
+    const artboard =
+      this.artboards.find((candidate) => candidate.id === artboardId) ?? this.artboards[0]
+    if (artboard === undefined) return null
+    const scale = Math.min(
+      maxSize / Math.max(artboard.width, 1),
+      maxSize / Math.max(artboard.height, 1),
+      1,
+    )
+    const width = Math.max(1, Math.round(artboard.width * scale))
+    const height = Math.max(1, Math.round(artboard.height * scale))
+    const surface = this.kit.MakeSurface(width, height)
+    if (surface === null) return null
+    try {
+      const canvas = surface.getCanvas()
+      canvas.clear(this.kit.TRANSPARENT)
+      canvas.save()
+      canvas.scale(scale, scale)
+      canvas.translate(-artboard.x, -artboard.y)
+      canvas.drawRect(
+        this.kit.XYWHRect(artboard.x, artboard.y, artboard.width, artboard.height),
+        this.paintFor('fill', '#ffffff', 0, 1),
+      )
+      for (const bucket of this.buckets) {
+        if (bucket.picture === null) this.recordBucket(bucket)
+        if (bucket.picture !== null) canvas.drawPicture(bucket.picture)
+      }
+      canvas.restore()
+      const image = surface.makeImageSnapshot()
+      const bytes = image.encodeToBytes()
+      image.delete()
+      if (bytes === null) return null
+      return `data:image/png;base64,${base64FromBytes(bytes)}`
+    } catch {
+      return null
+    } finally {
+      surface.dispose()
+    }
+  }
+
   /** Measured box for a text node (issue #16). The editor uses this so selection bounds match
    * the glyphs that are actually drawn; it returns null when no font is loaded, and callers
    * fall back to the shared estimate.
@@ -1723,8 +1771,8 @@ function ellipsePolygon(width: number, height: number): Array<{ x: number; y: nu
   return points
 }
 
-/** Base64 for the thumbnail data URLs; chunked so a larger encode cannot blow the call stack. */
-function base64FromBytes(bytes: Uint8Array): string {
+/** Base64 for thumbnail/preview data URLs; chunked so a larger encode cannot blow the call stack. */
+export function base64FromBytes(bytes: Uint8Array): string {
   let binary = ''
   const chunk = 0x8000
   for (let index = 0; index < bytes.length; index += chunk) {

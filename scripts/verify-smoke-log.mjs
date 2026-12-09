@@ -1,5 +1,5 @@
 /**
- * Verifies a packaged platform smoke result: six reports, 209 steps, all passing.
+ * Verifies a packaged platform smoke result: six reports, 212 steps, all passing.
  * Accepts the JSON written by `--smoke-output` or a captured log with `[vectr-*]` lines.
  * Usage: node scripts/verify-smoke-log.mjs smoke.json
  */
@@ -29,5 +29,5 @@ console.log(`steps: ${steps.length}`)
 if (failed.length > 0) {
   for (const step of failed) console.error(`FAILED: ${step.name} (${step.detail})`)
 }
-if (reports.length !== 6 || steps.length !== 209 || failed.length > 0) process.exit(1)
+if (reports.length !== 6 || steps.length !== 212 || failed.length > 0) process.exit(1)
 console.log('packaged platform smoke passed')

@@ -77,6 +77,8 @@ export type WorkspaceState = {
   pdfExportOpen: boolean
   /** The file-fidelity diagnostics dialog (Phase 8). */
   fidelityOpen: boolean
+  /** The React export preview dialog (Phase 10.3). */
+  reactPreviewOpen: boolean
   /** What the shape and text tools draw with, and which shape member is showing. */
   creationDefaults: CreationDefaults
   /** The artboard the status bar, Fit Artboard, and new objects use; null means the first one. */
@@ -143,6 +145,7 @@ export class WorkspaceStore {
   symbolsOpen: false,
   pdfExportOpen: false,
   fidelityOpen: false,
+  reactPreviewOpen: false,
       creationDefaults: { ...INITIAL_CREATION_DEFAULTS },
       activeArtboardId: null,
       isolatedGroupId: null,
@@ -311,6 +314,11 @@ export class WorkspaceStore {
   /** Opens or closes the file-fidelity dialog. */
   setFidelityOpen(fidelityOpen: boolean) {
     this.update({ fidelityOpen })
+  }
+
+  /** Opens or closes the React export preview dialog. */
+  setReactPreviewOpen(reactPreviewOpen: boolean) {
+    this.update({ reactPreviewOpen })
   }
 
   setOffsetDistance(offsetDistance: number) {

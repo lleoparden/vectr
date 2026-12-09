@@ -2,27 +2,32 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> finishes the Phase 10 asset pass**: File ▸ Export React… now writes the images a drawing uses as
-real files beside the TSX, paints gradients inside inline SVG shapes, and compiles group clipping masks.
+**Vectr <version> opens the Phase 10 compiler up for inspection**: File ▸ Preview React Export now shows the
+compiled scene beside the source artboard, reports how faithfully every layer maps, and reads the emitted TSX back
+to prove it still represents the document.
 
 ### What changed
 
-- **Image assets are emitted.** Each referenced image becomes `./assets/<sha256>.<png|jpg>` beside the chosen TSX;
-  the main process writes assets first and the TSX last, so a failure leaves the previous export intact. A missing
-  descriptor or unsupported MIME type refuses the export with a named error instead of a broken `src`.
-- **Gradients work inside inline SVG.** Line, polygon, star, arc, and path components emit `<defs>` and paint fills and
-  strokes with `url(#...)`, using the same bounding-box mapping as SVG export.
-- **Vector clipping masks compile.** A group's clip object becomes a deterministic `clipPath`, and the clip object is
-  not painted as a visible layer.
-- **Remaining image limits are explicit:** crop and raster masks, opacity masks, knockout groups, group rotation, text
-  gradients, group clip children, and line/open-arc clips warn in the generated header.
-- **No runtime**: the TSX still imports nothing and targets React's automatic JSX runtime. Components, names, and
-  Tailwind mapping are unchanged from 0.11.0.
+- **Preview before writing.** File ▸ Preview React Export opens the active artboard beside a value preview of the
+  compiled scene. The preview resolves the emitted Tailwind values inline; the panel says plainly that a
+  developer's own Tailwind build resolves the real classes, so the preview is never mistaken for a browser render.
+- **Every layer gets an outcome.** Each exported component is `exact`, `approximate`, or `omitted`, with the
+  reasons that produced it: first fill/stroke layer, pattern/brush/mesh fallback, image crop and raster mask, text
+  on a path, threaded or vertical text, group rotation, opacity masks, knockout, unsupported clips, and missing
+  assets. The generated header carries the same warnings.
+- **A real round trip.** The dialog reads the emitted TSX with a parser constrained to Vectr's own output grammar and
+  compares component names, positions, sizes, text, asset paths, fills, and SVG geometry against the document. A
+  clean document reports zero differences; a changed class, fill, text run, asset path, or malformed file is named
+  by component and field instead of being trusted.
+- **The output is unchanged.** Compiler output remains byte-identical to 0.11.1, pinned by a golden test against the
+  recorded evidence file. The preview adds analysis and a dialog, not a second emitter.
+- **No execution, no new dependency.** The dialog never evaluates generated TSX, imports no DOM, and adds no runtime
+  to the exported file.
 
 ### What is in this build
 
-Everything from **0.11.0** — Phase 10.1's one-component-per-layer compiler and the editor, path, type, appearance,
-and file-interchange work before it.
+Everything from **0.11.1** — Phase 10.2's image assets, SVG gradients, and clipping masks — and **0.11.0**, the
+one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -33,19 +38,21 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (531 tests); `npm run smoke` (209 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (538 tests); `npm run smoke` (212 packaged steps).
 
 </details>
 
 <details>
 <summary><strong>What this build deliberately does not do</strong></summary>
 
+- The preview is a value preview: it does not execute the generated TSX or bundle Tailwind. There is no pixel-diff
+  overlay against the canvas yet.
 - Image crop and raster masks export the full asset and a warning; there is no cropped or masked copy yet.
 - Opacity masks, knockout groups, group rotation, and text gradients remain warnings.
 - A group used as a clip child and line/open-arc clip shapes warn instead of producing a `clipPath`.
 - Fill/stroke stacks use the first layer; patterns, brushes, freeform/mesh fall back to solid.
 - Text on a path, threaded text, and vertical text are exported as straight horizontal frames.
-- Export preview and round-trip comparison (10.3) and a generated support matrix (10.4) are still ahead.
+- A generated support matrix (10.4) is still ahead.
 - Native `.ai`/EPS and font embedding remain deferred from Phase 8.
 
 </details>
@@ -53,11 +60,15 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **531 unit tests** (including 13 compiler tests and syntactic TSX parsing), production build.
-- **209 packaged steps** (was 207), including a real File ▸ Export React run that writes a gradient path, a clipped
-  group, and an 89-byte PNG, reads the asset back, and finds `clipPath` and `url(#` in the TSX.
+- Typecheck, layer check, **538 unit tests** (including 13 compiler tests, 7 round-trip tests, and syntactic TSX
+  parsing), production build.
+- **212 packaged steps** (was 209), including a real File ▸ Preview React Export run that opens the dialog, finds
+  the source snapshot and compiled scene, reports four exact components with zero round-trip differences, then
+  reopens with a pattern layer and names its approximation and reason.
 - Generated TSX and asset receipt: `docs/evidence/react-assets-0.11.1.tsx`,
-  `docs/evidence/react-assets-0.11.1.json`.
-- Contract/matrix: [`docs/COMPILER.md`](docs/COMPILER.md).
+  `docs/evidence/react-assets-0.11.1.json`. The golden test compiles that scene and compares byte-for-byte.
+- Preview evidence: `docs/evidence/react-preview-0.11.2.png` (the dialog on a four-layer document) and
+  `docs/evidence/react-preview-0.11.2.json` (counts, outcomes, round-trip result, and assertions).
+- Contract, outcome vocabulary, and matrix: [`docs/COMPILER.md`](docs/COMPILER.md).
 
 </details>

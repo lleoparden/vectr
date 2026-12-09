@@ -173,8 +173,10 @@ the menus, the palette, and the keyboard: the registry is the only door.
   discard user work.
 - Never read, edit, print, commit, or upload `.env` files or secrets.
 - Ask before adding a dependency, changing the stack, or introducing a service.
-- Never force-push, rewrite Git history, merge, push, create a pull request,
-  or change a remote GitHub repository without explicit approval.
+- Never force-push or rewrite Git history. Pushing a branch for its pull request,
+  opening the pull request, merging, and shipping the release follow the
+  merge-and-release authority in the GitHub workflow; changing anything else on a
+  remote needs explicit approval.
 - Do not perform broad refactors without an approved plan.
 - Do not claim checks passed unless they were run in the current session.
 - Memory efficiency is a product requirement. Avoid unnecessary retained
@@ -193,7 +195,9 @@ the menus, the palette, and the keyboard: the registry is the only door.
 - Use a purpose prefix: `feat/`, `fix/`, `enhance/`, `update/`, `chore/`, or
   `docs/`, followed by a short lowercase slug.
 - One branch serves one work item. Do not reuse or repurpose completed branches.
-- Do not merge, push, or delete a branch without the owner's explicit approval.
+- Pushing a branch for its pull request and merging it follow the merge-and-release
+  authority in the GitHub workflow; deleting a branch or rewriting history still
+  needs the owner's explicit approval.
 
 ## GitHub workflow
 
@@ -216,14 +220,17 @@ the menus, the palette, and the keyboard: the registry is the only door.
   agent wrote moments earlier: re-read the full diff as a reviewer, post what it
   actually changes, any counter-argument or risk found, what was verified, and any
   residual doubt. An unresolved doubt blocks the merge.
-- **Temporary Phase 1 merge authority (owner authorization, 2026-10-16; expired when Phase 1 closed).** Until
-  Phase 1 is finished, agents may merge an approved pull request themselves —
-  including an otherwise big or important one — after the required self-review is
-  posted and the branch-head checks, documentation, catalog, and progress updates
-  are recorded. A known verification gap must be stated in the pull request; an
-  unresolved safety, data-loss, or correctness doubt still blocks merge. Merges use
-  a merge commit. This exception expires when Phase 1 finishes, after which big or
-  important pull requests again need the owner's review and merge decision.
+- **Merge and release authority (owner authorization, 2026-12-09).** Agents merge
+  every approved pull request themselves — including an otherwise big or important
+  one — after the required self-review is posted and the branch-head checks,
+  documentation, catalog, and progress updates are recorded. A known verification
+  gap must be stated in the pull request; an unresolved safety, data-loss, or
+  correctness doubt still blocks merge. Merges use a merge commit. Agents also own
+  the release the merge triggers: confirm the immutable tag, the notes, the Windows
+  installer, and the macOS images, and confirm the workflow published it as the
+  latest release with both platforms attached. A failed or partial release stays a
+  draft and is reported, never hand-published around the workflow. The temporary
+  Phase 1 exception (2026-10-16) is historical and no longer applies.
 - Agents never squash, rebase, force-push, or delete a branch, and never push
   directly to `main`; every change reaches `main` through a pull request.
 - Use the issue and pull-request templates in `.github/` and apply labels from

@@ -8,8 +8,7 @@
 
 import type { Point } from '../geom/shapeGeometry.ts'
 import type { NodeId } from '../doc/types.ts'
-import { draggedHandle, localToScene, movedAnchor, nearestAnchor, nearestHandle, sceneToLocal, type PathEditCapture } from '../doc/pathEdit.ts'
-import type { PathAnchor } from '../geom/path.ts'
+import { draggedHandle, movedAnchor, nearestAnchor, nearestHandle, sceneToLocal, type PathEditCapture } from '../doc/pathEdit.ts'
 import { marqueeRect, type Tool, type ToolHost, type ToolModifiers, type ToolPoint } from './types.ts'
 
 type State =

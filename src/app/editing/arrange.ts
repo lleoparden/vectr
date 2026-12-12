@@ -13,7 +13,7 @@
  */
 
 import { applyCommand, type Command } from '../../doc/commands.ts'
-import { childIndex, createGroup, duplicateSubtree, findNode, findParent, paintOrder } from '../../doc/document.ts'
+import { childIndex, createGroup, duplicateSubtree, findNode, findParent } from '../../doc/document.ts'
 import { isGroup, type Document, type LayerNode, type NodeId } from '../../doc/types.ts'
 
 export type ArrangeWhere = 'front' | 'forward' | 'backward' | 'back'

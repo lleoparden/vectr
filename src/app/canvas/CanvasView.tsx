@@ -11,7 +11,6 @@ import { createPath, createShape, createText, estimateTextSize, findNode, shapeL
 import { localToScene } from '../../doc/pathEdit.ts'
 import type { ShapeKind } from '../../doc/document.ts'
 import { hitTest, hierarchySelection, lassoHitTest, marqueeHitTest, type Point } from '../../doc/hitTest.ts'
-import { clampCornerRadius, outlinePoints } from '../../geom/shapeGeometry.ts'
 import { boxFor, constrainEnd, dragIsBigEnough, lineFrom } from './shapeDrag.ts'
 import { isGroup, isText, type NodeId, type Transform } from '../../doc/types.ts'
 import { mimeTypeForName } from '../../doc/assets.ts'
@@ -26,7 +25,7 @@ import { SelectionOverlay } from './SelectionOverlay.tsx'
 import { ArtboardOverlay } from './ArtboardOverlay.tsx'
 import { RulersOverlay } from './RulersOverlay.tsx'
 import { HoverOverlay } from './HoverOverlay.tsx'
-import { cursorForTool, cursorWhileDragging } from './cursor.ts'
+import { cursorWhileDragging } from './cursor.ts'
 import { createToolStateMachines, isStateMachineTool } from '../../tools/index.ts'
 import { createScaleTool, type ScaleTool } from '../../tools/transform.ts'
 import type { PenDraft, ToolHost, ToolPoint } from '../../tools/types.ts'
@@ -38,7 +37,7 @@ import { angleFromCentre, handlePoints, normaliseAngle, rotatePoint, rotatedTran
 import { clampZoom } from '../../geom/viewport.ts'
 import type { RotateCapture } from '../../tools/types.ts'
 import { type HandleId } from '../../geom/transform.ts'
-import { artboardAtPoint, artboardRect, artboardRects } from '../../doc/artboards.ts'
+import { artboardRects } from '../../doc/artboards.ts'
 import { EditorRenderer, type RenderStats } from '../../render/EditorRenderer.ts'
 import { getActiveRenderer, setActiveRenderer } from '../../render/activeRenderer.ts'
 import { assetRegistry } from '../../state/assetRegistry.ts'
@@ -123,7 +122,7 @@ export function CanvasView() {
   const [altHeld, setAltHeld] = useState(false)
   const [lassoPath, setLassoPath] = useState<Point[] | null>(null)
   /** Smart-guide lines shown while a snapped drag is in flight (issue #68). */
-  const [guides, setGuides] = useState<SnapGuide[]>([])
+  const [, setGuides] = useState<SnapGuide[]>([])
   /** The scale gesture's starting box and transforms, captured once so every move is absolute. */
   // Phase 4.1: the scale gesture is a tool; the overlay's callbacks below adapt to it.
   const scaleToolRef = useRef<ScaleTool | null>(null)
@@ -772,7 +771,6 @@ export function CanvasView() {
 
   function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
     canvasRef.current?.setPointerCapture(event.pointerId)
-    const start = toScene(event)
     // The pointer tools are state machines (Phase 3.2): the canvas routes the event and supplies
     // the host, so the tool owns the gesture and the canvas owns the document.
     if (event.button === 0 && isStateMachineTool(state.tool)) {

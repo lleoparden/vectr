@@ -12,7 +12,7 @@
 
 import { cornerAnchor, type PathAnchor } from '../geom/path.ts'
 import type { Point } from '../geom/transform.ts'
-import type { Tool, ToolHost, ToolModifiers, ToolPoint } from './types.ts'
+import type { Tool, ToolHost, ToolPoint } from './types.ts'
 
 /** How close a click must land to the first anchor to close the path, in scene units. */
 export const PEN_CLOSE_DISTANCE = 8

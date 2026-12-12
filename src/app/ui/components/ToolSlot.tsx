@@ -6,7 +6,7 @@
  * component rather than a variant that would leak into every other button.
  */
 
-import type { ReactNode, ComponentType } from 'react'
+import type { ComponentType } from 'react'
 
 export function ToolSlot({
   icon: Icon,

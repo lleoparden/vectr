@@ -13,7 +13,7 @@ test('matrix ids are unique', () => {
 test('COMPILER.md carries the generated matrix (run npm run matrix)', () => {
   const match = /<!-- matrix:start -->\r?\n([\s\S]*?)\r?\n<!-- matrix:end -->/.exec(doc)
   assert.ok(match, 'matrix markers are missing')
-  assert.equal(match[1], renderMatrixTable())
+  assert.equal(match[1].replace(/\r\n/g, '\n'), renderMatrixTable())
 })
 
 test('every compiler warning is a matrix row, and every warning row is used', () => {

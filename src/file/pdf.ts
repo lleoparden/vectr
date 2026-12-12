@@ -342,10 +342,6 @@ class PdfWriter {
   }
 }
 
-function pdfString(value: string): string {
-  return `(${escapeText(value)})`
-}
-
 /** Builds a one-page PDF for the requested artboard. */
 export function documentToPdf(document: Document, artboardId?: string | null, options: PdfExportOptions = {}): string {
   const artboard: Artboard =
@@ -379,7 +375,7 @@ export function documentToPdf(document: Document, artboardId?: string | null, op
   }
   const gstateResource = gstateEntries.length === 0
     ? ''
-    : ` /ExtGState << ${gstateEntries.map(([key], index) => `/${`GS${index + 6}`} ${index + 6} 0 R`).join(' ')} >>`
+    : ` /ExtGState << ${gstateEntries.map((_, index) => `/${`GS${index + 6}`} ${index + 6} 0 R`).join(' ')} >>`
 
   const marksId = 6 + gstateObjects.length
   const contents = marks === '' ? '4 0 R' : `[4 0 R ${marksId} 0 R]`

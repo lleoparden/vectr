@@ -7,7 +7,6 @@
  */
 
 import { validateDocument } from '../doc/validate.ts'
-import type { Guide } from '../doc/types.ts'
 import { FORMAT_VERSION } from '../doc/types.ts'
 import type { AssetRef, Document, GroupNode, LayerNode } from '../doc/types.ts'
 import { MANIFEST_VERSION, canonicalJson, manifestFor, type Manifest } from './format.ts'

@@ -73,7 +73,6 @@ export class History {
 
   private undoStack: HistoryEntry[] = []
   private redoStack: HistoryEntry[] = []
-  private transaction: { commands: Command[]; inverses: Command[] } | null = null
 
   canUndo(): boolean {
     return this.undoStack.length > 0
@@ -109,22 +108,18 @@ export class History {
   /** Starts a transaction. A fresh command commits into it and clears redo on commit. */
   begin(): Transaction {
     const state = { commands: [] as Command[], inverses: [] as Command[] }
-    this.transaction = state
     return {
       push: (command, inverse) => {
         state.commands.push(command)
         state.inverses.push(inverse)
       },
       commit: (label: string) => {
-        this.transaction = null
         if (state.commands.length === 0) return null
         const entry = transactionEntry(label, state.commands, state.inverses)
         this.record(entry)
         return entry
       },
-      abort: () => {
-        this.transaction = null
-      },
+      abort: () => {},
       steps: () => state.commands.length,
     }
   }
@@ -168,6 +163,5 @@ export class History {
   clear() {
     this.undoStack = []
     this.redoStack = []
-    this.transaction = null
   }
 }

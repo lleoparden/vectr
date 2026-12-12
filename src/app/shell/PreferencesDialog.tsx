@@ -42,11 +42,6 @@ export function PreferencesDialog() {
 
   if (!open) return null
 
-  const applyDraft = () => {
-    settingsStore.setAutosaveIntervalMinutes(Number(draft))
-    setDraft(String(settingsStore.getState().autosaveIntervalMinutes))
-  }
-
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
       <div

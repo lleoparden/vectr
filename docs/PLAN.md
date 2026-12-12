@@ -115,7 +115,7 @@ Contract in [COMPILER.md](COMPILER.md). Phase 10 turns the active artboard into 
 | 10.1 Component compiler | **Complete in scope** (0.11.0): one exported component per layer, groups compose, deterministic TSX with Tailwind geometry/paint and inline CSS adjuncts; images referenced with warnings; File > Export React… |
 | 10.2 Asset output + gradients/clips in SVG | **Complete in scope** (0.11.1): content-addressed image files beside the TSX, inline-SVG gradient defs for vector paint, and group clipping masks as `clipPath`; crop, raster masks, and opacity masks stay named warnings |
 | 10.3 Preview and round-trip comparison | **Complete** (0.11.2): a Preview React Export dialog shows the compiled result, per-layer exact/approximate/omitted outcomes, and a TSX read-back comparison against the document |
-| 10.4 Compiler support matrix | Started as the human matrix in `COMPILER.md`; generated matrix not built |
+| 10.4 Compiler support matrix | **Complete** (0.11.3): `reactMatrix.ts` registry drives compiler warnings, the generated `COMPILER.md` table, and the preview dialog |
 
 ## Phase 10.2 - asset output, SVG gradients, and clipping masks (complete in scope, 0.11.1)
 
@@ -765,3 +765,52 @@ follow-up branch `chore/src-app-structure`. The move rewrote 99 import specifier
 with `git mv` preserving history, and it changed nothing but paths: typecheck clean, 119/119 tests,
 an identical production bundle hash, and 37/37 packaged smoke steps. The layout is recorded in
 `docs/DECISIONS.md`.
+
+## Phase 10.4 - generated compiler support matrix (complete, 0.11.3)
+
+Closes Phase 10 (epic #14, deliverable 4: "every editor capability is supported, partial, raster fallback, or not
+exportable"). Ships as **0.11.3** (patch bump). Branch `feat/react-matrix`; a sub-issue is created before code.
+
+**Problem.** The matrix in `COMPILER.md` is hand-written, and the compiler's warning strings live separately in
+`src/file/react.ts` (about 25 `warn(...)` calls). They can drift, and nothing tells a user which matrix rows *their*
+document hits before they export.
+
+**Plan.**
+1. New `src/file/reactMatrix.ts` (L3, pure data): one entry per capability with `id`, `label`, `mapping`, `status`
+   (`supported` | `partial` | `fallback` | `not-exported`), and the warning text the compiler emits. Entries cover
+   every row in the current table plus each warned feature (crop, raster mask, text path, vertical/threaded text,
+   text gradient, opacity mask, knockout, group rotation, unsupported clip shapes, brushes, patterns, freeform/mesh,
+   fill/stroke stacks, stroke gradients on boxes).
+2. `src/file/react.ts` `warn()` calls take a matrix id instead of a literal string and read the message from the
+   registry. **Emitted text and output stay byte-identical**; the 0.11.1 golden test must pass unchanged.
+3. `scripts/gen-compiler-matrix.mjs` renders the registry into the table between marker comments in `COMPILER.md`;
+   `tests/reactMatrix.test.ts` fails if the checked-in table differs from the generated one, if any `warn()` id is
+   missing from the registry, or if a registry entry is unused by the compiler.
+4. File ▸ Preview React Export gains a "Matrix rows this document uses" list (from the compile result's warned ids,
+   plus supported rows for the layer types present), so the limits are visible before exporting.
+5. Docs: catalog `COMP-01`/`COMP-02` updated, `PROGRESS.md`, `RELEASES.md`, `COMPILER.md`; epic #14 gets the 10.4
+   sub-issue ticked. Phase 10 then closes as complete in scope.
+
+**Likely files.** `src/file/reactMatrix.ts` (new), `src/file/react.ts`, `src/app/shell/ReactPreviewDialog.tsx`,
+`scripts/gen-compiler-matrix.mjs` (new), `tests/reactMatrix.test.ts` (new), `src/dev/smoke.ts`, `package.json`
+(version and one script line only), and the docs above.
+
+**Boundaries.** Document model, commands, history, and format unchanged. Compiler stays a pure L3 transform; the
+dialog is L6; no new dependency, no new service. Export output is frozen.
+
+**Acceptance.** The `COMPILER.md` matrix is generated, and a drift test fails if it is edited by hand. Every compiler
+warning is traceable to a matrix id. The preview dialog lists the matrix rows the evidence document hits, and a
+pattern layer added in the packaged run shows the matching partial row. Export bytes are identical to 0.11.2.
+Typecheck, full suite, build, and packaged smoke pass on all three platforms.
+
+**Explicit non-goals.** Mapping any currently warned feature (crop, masks, knockout, group rotation, text gradients),
+raster fallback export, multi-artboard output, pixel-diff comparison, and localizing the matrix text.
+
+**Risks and rollback.** Risk: moving warning strings changes emitted header text and breaks the golden file; the
+golden test guards it and the strings are copied verbatim. A second risk is the registry becoming a rival source of
+truth; the drift test ties it to both the compiler and the doc. Additive; rolls back by reverting the branch.
+
+**Outcome and evidence (0.11.3).** Built as planned. `CompileResult.matrixIds` carries the rows hit; the registry has 32 rows
+(12 supported, 1 partial, and 19 warned rows). `tests/reactMatrix.test.ts` adds 3 tests (**541** total);
+typecheck, layer check, build, and `npm run smoke` pass with **213 packaged steps**. Deviation: the plan's
+"Not applicable" depth row was dropped, since validated documents never reach it.

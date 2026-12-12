@@ -24,6 +24,7 @@ import { assetRegistry } from '../../state/assetRegistry.ts'
 import { useEditorState } from '../../state/useEditorState.ts'
 import { useWorkspaceState } from '../../state/useWorkspaceState.ts'
 import { workspaceStore } from '../../state/workspaceStore.ts'
+import { matrixRow, matrixStatusLabel } from '../../file/reactMatrix.ts'
 import { exportReactFile } from '../files/reactExport.ts'
 import { Button } from '../ui/components/Button.tsx'
 import { EmptyState } from '../ui/components/EmptyState.tsx'
@@ -259,6 +260,17 @@ export function ReactPreviewDialog() {
             ) : (
               <ul className="mt-0.5 max-h-[70px] list-disc space-y-0.5 overflow-y-auto pl-4 text-[10px] leading-4 text-ink-faint">
                 {report.compile.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+              </ul>
+            )}
+            <h4 className="mt-2 text-[10px] font-medium uppercase tracking-wide text-ink-faint">Support matrix rows this document hits</h4>
+            {report.compile.matrixIds.length === 0 ? (
+              <p className="text-[10px] leading-4 text-ink-faint">None.</p>
+            ) : (
+              <ul data-react-preview-matrix="true" className="mt-0.5 max-h-[70px] list-disc space-y-0.5 overflow-y-auto pl-4 text-[10px] leading-4 text-ink-faint">
+                {report.compile.matrixIds.map((id) => {
+                  const row = matrixRow(id)
+                  return <li key={id} data-matrix-id={id}>{row.capability}: {matrixStatusLabel(row.status)}</li>
+                })}
               </ul>
             )}
           </section>

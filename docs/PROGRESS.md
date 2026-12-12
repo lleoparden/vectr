@@ -1,6 +1,18 @@
 # Progress
 
 
+## Phase 10.4: generated compiler support matrix (2026-12-12)
+
+- **One registry.** `src/file/reactMatrix.ts` (L3) holds every capability row: id, mapping, status
+  (supported/partial/fallback/not-exported), and the compiler's warning text. `warn()` in `src/file/react.ts` now takes
+  a row id; `CompileResult` gains `matrixIds`. Emitted bytes are unchanged (the 0.11.1 golden test passes untouched).
+- **Generated docs.** `npm run matrix` renders the table into `docs/COMPILER.md`; `tests/reactMatrix.test.ts` fails if it
+  is edited by hand, if a `warn()` id has no row, or if a warning row is never used.
+- **Preview dialog** lists the matrix rows the open document hits.
+- **`npm run smoke` now exits by itself.** It lacked `--smoke-exit`, so the window stayed open until closed by hand; CI already passed the flag.
+- **Evidence:** **541 unit tests** (3 new), `npm run typecheck`, layer check, `npm run build`, and `npm run smoke` pass with
+  **213 packaged steps** (was 212). Release **0.11.3**; Phase 10 is complete in scope. No platform re-run for 0.11.3 yet.
+
 ## Phase 10.3: export preview and round-trip comparison (2026-12-09)
 
 - **File ▸ Preview React Export…** opens the active artboard beside a value preview of the compiled scene, with one

@@ -3344,6 +3344,12 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
         (reactPreviewApproximate.textContent ?? '').includes('Pattern fills'),
       reactPreviewApproximate === null ? 'no approximate row' : 'pattern row present',
     )
+    const matrixPattern = document.querySelector('[data-react-preview-matrix] [data-matrix-id="pattern"]')
+    record(
+      'React preview lists the support-matrix rows the document hits',
+      matrixPattern !== null && (matrixPattern.textContent ?? '').includes('Fallback'),
+      matrixPattern === null ? 'no pattern row' : (matrixPattern.textContent ?? ''),
+    )
     Array.from(document.querySelectorAll<HTMLButtonElement>('[data-react-preview="open"] button'))
       .find((button) => button.textContent?.trim() === 'Close')
       ?.click()

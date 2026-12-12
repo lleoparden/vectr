@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, Menu, session } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const zlib = require('node:zlib')
@@ -140,6 +140,7 @@ function createWindow() {
       backgroundThrottling: false,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       preload: path.join(__dirname, 'preload.cjs'),
     },
   })
@@ -233,7 +234,17 @@ if (screenshotArgument !== undefined) {
   app.setPath('userData', directory)
 }
 
+// Hardening: the editor never opens windows, navigates away, or asks for a device permission, so
+// every attempt is refused rather than left to Electron's permissive defaults.
+app.on('web-contents-created', (_event, contents) => {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-navigate', (event) => event.preventDefault())
+  contents.on('will-attach-webview', (event) => event.preventDefault())
+})
+
 app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
+  session.defaultSession.setPermissionCheckHandler(() => false)
   // Vectr draws its own menu bar, the way Illustrator does, so the Electron default menu
   // (File, Edit, View, Window, Help) is removed: it would otherwise put a second menu bar
   // in the window and take Alt away from Vectr's own menu mnemonics.

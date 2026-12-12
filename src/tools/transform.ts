@@ -13,8 +13,7 @@
 
 import type { HandleId, Point } from '../geom/transform.ts'
 import { anchoredEdge, rotatePoint, scaleFactors } from '../geom/transform.ts'
-import type { NodeId, Transform } from '../doc/types.ts'
-import type { ScaleCapture, Tool, ToolHost, ToolPoint } from './types.ts'
+import type { ScaleCapture, Tool, ToolHost } from './types.ts'
 
 export type ScaleModifiers = { constrain: boolean; fromCenter: boolean }
 

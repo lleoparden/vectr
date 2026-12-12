@@ -17,8 +17,6 @@ export type ArtboardOverlayProps = {
   panY: number
 }
 
-const HANDLE = 8
-
 export function ArtboardOverlay({
   pages,
   activeId,

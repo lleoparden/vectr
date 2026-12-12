@@ -26,7 +26,7 @@ import CanvasKitInit, {
 } from 'canvaskit-wasm'
 import wasmUrl from 'canvaskit-wasm/bin/canvaskit.wasm?url'
 import fontUrl from '../assets/fonts/Inter-Variable.ttf?url'
-import { FIXTURE_PIXEL_SIZE, primitiveLocalPoints, type Fixture, type FixtureNode, type PrimitiveNode } from './fixtures.ts'
+import { FIXTURE_PIXEL_SIZE, primitiveLocalPoints, type Fixture, type FixtureNode } from './fixtures.ts'
 import type { SceneTarget } from './target.ts'
 
 export type Viewport = { zoom: number; panX: number; panY: number }

@@ -32,23 +32,21 @@ import { artboardRect, artboardRects } from '../doc/artboards.ts'
 import type { BlendMode, FillGradient, FillLayer, StrokeCap, StrokeJoin, StrokeLayer } from '../doc/types.ts'
 import { ACTION_IDS, type EditorActionId } from './commands/registry.ts'
 import { cmykToHex, hexToCmyk } from '../geom/cmyk.ts'
-import { groupToIsolate } from './editing/isolation.ts'
-import { planAlign, planDistribute, type AlignMode, type AlignMove, type DistributeAxis } from './editing/align.ts'
-import { clipboardHasContent, copyToClipboard, pastedNodes } from './editing/clipboard.ts'
+import { planAlign, planDistribute, type AlignMode, type AlignMove } from './editing/align.ts'
+import { copyToClipboard, pastedNodes } from './editing/clipboard.ts'
 import type { LayerRow } from './panels/layerRows.ts'
 import { importImageBytes, pickImageFile } from './files/imageImport.ts'
-import { newDocument, openDocument, recoverDocument, requestNewDocument, requestOpenDocument, saveDocument } from './files/fileActions.ts'
+import { recoverDocument, requestNewDocument, requestOpenDocument, saveDocument } from './files/fileActions.ts'
 import { exportSvgFile, exportSvgzFile } from './files/svgExport.ts'
 import { importSvgFile } from './files/svgImport.ts'
-import { exportPdfFile } from './files/pdfExport.ts'
 import { importPdfFile } from './files/pdfImport.ts'
 import { exportAiFile } from './files/aiExport.ts'
 import { importAiFile } from './files/aiImport.ts'
 import { exportReactFile } from './files/reactExport.ts'
 import { assetRegistry } from '../state/assetRegistry.ts'
-import { childIndex, createGroup, createImage, type ShapeKind, type ShapeParams } from '../doc/document.ts'
-import { actualSize, canvasCenter, fitArtboard, fitRect, zoomByStep } from '../geom/viewport.ts'
-import { isLocked, parentIdOf, type Command } from '../doc/commands.ts'
+import { createGroup, createImage, type ShapeKind, type ShapeParams } from '../doc/document.ts'
+import { actualSize, fitRect, zoomByStep } from '../geom/viewport.ts'
+import { isLocked, type Command } from '../doc/commands.ts'
 import { nudgedAnchor } from '../doc/pathEdit.ts'
 import { createPath } from '../doc/document.ts'
 import { polygonContains } from '../doc/hitTest.ts'
@@ -695,7 +693,6 @@ export function paintRegionAt(point: Point): void {
   }
   const anchors = face.map((vertex) => cornerAnchor(vertex.x, vertex.y))
   const bounds = pathBounds(anchors, true)
-  const defaults = workspaceStore.getState().creationDefaults
   const existing = document.root.children.filter((node) => node.name.startsWith('Live Paint')).length
   const node = createPath(`Live Paint ${existing + 1}`, bounds.x, bounds.y, anchors, { closed: true, fill: paintFill })
   const result = documentStore.dispatch(

@@ -29,7 +29,7 @@ import { gradientProblem } from './gradient.ts'
 import { effectsProblem } from './effects.ts'
 import { MAX_PATTERNS, patternProblem } from './patterns.ts'
 import { countSymbolInstances, MAX_SYMBOLS, symbolProblem } from './symbols.ts'
-import { brushesProblem, brushProblem, countBrushUses, MAX_BRUSHES } from './brushes.ts'
+import { brushProblem, countBrushUses, MAX_BRUSHES } from './brushes.ts'
 import {
   BLEND_MODES,
   isGroup,

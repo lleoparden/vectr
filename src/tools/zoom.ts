@@ -6,7 +6,6 @@
  * three gestures happened.
  */
 
-import type { Point } from '../geom/transform.ts'
 import { marqueeRect, type Tool, type ToolHost, type ToolModifiers, type ToolPoint } from './types.ts'
 
 type State = { start: ToolPoint; dragged: boolean } | null

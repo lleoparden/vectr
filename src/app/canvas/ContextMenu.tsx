@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { MenuItem as MenuRow, MenuSeparator, MenuSurface } from '../ui/components/Menu.tsx'
+import { MenuItem as MenuRow, MenuSurface } from '../ui/components/Menu.tsx'
 import { ACTION_LABELS, canRunAction, runEditorAction, type EditorActionId } from '../actions.ts'
 import { shortcutLabel } from '../menus/shortcuts.ts'
 import { useEditorState } from '../../state/useEditorState.ts'

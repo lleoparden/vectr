@@ -2,32 +2,24 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> opens the Phase 10 compiler up for inspection**: File ▸ Preview React Export now shows the
-compiled scene beside the source artboard, reports how faithfully every layer maps, and reads the emitted TSX back
-to prove it still represents the document.
+**Vectr <version> closes Phase 10 with a generated support matrix**: every capability the React compiler maps,
+approximates, or leaves out is one row of a single registry, and both the docs and the preview dialog read from it.
 
 ### What changed
 
-- **Preview before writing.** File ▸ Preview React Export opens the active artboard beside a value preview of the
-  compiled scene. The preview resolves the emitted Tailwind values inline; the panel says plainly that a
-  developer's own Tailwind build resolves the real classes, so the preview is never mistaken for a browser render.
-- **Every layer gets an outcome.** Each exported component is `exact`, `approximate`, or `omitted`, with the
-  reasons that produced it: first fill/stroke layer, pattern/brush/mesh fallback, image crop and raster mask, text
-  on a path, threaded or vertical text, group rotation, opacity masks, knockout, unsupported clips, and missing
-  assets. The generated header carries the same warnings.
-- **A real round trip.** The dialog reads the emitted TSX with a parser constrained to Vectr's own output grammar and
-  compares component names, positions, sizes, text, asset paths, fills, and SVG geometry against the document. A
-  clean document reports zero differences; a changed class, fill, text run, asset path, or malformed file is named
-  by component and field instead of being trusted.
-- **The output is unchanged.** Compiler output remains byte-identical to 0.11.1, pinned by a golden test against the
-  recorded evidence file. The preview adds analysis and a dialog, not a second emitter.
-- **No execution, no new dependency.** The dialog never evaluates generated TSX, imports no DOM, and adds no runtime
-  to the exported file.
+- **One registry, no drift.** `src/file/reactMatrix.ts` lists every capability with its status (Supported, Partial,
+  Fallback, Not exported). The compiler's fidelity warnings now read their text from it, and the table in
+  `docs/COMPILER.md` is generated from it by `npm run matrix`; a test fails if the table is edited by hand or a
+  warning has no row.
+- **See the limits before exporting.** File ▸ Preview React Export lists the matrix rows your document hits, such as
+  "Pattern fills: Fallback", beside the per-layer outcomes.
+- **The output is unchanged.** Compiler output remains byte-identical to 0.11.2, pinned by the golden test.
+- **No new dependency, no document change.**
 
 ### What is in this build
 
-Everything from **0.11.1** — Phase 10.2's image assets, SVG gradients, and clipping masks — and **0.11.0**, the
-one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
+Everything from **0.11.2** — the export preview and round-trip comparison — **0.11.1**, image assets, SVG gradients, and
+clipping masks, and **0.11.0**, the one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>
 <summary><strong>Install and other ways to run it</strong></summary>
@@ -38,7 +30,7 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (538 tests); `npm run smoke` (212 packaged steps).
+**From source:** `npm install`, `npm run dev`; `npm test` (541 tests); `npm run smoke` (213 packaged steps).
 
 </details>
 
@@ -52,7 +44,7 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 - A group used as a clip child and line/open-arc clip shapes warn instead of producing a `clipPath`.
 - Fill/stroke stacks use the first layer; patterns, brushes, freeform/mesh fall back to solid.
 - Text on a path, threaded text, and vertical text are exported as straight horizontal frames.
-- A generated support matrix (10.4) is still ahead.
+- The matrix describes limits; it does not remove any. Every warned feature above still waits for a later slice.
 - Native `.ai`/EPS and font embedding remain deferred from Phase 8.
 
 </details>
@@ -60,15 +52,12 @@ then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 <details>
 <summary><strong>Evidence</strong></summary>
 
-- Typecheck, layer check, **538 unit tests** (including 13 compiler tests, 7 round-trip tests, and syntactic TSX
+- Typecheck, layer check, **541 unit tests** (including 13 compiler tests, 7 round-trip tests, 3 matrix drift tests, and syntactic TSX
   parsing), production build.
-- **212 packaged steps** (was 209), including a real File ▸ Preview React Export run that opens the dialog, finds
-  the source snapshot and compiled scene, reports four exact components with zero round-trip differences, then
-  reopens with a pattern layer and names its approximation and reason.
+- **213 packaged steps** (was 212), including the File ▸ Preview React Export run, which now also finds the
+  "Pattern fills: Fallback" matrix row for a document with a pattern layer.
 - Generated TSX and asset receipt: `docs/evidence/react-assets-0.11.1.tsx`,
   `docs/evidence/react-assets-0.11.1.json`. The golden test compiles that scene and compares byte-for-byte.
-- Preview evidence: `docs/evidence/react-preview-0.11.2.png` (the dialog on a four-layer document) and
-  `docs/evidence/react-preview-0.11.2.json` (counts, outcomes, round-trip result, and assertions).
 - Contract, outcome vocabulary, and matrix: [`docs/COMPILER.md`](docs/COMPILER.md).
 
 </details>

@@ -115,7 +115,7 @@ Contract in [COMPILER.md](COMPILER.md). Phase 10 turns the active artboard into 
 | 10.1 Component compiler | **Complete in scope** (0.11.0): one exported component per layer, groups compose, deterministic TSX with Tailwind geometry/paint and inline CSS adjuncts; images referenced with warnings; File > Export React… |
 | 10.2 Asset output + gradients/clips in SVG | **Complete in scope** (0.11.1): content-addressed image files beside the TSX, inline-SVG gradient defs for vector paint, and group clipping masks as `clipPath`; crop, raster masks, and opacity masks stay named warnings |
 | 10.3 Preview and round-trip comparison | **Complete** (0.11.2): a Preview React Export dialog shows the compiled result, per-layer exact/approximate/omitted outcomes, and a TSX read-back comparison against the document |
-| 10.4 Compiler support matrix | **Proposed, awaiting approval** (0.11.3): see "Phase 10.4" below |
+| 10.4 Compiler support matrix | **Complete** (0.11.3): `reactMatrix.ts` registry drives compiler warnings, the generated `COMPILER.md` table, and the preview dialog |
 
 ## Phase 10.2 - asset output, SVG gradients, and clipping masks (complete in scope, 0.11.1)
 
@@ -766,7 +766,7 @@ with `git mv` preserving history, and it changed nothing but paths: typecheck cl
 an identical production bundle hash, and 37/37 packaged smoke steps. The layout is recorded in
 `docs/DECISIONS.md`.
 
-## Phase 10.4 - generated compiler support matrix (proposed, awaiting approval)
+## Phase 10.4 - generated compiler support matrix (complete, 0.11.3)
 
 Closes Phase 10 (epic #14, deliverable 4: "every editor capability is supported, partial, raster fallback, or not
 exportable"). Ships as **0.11.3** (patch bump). Branch `feat/react-matrix`; a sub-issue is created before code.
@@ -809,3 +809,8 @@ raster fallback export, multi-artboard output, pixel-diff comparison, and locali
 **Risks and rollback.** Risk: moving warning strings changes emitted header text and breaks the golden file; the
 golden test guards it and the strings are copied verbatim. A second risk is the registry becoming a rival source of
 truth; the drift test ties it to both the compiler and the doc. Additive; rolls back by reverting the branch.
+
+**Outcome and evidence (0.11.3).** Built as planned. `CompileResult.matrixIds` carries the rows hit; the registry has 32 rows
+(12 supported, 1 partial, and 19 warned rows). `tests/reactMatrix.test.ts` adds 3 tests (**541** total);
+typecheck, layer check, build, and `npm run smoke` pass with **213 packaged steps**. Deviation: the plan's
+"Not applicable" depth row was dropped, since validated documents never reach it.

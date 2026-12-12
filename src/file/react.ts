@@ -27,6 +27,7 @@ import type {
   TextNode,
 } from '../doc/types.ts'
 import { isGroup } from '../doc/types.ts'
+import { MATRIX, matrixRow, matrixWarning } from './reactMatrix.ts'
 import { svgGradientMarkup, svgTransformFor } from './svg.ts'
 
 export type CompileOptions = {
@@ -65,6 +66,8 @@ export type CompileResult = {
   code: string
   components: string[]
   warnings: string[]
+  /** Ids of the support-matrix rows (`reactMatrix.ts`) whose limits this compile hit, in matrix order. */
+  matrixIds: string[]
   /** Per-component fidelity, in document order. */
   outcomes: CompileOutcome[]
   /** Image assets the emitted components reference, deduped and in document order. */
@@ -84,13 +87,15 @@ const STATUS_RANK: Record<CompileOutcomeStatus, number> = { exact: 0, approximat
 
 type Report = {
   warnings: Set<string>
+  /** Matrix rows whose limits this document hit. */
+  matrixIds: Set<string>
   outcomes: Map<string, CompileOutcome>
   /** The component currently being emitted; warnings are attributed to it. */
   current: CompileOutcome | null
 }
 
 function createReport(): Report {
-  return { warnings: new Set(), outcomes: new Map(), current: null }
+  return { warnings: new Set(), matrixIds: new Set(), outcomes: new Map(), current: null }
 }
 
 function beginOutcome(report: Report, node: LayerNode, component: string): void {
@@ -115,8 +120,12 @@ function endOutcome(report: Report): void {
  * being emitted. A warning always makes that component at least approximate; only a feature that
  * is not represented at all makes it omitted.
  */
-function warn(report: Report, message: string, status: CompileOutcomeStatus = 'approximate'): void {
+function warn(report: Report, id: string, ...details: string[]): void {
+  const row = matrixRow(id)
+  const message = matrixWarning(id, details)
+  const status: CompileOutcomeStatus = row.omitsComponent === true ? 'omitted' : 'approximate'
   report.warnings.add(message)
+  report.matrixIds.add(id)
   const outcome = report.current
   if (outcome === null) return
   if (STATUS_RANK[status] > STATUS_RANK[outcome.status]) outcome.status = status
@@ -167,19 +176,19 @@ function gradientCss(gradient: FillGradient): string {
 
 function paint(style: Style, report: Report): { fill: string; backgroundImage?: string } {
   if (style.mesh !== undefined || style.freeform !== undefined) {
-    warn(report, 'Freeform/mesh gradients fall back to the solid fill.')
+    warn(report, 'freeform-mesh')
     return { fill: style.fill }
   }
   if (style.patternId !== undefined) {
-    warn(report, 'Pattern fills fall back to the solid fill.')
+    warn(report, 'pattern')
     return { fill: style.fill }
   }
   if (style.brushId !== undefined) {
-    warn(report, 'Art-brush strokes are not exported.')
+    warn(report, 'brush')
   }
   const layer = style.fills?.[0]
   if (layer !== undefined) {
-    if (style.fills !== undefined && style.fills.length > 1) warn(report, 'Only the first fill layer is exported.')
+    if (style.fills !== undefined && style.fills.length > 1) warn(report, 'fill-stack')
     if (layer.gradient !== undefined) return { fill: layer.color, backgroundImage: gradientCss(layer.gradient) }
     return { fill: layer.color }
   }
@@ -193,7 +202,7 @@ type StrokePaint = { color: string; width: number; opacity: number; gradient?: F
 
 function strokeOf(style: Style, report: Report): StrokePaint | null {
   const layer = style.strokes?.[0]
-  if (style.strokes !== undefined && style.strokes.length > 1) warn(report, 'Only the first stroke layer is exported.')
+  if (style.strokes !== undefined && style.strokes.length > 1) warn(report, 'stroke-stack')
   const stroke = layer ?? style.stroke
   if (stroke === null || stroke === undefined || stroke.width <= 0) return null
   if (layer === undefined) return { color: stroke.color, width: stroke.width, opacity: 1 }
@@ -298,18 +307,18 @@ function jsxGradientMarkup(gradient: FillGradient, id: string): string {
 }
 
 function svgPaint(style: Style, report: Report): { fill: string; opacity: number; gradient: FillGradient | null } {
-  if (style.brushId !== undefined) warn(report, 'Art-brush strokes are not exported.')
+  if (style.brushId !== undefined) warn(report, 'brush')
   if (style.mesh !== undefined || style.freeform !== undefined) {
-    warn(report, 'Freeform/mesh gradients fall back to the solid fill.')
+    warn(report, 'freeform-mesh')
     return { fill: style.fill, opacity: style.fillOpacity ?? 1, gradient: null }
   }
   if (style.patternId !== undefined) {
-    warn(report, 'Pattern fills fall back to the solid fill.')
+    warn(report, 'pattern')
     return { fill: style.fill, opacity: style.fillOpacity ?? 1, gradient: null }
   }
   const layer = style.fills?.[0]
   if (layer !== undefined) {
-    if (style.fills !== undefined && style.fills.length > 1) warn(report, 'Only the first fill layer is exported.')
+    if (style.fills !== undefined && style.fills.length > 1) warn(report, 'fill-stack')
     return { fill: layer.color, opacity: (style.fillOpacity ?? 1) * layer.opacity, gradient: layer.gradient ?? null }
   }
   if (style.gradient !== undefined && style.gradient !== null) {
@@ -361,9 +370,9 @@ function svgShape(node: LeafNode, style: Style, report: Report, name: string): s
 function imageWarnings(node: ImageNode, report: Report): void {
   const crop = node.crop
   if (crop.x !== 0 || crop.y !== 0 || crop.width !== 1 || crop.height !== 1) {
-    warn(report, `Image ${node.name} is cropped; the full asset is exported.`)
+    warn(report, 'image-crop', node.name)
   }
-  if (node.maskAssetId !== null) warn(report, `Image ${node.name} has a raster mask that is not exported.`)
+  if (node.maskAssetId !== null) warn(report, 'image-raster-mask', node.name)
 }
 
 function leafBody(node: LeafNode, report: Report, assetFile: string | null, componentName: string): string {
@@ -391,7 +400,7 @@ function leafBody(node: LeafNode, report: Report, assetFile: string | null, comp
     else if ((style.fillOpacity ?? 1) < 1) styles.push(['background', rgba(paintValue.fill, style.fillOpacity ?? 1)])
     else classes.push(`bg-[${paintValue.fill}]`)
     if (stroke !== null) {
-      if (stroke.gradient !== undefined) warn(report, 'Box stroke gradients fall back to the solid stroke colour.')
+      if (stroke.gradient !== undefined) warn(report, 'box-stroke-gradient')
       classes.push(`border-[${number(stroke.width)}px]`, `border-[${stroke.color}]`)
       styles.push(['boxSizing', 'border-box'])
     }
@@ -406,16 +415,16 @@ function leafBody(node: LeafNode, report: Report, assetFile: string | null, comp
     return styles === '' ? svg : svg.replace('<svg ', `<svg${styles} `)
   }
 
-  warn(report, `<${node.type}> does not have a compiler mapping yet.`, 'omitted')
+  warn(report, 'no-mapping', node.type)
   return `<div className={${quote([...positionClasses(node), `h-[${number(node.height)}px]`, `w-[${number(node.width)}px]`, 'bg-[#cccccc]'].join(' '))}} />`
 }
 
 function textBody(node: TextNode, common: Array<[string, string | number]>, report: Report): string {
-  if (node.textPath !== undefined) warn(report, 'Text on a path is exported as straight text.')
-  if (node.orientation === 'vertical') warn(report, 'Vertical text is exported horizontally.')
-  if (node.threadNextId !== undefined || node.threadHeadId !== undefined) warn(report, 'Threaded text is exported as independent frames.')
+  if (node.textPath !== undefined) warn(report, 'text-path')
+  if (node.orientation === 'vertical') warn(report, 'text-vertical')
+  if (node.threadNextId !== undefined || node.threadHeadId !== undefined) warn(report, 'text-thread')
   if ((node.style.fills?.[0]?.gradient ?? node.style.gradient) != null) {
-    warn(report, 'Text gradients fall back to the solid fill.')
+    warn(report, 'text-gradient')
   }
   const styles: Array<[string, string | number]> = [
     ...common,
@@ -456,12 +465,12 @@ function clipMarkup(group: GroupNode, name: string, report: Report): { id: strin
   const child = group.children.find((candidate) => candidate.id === group.clipChildId)
   if (child === undefined) return null
   if (isGroup(child)) {
-    warn(report, 'A group cannot be used as a clipping mask in exported output.')
+    warn(report, 'clip-group')
     return null
   }
   const geometry = clipGeometry(child)
   if (geometry === null) {
-    warn(report, `A ${child.type} cannot be used as a clipping mask in exported output.`)
+    warn(report, 'clip-shape', child.type)
     return null
   }
   const id = `clip-${name}`
@@ -472,9 +481,9 @@ function clipMarkup(group: GroupNode, name: string, report: Report): { id: strin
 }
 
 function groupBody(group: GroupNode, children: string[], report: Report, name: string): string {
-  if (group.maskChildId != null) warn(report, 'Opacity masks are not exported.')
-  if (group.knockout === true) warn(report, 'Knockout groups are not exported.')
-  if (group.transform.rotation !== 0) warn(report, 'Group rotation is not exported.')
+  if (group.maskChildId != null) warn(report, 'opacity-mask')
+  if (group.knockout === true) warn(report, 'knockout')
+  if (group.transform.rotation !== 0) warn(report, 'group-rotation')
   const clip = clipMarkup(group, name, report)
   const styles: Array<[string, string | number]> = [
     ...transformStyle(group),
@@ -550,7 +559,7 @@ export function compileDocument(document: Document, options: CompileOptions = {}
       const fileName = ref === undefined ? null : assetFileName(ref.id, ref.mimeType)
       if (ref === undefined || fileName === null) {
         missingAssets.add(node.assetId)
-        warn(report, `Image ${node.name} has no exportable asset descriptor (${node.assetId}).`, 'omitted')
+        warn(report, 'asset-missing', node.name, node.assetId)
       } else {
         assetFile = fileName
         emittedAssets.set(ref.id, { assetId: ref.id, fileName, mimeType: ref.mimeType })
@@ -582,6 +591,7 @@ export function compileDocument(document: Document, options: CompileOptions = {}
     code: `${header}\n\n${components.join('\n\n')}${components.length > 0 ? '\n\n' : ''}${root}\n`,
     components: ['Drawing', ...components.map((component) => /export function (\w+)/.exec(component)?.[1] ?? '')].filter(Boolean),
     warnings: [...report.warnings],
+    matrixIds: MATRIX.filter((row) => report.matrixIds.has(row.id)).map((row) => row.id),
     outcomes: [...report.outcomes.values()].sort((a, b) => (order.get(a.nodeId) ?? 0) - (order.get(b.nodeId) ?? 0)),
     assets: [...emittedAssets.values()],
     missingAssets: [...missingAssets],

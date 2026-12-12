@@ -49,7 +49,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 <img src="./site/screenshot.png" alt="The Vectr editor: menu bar, tool palette, canvas, and the docked panels" width="100%" />
 
-<sub>The editor in its brand palette: charcoal chrome, rose accents, off-white text. Regenerate with <code>npx electron . --screenshot=site/screenshot.png</code>.</sub>
+<sub>The editor in its brand palette: charcoal chrome, rose accents, off-white text. Regenerate the site shots with <code>npm run build &amp;&amp; node scripts/site/shots.mjs</code>.</sub>
 
 ## Status
 

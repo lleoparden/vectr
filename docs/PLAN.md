@@ -814,3 +814,36 @@ truth; the drift test ties it to both the compiler and the doc. Additive; rolls 
 (12 supported, 1 partial, and 19 warned rows). `tests/reactMatrix.test.ts` adds 3 tests (**541** total);
 typecheck, layer check, build, and `npm run smoke` pass with **213 packaged steps**. Deviation: the plan's
 "Not applicable" depth row was dropped, since validated documents never reach it.
+
+## Hardening round - verify, secure, clean, and redo the site (proposed, awaiting approval)
+
+Owner request (2026-12-12): no new features; check everything works and is up to code, redo the website, clean the
+repo, and fix the forgotten basics. Ships as **0.11.4** (patch). One epic-less sub-issue per slice below; every
+slice behaviour-frozen unless it names a fix.
+
+**Audit findings (read-only, 2026-12-12).**
+1. **`npm run dev` does not exist**, yet `docs/RELEASES.md` and the site tell people to run it. `npm start` is the real command.
+2. **CI never runs typecheck or the unit suite.** `platforms.yml` builds and runs the packaged smoke only; a type error or failing test can merge.
+3. **Electron hardening is partial.** `contextIsolation` is on and `nodeIntegration` is off, but there is no explicit `sandbox: true`, no CSP, no `setWindowOpenHandler`/`will-navigate` guard, and no permission-request handler.
+4. **Dependencies.** `npm audit` reports one moderate Vite advisory (fix is inside the semver range, 6.4.6); patch updates are pending for react, tailwindcss, @tailwindcss/vite, electron-builder. Electron 35 is several majors behind (latest 45).
+5. **Site is stale and fetches Google Fonts.** It still says "preview next", "Phase 10.2", and "Phase 10 in progress"; it loads fonts from a third party, which is a privacy leak for a static page.
+6. **README/docs drift.** The Status paragraph still says the generated matrix remains; the TypeScript badge says 5.7 (installed 5.9); `CONTRIBUTING.md` quotes an old step count as its example.
+7. **Repo hygiene.** Agent scratch (`.ecc/*.md`, `.ecc/p11-*`) is untracked but not ignored; local-only bulk is `release/` (3.3 GB) and `.ecc/tmp` (473 MB), both ignored. GitHub has 109 remote and 112 local branches, and epics #6, #9, #11, #13 are still open although their phases are complete.
+8. **Brand rule.** `AppearancePanel.tsx` writes hex colours in a component (default gradient/swatch content values); needs a ruling: content defaults, or move to tokens.
+
+**Slices.**
+- **H1 Verify.** Clean `npm ci`; typecheck, layer check, full suite, build, packaged smoke, `package:win`, then launch the installer build and walk the main flows by hand (draw, save/reopen, export React, preview, PDF/SVG export); also `tsc --noUnusedLocals --noUnusedParameters` to list dead code. Findings are fixed here only if they are bugs; anything bigger becomes an issue.
+- **H2 CI gate.** New `.github/workflows/checks.yml` on pull requests: `npm ci`, `npm run typecheck`, `npm test`, `npm run build` on Ubuntu. No new dependency.
+- **H3 Electron hardening.** Explicit `sandbox: true`; a CSP meta tag that fits Vite's build (script `'self'` plus wasm); deny `window.open`, block navigation away from the app, deny all permission requests. Guarded by the 213-step smoke on all three platforms; one new smoke step asserts the policy.
+- **H4 Dependency patches.** `npm update` inside current semver ranges for the five packages above, lockfile only; build, tests, and platforms must pass. No major upgrade here.
+- **H5 Docs truth pass.** Replace `npm run dev` with `npm start`; update README status/badges and docs index; refresh `PROGRESS.md`; fix stale catalog/phase text; record the decisions in `DECISIONS.md`.
+- **H6 Repo clean.** `.gitignore` for agent scratch; keep tracked benchmark evidence; list stale branches and open epics for your decision.
+- **H7 Website redo.** Rewrite `site/` as a fresh single-page static site (HTML and CSS, no framework, no new dependency): accurate Phase 10 story, direct download links per platform from the release, self-hosted fonts (Inter is already in the repo) instead of Google Fonts, fresh screenshots taken with the packaged app, working skip link, 4.5:1 contrast on the brand tokens, reduced-motion support, responsive down to 360 px, Open Graph image. Checked in the built-in browser at desktop and mobile widths. Palette stays the six brand values.
+
+**Needs your decision (not done without it).** (a) Upgrade Electron from 35 to a current major: it is a stack-adjacent change with packaging risk, so I propose it as its own slice after this round. (b) Deleting merged remote and local branches: policy says never without your explicit approval; I will only list them. (c) Deleting the local `release/` and `.ecc/tmp` (about 3.8 GB, ignored files); I will only ask.
+
+**Acceptance.** Typecheck, layer check, suite, build, and the packaged smoke pass locally and on all three platforms; the new CI workflow passes on its own PR; no emitted-output or document-format change; the site passes a manual a11y/contrast/mobile check; every doc command is runnable as written.
+
+**Non-goals.** New capabilities, Phase 11+, the Electron major upgrade, branch deletion, renaming or moving source folders, and any change to the compiler's output.
+
+**Risks and rollback.** The CSP could block something the smoke does not exercise (CanvasKit wasm, workers, fonts, images from `blob:`/`data:`); it is added in its own PR, tested on the packaged app, and reverts alone. Dependency patches could shift rendering; the platforms gate and golden tests are the check. Every slice is its own branch and PR and reverts independently.

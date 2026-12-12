@@ -10,12 +10,12 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 
 [![Electron](https://img.shields.io/badge/Electron-35-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Skia](https://img.shields.io/badge/CanvasKit-Skia-A94A4A)](https://skia.org/)
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.11.3-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.3)
+[![Release](https://img.shields.io/badge/release-v0.11.4-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.4)
 
 </div>
 
@@ -53,7 +53,7 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 
 ## Status
 
-**Phases 7, 8, and 9 are complete in scope. Phase 10 has shipped its component compiler, image asset output, SVG gradients, clipping masks, and the export preview with round-trip comparison; the generated support matrix remains.**
+**Phases 5 through 10 are complete in scope.** The React + Tailwind compiler ships: one component per layer, image assets, SVG gradients, clipping masks, an export preview with round-trip comparison, and a generated support matrix. Every limit is published in `docs/COMPILER.md`.
 
 | Area | State |
 | --- | --- |
@@ -65,8 +65,8 @@ Nothing is borrowed: the icons, type, colours, copy, and code are Vectr's own. I
 | Artboards, rulers, grid, guides | Shipped (no page reordering) |
 | Text | Point, area, path, live-threaded, vertical, outlines, and missing-font resolution. No character/paragraph style presets |
 | File interchange | Native format, SVG/SVGZ, PDF with print marks, PDF-compatible AI, and File Fidelity diagnostics — see `docs/FIDELITY.md` |
-| React + Tailwind compiler | Phase 10.1-10.2: one component per layer, Tailwind/inline SVG mapping, emitted image assets, SVG gradients, and clipping masks; preview and generated matrix remain |
-| macOS / Linux | Phase 9 |
+| React + Tailwind compiler | Phase 10 complete: one component per layer, Tailwind/inline SVG mapping, emitted image assets, SVG gradients, clipping masks, File ▸ Preview React Export with a TSX round trip, and a support matrix generated from one registry; crop, raster/opacity masks, knockout, group rotation, and text gradients are named warnings |
+| macOS / Linux | macOS images ship with each release (ad-hoc signed); Linux is verified in CI under Xvfb and has no published installer |
 
 Feature by feature, including what is deliberately not built: [**docs/AUDIT_PHASE9.md**](docs/AUDIT_PHASE9.md).
 
@@ -78,7 +78,7 @@ installer; the notes come from [`docs/RELEASES.md`](docs/RELEASES.md) and a tag 
 | Layer | Technology |
 | --- | --- |
 | Shell | Electron 35, a preload bridge, and Vectr's own window chrome |
-| Interface | React 19, Tailwind CSS 4, Vite 6, TypeScript 5.7 |
+| Interface | React 19, Tailwind CSS 4, Vite 6, TypeScript 5.9 |
 | Renderer | CanvasKit (Skia) with recorded pictures and per-root buckets |
 | Document | Pure TypeScript: typed nodes, commands with exact inverses, bounded history |
 | Files | Content-addressed project folders, canonical JSON manifests, atomic writes |
@@ -121,7 +121,7 @@ npm run package:win   # optional: build the installer into release/
 npm run typecheck    # tsc --noEmit
 npm test             # 541 unit tests + layer rule + UI standards
 npm run build        # vite build
-npm run smoke        # packaged evidence: 213 steps across six reports
+npm run smoke        # packaged evidence: 214 steps across six reports
 ```
 
 `npm run smoke` launches the packaged app and drives it with real input — text editing, undo, recovery, hit testing, the wheel, a rotation drag, the panels. If it fails with `Cannot read properties of undefined (reading 'whenReady')`, the shell has `ELECTRON_RUN_AS_NODE=1` set; clear it for the run (`$env:ELECTRON_RUN_AS_NODE=''` in PowerShell) — that is not a Vectr bug.
@@ -133,11 +133,11 @@ npm run smoke        # packaged evidence: 213 steps across six reports
 | Phase | What it adds |
 | --- | --- |
 | **5** | Bézier paths, the Pen, anchor editing, Pathfinder and Shape Builder, width profiles, compound paths |
-| **6** | Type: area, on a path, threaded, character and paragraph styles |
+| **6** | Type: area, on a path, threaded, vertical, outlines (character and paragraph styles are not built) |
 | **7** | Appearance stacks, transparency groups, effects, brushes, patterns, symbols |
 | **8** | SVG, PDF, and Illustrator file interchange with a published fidelity matrix |
 | **9** | Core parity gate: hardening, macOS and Linux, performance budgets, accessibility |
-| **10** | **The React + Tailwind compiler** |
+| **10** | **The React + Tailwind compiler** (shipped, 0.11.x) |
 | 11–13 | MCP for account-scoped agents, cloud and collaboration, further expansion |
 
 The phase-by-phase plan with exit criteria is [**docs/MASTER_PLAN.md**](docs/MASTER_PLAN.md); the slice checklist is [**docs/PLAN.md**](docs/PLAN.md).

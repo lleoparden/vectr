@@ -815,7 +815,7 @@ truth; the drift test ties it to both the compiler and the doc. Additive; rolls 
 typecheck, layer check, build, and `npm run smoke` pass with **213 packaged steps**. Deviation: the plan's
 "Not applicable" depth row was dropped, since validated documents never reach it.
 
-## Hardening round - verify, secure, clean, and redo the site (proposed, awaiting approval)
+## Hardening round - verify, secure, clean, and redo the site (complete, 0.11.4)
 
 Owner request (2026-12-12): no new features; check everything works and is up to code, redo the website, clean the
 repo, and fix the forgotten basics. Ships as **0.11.4** (patch). One epic-less sub-issue per slice below; every
@@ -847,3 +847,5 @@ slice behaviour-frozen unless it names a fix.
 **Non-goals.** New capabilities, Phase 11+, the Electron major upgrade, branch deletion, renaming or moving source folders, and any change to the compiler's output.
 
 **Risks and rollback.** The CSP could block something the smoke does not exercise (CanvasKit wasm, workers, fonts, images from `blob:`/`data:`); it is added in its own PR, tested on the packaged app, and reverts alone. Dependency patches could shift rendering; the platforms gate and golden tests are the check. Every slice is its own branch and PR and reverts independently.
+
+**Outcome (0.11.4).** All seven slices landed as their own pull requests (#267 dead code, #268 CI gate, #269 dependency patches, #270 Electron lockdown, this docs/repo pass, #271 site). Deviations: H4 could not clear the Electron 35 advisories (needs a major upgrade, left as an owner decision); the site's screenshots come from a new `scripts/site/shots.mjs` rather than the bare `--screenshot` flag; the packaged smoke is **214 steps**.

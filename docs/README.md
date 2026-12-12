@@ -1,6 +1,6 @@
 # Documentation
 
-Nine documents carry the project record, and `../CONTRIBUTING.md` explains how to add to them. Each has one job; when two seem to overlap, the more
+These documents carry the project record, and `../CONTRIBUTING.md` explains how to add to them. Each has one job; when two seem to overlap, the more
 specific one wins.
 
 | Document | Job | Update when |
@@ -13,6 +13,17 @@ specific one wins.
 | [`DECISIONS.md`](DECISIONS.md) | Why things are the way they are: settled choices, divergences from Illustrator, and their reasons. | Any choice another person would otherwise re-litigate. |
 | [`PARITY_CATALOG.md`](PARITY_CATALOG.md) | The capability inventory with status per feature area. | Any behavior change, in the same pull request. |
 | [`RENDERER_COMPARISON.md`](RENDERER_COMPARISON.md) | The recorded renderer candidate comparison behind `PERF-01`. | Renderer numbers are re-measured. |
+
+More documents, each with one job:
+
+| Document | Job |
+| --- | --- |
+| [`COMPILER.md`](COMPILER.md) | The React + Tailwind compiler contract and the generated support matrix. |
+| [`FIDELITY.md`](FIDELITY.md) | What SVG, PDF, and AI export keep, approximate, or omit. |
+| [`RELEASES.md`](RELEASES.md) | The release-notes template every version is published with. |
+| [`PLATFORMS.md`](PLATFORMS.md), [`PERFORMANCE.md`](PERFORMANCE.md), [`STABILITY.md`](STABILITY.md) | Packaged proof per platform, the accepted performance gate, and crash and scale evidence. |
+| [`ACCESSIBILITY.md`](ACCESSIBILITY.md), [`LOCALIZATION.md`](LOCALIZATION.md) | The accessibility audit and the translation scaffolding. |
+| [`AUDIT_PHASE9.md`](AUDIT_PHASE9.md), [`REA.md`](REA.md), [`PHASE6_REA_CHECKLIST.md`](PHASE6_REA_CHECKLIST.md) | Historical audits and the type-engine checklist. |
 
 Supporting material:
 

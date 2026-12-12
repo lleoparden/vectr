@@ -23,7 +23,7 @@ as a surprise pull request.
 
 ## Getting started
 
-**Prerequisites:** Node.js 22+ and npm. Windows is the reference platform today; macOS and Linux are Phase 9.
+**Prerequisites:** Node.js 22+ and npm. Windows is the reference platform; macOS and Linux are verified by the Platforms workflow on every pull request.
 
 ```bash
 git clone https://github.com/lleoparden/vectr.git

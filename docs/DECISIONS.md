@@ -2869,3 +2869,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **The round-trip reader is constrained to Vectr's output grammar.** `reactRoundTrip.ts` parses exported functions, one returned JSX expression, quoted class/style values, text children, component references, and inline SVG without eval, a DOM, or the TypeScript parser. It reports `{ component, field, expected, actual }` and a named parse error; it is not a general TSX parser.
 - **Outcomes are attributed from the compiler's own warnings.** `CompileResult.outcomes` records `exact`, `approximate`, or `omitted` per component while emitting, so the dialog cannot invent a second fidelity model; the emitted `code` stays byte-identical and a golden test pins the 0.11.1 evidence file.
 - **The source snapshot is the canvas renderer's own picture.** A read-only `renderArtboard` draws the recorded buckets into a capped offscreen surface while the dialog is open; it mutates no document state and is disposed with the surface.
+
+## 2026-12-13: Hardening round decisions
+
+- **CSP keeps `style-src 'unsafe-inline'`.** The interface writes React inline style attributes; removing the allowance
+  needs a styling refactor, so it stays until then. Scripts are `'self'` plus `'wasm-unsafe-eval'` for CanvasKit only.
+- **Deny by default in the shell.** The editor has no window, navigation, webview, or device-permission feature, so every
+  request is refused; a feature that needs one adds an explicit allow in `electron/main.cjs`.
+- **`noUnusedLocals` is a gate, `noUnusedParameters` is not.** Unused destructured props (`TextEditor.onCancel`) are part of
+  component contracts.
+- **A fast `checks` workflow beside the packaged `platforms` workflow.** Types and unit tests fail in about 40 seconds
+  without waiting for three packaging jobs.
+- **Electron stays on 35 for this release.** Its advisories are recorded; the upgrade is its own slice.
+- **The compiler's support matrix has one source,** `src/file/reactMatrix.ts`; docs and warnings are derived from it.

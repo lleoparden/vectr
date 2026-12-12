@@ -2,23 +2,25 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> closes Phase 10 with a generated support matrix**: every capability the React compiler maps,
-approximates, or leaves out is one row of a single registry, and both the docs and the preview dialog read from it.
+**Vectr <version> is a hardening release**: no new features, a locked-down editor window, a CI gate, cleaner
+code, and current dependencies. Phase 10, the React + Tailwind compiler, is complete.
 
 ### What changed
 
-- **One registry, no drift.** `src/file/reactMatrix.ts` lists every capability with its status (Supported, Partial,
-  Fallback, Not exported). The compiler's fidelity warnings now read their text from it, and the table in
-  `docs/COMPILER.md` is generated from it by `npm run matrix`; a test fails if the table is edited by hand or a
-  warning has no row.
-- **See the limits before exporting.** File ▸ Preview React Export lists the matrix rows your document hits, such as
-  "Pattern fills: Fallback", beside the per-layer outcomes.
-- **The output is unchanged.** Compiler output remains byte-identical to 0.11.2, pinned by the golden test.
-- **No new dependency, no document change.**
+- **The editor window is locked down.** The renderer is sandboxed, a Content-Security-Policy limits what the page may
+  load, and pop-ups, navigation away from the app, and permission requests are refused. A packaged smoke step
+  asserts it.
+- **A real CI gate.** Every pull request now runs typecheck, the layer rule, the full unit suite, and a build, besides
+  the three-platform packaged smoke.
+- **Dead code removed.** Forty unused imports and locals are gone and `noUnusedLocals` keeps them out.
+- **Dependencies patched** inside their ranges (Vite 6.4.6 closes a moderate advisory; React 19.3.1; Tailwind 4.3.5).
+- **Docs and site corrected.** The install-from-source command is `npm start`; the README, contributor guide, docs
+  index, and website now describe the shipped state. The website was rebuilt.
+- **The output is unchanged.** Compiler output and the document format are byte-identical to 0.11.3.
 
 ### What is in this build
 
-Everything from **0.11.2** — the export preview and round-trip comparison — **0.11.1**, image assets, SVG gradients, and
+Everything from **0.11.3** — the generated compiler support matrix — **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
 clipping masks, and **0.11.0**, the one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>
@@ -30,7 +32,7 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm run dev`; `npm test` (541 tests); `npm run smoke` (213 packaged steps).
+**From source:** `npm install`, `npm start`; `npm test` (541 tests); `npm run smoke` (214 packaged steps).
 
 </details>
 

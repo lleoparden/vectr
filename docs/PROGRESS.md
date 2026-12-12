@@ -1,6 +1,23 @@
 # Progress
 
 
+## Hardening round (0.11.4, 2026-12-13)
+
+No new capability. Owner-requested verify, secure, clean, and site-redo pass; plan in `docs/PLAN.md`.
+
+- **Verified:** fresh `npm ci`, typecheck, 541 tests, build, local `npm run smoke`, and a packaged `electron-builder --dir`
+  app that passes the six-report verifier. Platforms workflow green on all three OSes for every slice.
+- **Dead code:** 40 unused imports/locals and the write-only `History.transaction` removed; `noUnusedLocals` is on.
+  Tests are still outside `tsconfig` (`include: ["src"]`); not changed here.
+- **CI gate:** `.github/workflows/checks.yml` runs typecheck, `npm test`, and build on every PR and push to `main`.
+- **Electron:** `sandbox: true`, a CSP meta tag, denied pop-ups/navigation/webviews/permissions; smoke step added
+  (**214 steps**, was 213). Zero CSP violations in the packaged run.
+- **Dependencies:** in-range patches only. `npm audit` still lists Electron 35 advisories; upgrading Electron is an open
+  owner decision.
+- **Docs and repo:** `npm run dev` corrected to `npm start`; README, CONTRIBUTING, docs index refreshed; `.ecc/` agent
+  scratch ignored; `tests/reactMatrix.test.ts` made CRLF-safe.
+- **Site:** rebuilt from scratch (see the website section of this entry's PR).
+
 ## Phase 10.4: generated compiler support matrix (2026-12-12)
 
 - **One registry.** `src/file/reactMatrix.ts` (L3) holds every capability row: id, mapping, status

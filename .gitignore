@@ -24,3 +24,8 @@ tools/vello-raster/target/
 *.err.txt
 .ecc/*.log
 .ecc/tmp-*
+
+# Agent scratch under .ecc/ (issue and pull-request body drafts, logs, notes); only the recorded
+# benchmark evidence is tracked.
+.ecc/*
+!.ecc/benchmarks/

@@ -38,3 +38,10 @@ working GPU may measure lower; CI records the software-rendering case.
 - Linux is CI-verified under Xvfb; it is not a published installer target in the release workflow yet.
 - The Platforms workflow runs on pull requests and manual dispatch; it is not a required branch check.
 - Windows remains the reference; platform-specific visual rendering is not compared pixel-for-pixel.
+
+## Electron 45 (0.11.5)
+
+The shell moved from Electron 35 to 45.7.0. The packaged 214-step smoke passes on Windows locally (unpacked and from the
+`package:win` build) and on all three Platforms jobs. Idle and stress memory are unchanged within noise (idle 497 MiB,
+stress peak 709 MiB, against budgets of 600 and 1,200 MiB). The installer itself was built but not run on a machine.
+Linux sandbox behaviour on a real desktop (CI uses `--no-sandbox` under Xvfb) remains unverified.

@@ -1,6 +1,18 @@
 # Progress
 
 
+## Electron 45 (0.11.5, 2026-12-13)
+
+No capability change. Electron 35 to **45.7.0** to clear the high-severity engine advisories `npm audit` listed.
+
+- **Evidence:** typecheck, 541 tests, build, local `npm run smoke` 214/214, `npm run package:win` (NSIS installer built)
+  and its unpacked app passes the six-report verifier; Platforms workflow on all three OSes. Memory unchanged
+  (idle 497 MiB of 600, stress peak 709 MiB of 1,200).
+- **One code change:** the `console-message` listener moved to the event-object signature (the old form logged a
+  deprecation).
+- **Not verified:** the installer was not run on a machine; Linux sandbox on a real desktop (CI uses `--no-sandbox`).
+- **Audit now:** no Electron advisory; moderate glob/minimatch/tar items remain in electron-builder's dependency tree.
+
 ## Hardening round (0.11.4, 2026-12-13)
 
 No new capability. Owner-requested verify, secure, clean, and site-redo pass; plan in `docs/PLAN.md`.

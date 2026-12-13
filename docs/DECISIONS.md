@@ -2882,3 +2882,14 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   without waiting for three packaging jobs.
 - **Electron stays on 35 for this release.** Its advisories are recorded; the upgrade is its own slice.
 - **The compiler's support matrix has one source,** `src/file/reactMatrix.ts`; docs and warnings are derived from it.
+
+## 2026-12-13: Electron 45
+
+- **Electron is pinned exactly (`45.7.0`), not a caret range.** A shell upgrade changes Chromium, so it should be a
+  deliberate commit with its own evidence, never a side effect of `npm update`.
+- **Why 45 and not the oldest fixed major.** Every advisory against 35 ended at 42.x, and 45 was the current stable line,
+  so the project stays inside the supported window longer. The fallback (newest 43/44) was not needed.
+- **The `console-message` listener uses the event-object form.** Electron 45 still accepted the legacy arguments but
+  logged a deprecation; the log prefix now carries the level name (`info`, `warning`) instead of a number.
+- **Remaining `npm audit` items are build tooling only** (glob, minimatch, tar inside electron-builder); none ships in
+  the app.

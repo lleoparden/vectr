@@ -1002,3 +1002,11 @@ are registry commands but sit in no menu, so an Illustrator user looking in Obje
    is unchanged. Differs from Illustrator's drag-based Smooth tool; recorded in DECISIONS.
 3. Smoke: Smooth reduces a 60-point jittery path to a few anchors, and one undo restores it (222 steps).
 Non-goals: the Smooth drag tool, Path Eraser, Shaper, Blob Brush. Additive; one PR; no format change.
+
+## Menu parity: Effect menu and missing Object submenus (0.11.9; autonomous round)
+
+An audit of `registry.ts` against `menuModel.ts` found 41 commands in no menu. Slice: add **Effect** (Drop Shadow, Blur, Glow,
+Effect Gallery; Alt+C like Illustrator), Object submenus **Compound Path**, **Pathfinder**, **Appearance** (Add Fill/Stroke),
+anchor and convert commands under **Object > Path**, and Window > Pathfinder. The Effect menu was "omitted" by a stale
+decision from before effects existed; `OMITTED_MENUS` is now empty. Menu model only: no behaviour, document, or format change.
+Tool commands stay palette-only (Illustrator has no tool menu). Tests updated for nine menus and the Alt+C mnemonic.

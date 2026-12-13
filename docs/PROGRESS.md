@@ -1,5 +1,13 @@
 # Progress
 
+## Menu parity (0.11.9, 2026-12-13)
+
+New **Effect** menu (Drop Shadow, Blur, Glow, Effect Gallery) and Object submenus: Compound Path, Pathfinder, Appearance, plus
+anchor/convert commands under Path, and Window > Pathfinder. Menu model only; no behaviour change.
+
+- **Evidence (local):** typecheck, 551 tests (menu tests updated to nine menus and the Alt+C mnemonic), build, smoke 222/222.
+- **Not verified:** the new menus by hand.
+
 ## Object > Path menu and Smooth (0.11.8, 2026-12-13)
 
 Object > Path now lists Join, Average, Simplify, Smooth, Offset Path, and Outline Stroke (they were reachable only from the

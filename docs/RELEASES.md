@@ -2,18 +2,19 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> adds Object > Path and Smooth**: the path commands now live where Illustrator users look, and Smooth cleans up a lumpy path.
+**Vectr <version> completes the menu bar**: an Effect menu and the missing Object submenus, so every command is where an Illustrator user looks.
 Everything else is unchanged.
 
 ### What changed
 
-- **Object > Path.** Join, Average, Simplify, Smooth, Offset Path, and Outline Stroke are in one submenu.
-- **Smooth.** Refits the selected path to a short spline, so a jittery freehand or traced path loses its lumps. One undo.
-- **Same everything else.** The compiler output and the document format are unchanged from 0.11.7.
+- **Effect menu** (Alt+C): Drop Shadow, Blur, Glow, and Effect Gallery.
+- **Object submenus:** Compound Path, Pathfinder, Appearance (Add Fill, Add Stroke), and Add/Delete Anchor and Convert under Path.
+- **Window > Pathfinder** toggles the Pathfinder panel.
+- **No behaviour change.** Compiler output and the document format are unchanged from 0.11.8.
 
 ### What is in this build
 
-Everything from **0.11.7**, the Pencil tool, **0.11.6**, PNG and JPEG export, **0.11.5**, the Electron 45 shell, **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
+Everything from **0.11.8**, Object > Path and Smooth, **0.11.7**, the Pencil tool, **0.11.6**, PNG and JPEG export, **0.11.5**, the Electron 45 shell, **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
 clipping masks, and **0.11.0**, the one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>

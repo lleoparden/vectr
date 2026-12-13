@@ -31,6 +31,8 @@ export type MenuItem =
 export type MenuSpec = {
   id: string
   label: string
+  /** Alt-key letter when the first letter is taken; Illustrator opens Effect with Alt+C. */
+  mnemonic?: string
   items: MenuItem[]
 }
 
@@ -115,18 +117,42 @@ export const MENU_BAR: MenuSpec[] = [
         items: [
           command('path.join'),
           command('path.average'),
+          command('path.addAnchor'),
+          command('path.deleteAnchor'),
+          command('path.convertSmooth'),
+          command('path.convertCorner'),
           command('path.simplify'),
           command('path.smooth'),
           command('path.offsetPath'),
           command('path.outlineStroke'),
         ],
       },
+      {
+        kind: 'submenu',
+        label: 'Compound Path',
+        items: [command('object.compoundMake'), command('object.compoundRelease')],
+      },
+      {
+        kind: 'submenu',
+        label: 'Pathfinder',
+        items: [
+          command('path.unite'),
+          command('path.intersect'),
+          command('path.subtract'),
+          command('path.exclude'),
+          command('path.divide'),
+        ],
+      },
+      {
+        kind: 'submenu',
+        label: 'Appearance',
+        items: [command('object.addFill'), command('object.addStroke')],
+      },
       command('object.makeClip'),
       command('object.releaseClip'),
       command('object.makeOpacityMask'),
       command('object.releaseOpacityMask'),
       command('object.invertOpacityMask'),
-      command('object.effectGallery'),
       command('object.recolour'),
       command('object.symbols'),
       command('object.isolate'),
@@ -167,6 +193,18 @@ export const MENU_BAR: MenuSpec[] = [
     ],
   },
   {
+    id: 'effect',
+    label: 'Effect',
+    mnemonic: 'c',
+    items: [
+      command('object.shadow'),
+      command('object.blur'),
+      command('object.glow'),
+      { kind: 'separator' },
+      command('object.effectGallery'),
+    ],
+  },
+  {
     id: 'view',
     label: 'View',
     items: [
@@ -192,6 +230,7 @@ export const MENU_BAR: MenuSpec[] = [
       command('window.togglePanel.transform'),
       command('window.togglePanel.appearance'),
       command('window.togglePanel.color'),
+      command('window.togglePanel.pathfinder'),
     ],
   },
   {
@@ -204,12 +243,7 @@ export const MENU_BAR: MenuSpec[] = [
 export type OmittedMenu = { label: string; reason: string }
 
 /** Menus Illustrator has that Vectr does not show yet, and why. */
-export const OMITTED_MENUS: OmittedMenu[] = [
-  {
-    label: 'Effect',
-    reason: 'Vectr has no effects, appearances, or raster effects, and no plan for them before Phase 3.',
-  },
-]
+export const OMITTED_MENUS: OmittedMenu[] = []
 
 /** Menu items in flat order, so keyboard traversal can walk one list. Submenus are separate. */
 export function menuCommands(menu: MenuSpec): CommandItem[] {
@@ -232,7 +266,7 @@ export function menuActionIds(menu: MenuSpec): EditorActionId[] {
  * a test asserts that, so Alt+letter can never be ambiguous.
  */
 export function menuMnemonic(menu: MenuSpec): string {
-  return menu.label.slice(0, 1).toLowerCase()
+  return menu.mnemonic ?? menu.label.slice(0, 1).toLowerCase()
 }
 
 /** The menu a mnemonic opens, or null when the letter belongs to no menu. */

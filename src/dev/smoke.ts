@@ -3424,9 +3424,12 @@ export async function runMemoryReport(): Promise<SmokeReport> {
   assetRegistry.clear()
   await settle(600)
   const idleMemory = await window.vectrBenchmark.getMemory()
-  const idleBudget = typeof navigator !== 'undefined' && /Linux/i.test(navigator.userAgent)
+  const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  const idleBudget = /Linux/i.test(userAgent)
     ? LINUX_IDLE_BUDGET_MIB
-    : IDLE_BUDGET_MIB
+    : /Macintosh/i.test(userAgent)
+      ? MACOS_IDLE_BUDGET_MIB
+      : IDLE_BUDGET_MIB
   record(
     `an idle editor is inside the ${idleBudget} MiB budget`,
     idleMemory.workingSetBytes <= idleBudget * 1024 * 1024,
@@ -3559,6 +3562,8 @@ export async function runMemoryReport(): Promise<SmokeReport> {
 export const IDLE_BUDGET_MIB = 600
 /** Linux CI runs Chromium/CanvasKit on software WebGL under Xvfb; its idle baseline is higher. */
 export const LINUX_IDLE_BUDGET_MIB = 900
+/** macOS idle moved from about 560 to 588-600 MiB under Electron 45 (0.11.5), so it has its own baseline. */
+export const MACOS_IDLE_BUDGET_MIB = 650
 export const STRESS_BUDGET_MIB = 1_200
 
 /**

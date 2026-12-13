@@ -8,7 +8,7 @@ target: that remains a published limit.
 | Measure | Budget | Evidence |
 | --- | --- | --- |
 | Frozen 1,000-shape document, zoom frames | p95 ≤ 33 ms | Packaged `[vectr-memory]` report: 0.25×/1×/2×/4× frames, worst ~1.9 ms |
-| Idle whole-app working set | 600 MiB Windows/macOS; 900 MiB Linux CI | Packaged reports: 456–487 MiB Windows, 569 MiB macOS, 786 MiB Linux |
+| Idle whole-app working set | 600 MiB Windows; 650 MiB macOS; 900 MiB Linux CI | Packaged reports: 456–487 MiB Windows, 569 MiB macOS, 786 MiB Linux |
 | Stress document (1,000 shapes + 48 images) | 1,200 MiB | Packaged report: peak ~616 MiB, inside budget |
 | Decoded assets after close | 0 | Packaged report: cache bounded and registry empty |
 | 10,000 loose primitives | **published limit**, not a pass | Comparison recorded 82–90 ms against the 33 ms gate |

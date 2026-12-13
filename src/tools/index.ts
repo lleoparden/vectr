@@ -8,6 +8,7 @@ import { createHandTool } from './hand.ts'
 import { createLassoTool } from './lasso.ts'
 import { createLivePaintTool } from './livePaint.ts'
 import { createPenTool } from './pen.ts'
+import { createPencilTool } from './pencil.ts'
 import { createWidthTool } from './width.ts'
 import { createSelectTool } from './select.ts'
 import { createShapeBuilderTool } from './shapeBuilder.ts'
@@ -23,6 +24,7 @@ export const TOOL_CURSORS = {
   hand: 'grab',
   lasso: 'crosshair',
   pen: 'crosshair',
+  pencil: 'crosshair',
   shapeBuilder: 'crosshair',
   livePaint: 'crosshair',
   width: 'crosshair',
@@ -46,6 +48,7 @@ export function createToolStateMachines(): Record<StateMachineToolId, Tool> {
     hand: createHandTool(TOOL_CURSORS.hand),
     lasso: createLassoTool({ cursor: TOOL_CURSORS.lasso }),
     pen: createPenTool(TOOL_CURSORS.pen),
+    pencil: createPencilTool(TOOL_CURSORS.pencil),
     shapeBuilder: createShapeBuilderTool(TOOL_CURSORS.shapeBuilder),
     livePaint: createLivePaintTool(TOOL_CURSORS.livePaint),
     width: createWidthTool(TOOL_CURSORS.width),

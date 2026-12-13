@@ -2,19 +2,19 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> adds image export**: File > Export PNG... and Export JPEG... write the active artboard at 1x to 4x.
+**Vectr <version> adds the Pencil tool**: press N and drag to draw a freehand line that becomes one smooth, editable path.
 Everything else is unchanged.
 
 ### What changed
 
-- **Export PNG and Export JPEG.** One dialog per format: a scale (1x-4x of the artboard's pixel size), a transparent
-  background for PNG, a quality setting for JPEG, and a live pixel-size readout.
-- **A size limit.** Images over 16 megapixels or 8192 px per side are refused with a message instead of exhausting memory.
-- **Same everything else.** The React preview, the compiler output, and the document format are unchanged from 0.11.5.
+- **Pencil tool (N).** Drag to draw; the line is fitted to a short cubic spline, so a long stroke becomes a handful of
+  anchors you can edit with Direct Selection. Finish near the start to close the shape. One undo removes a stroke.
+- **Same at any zoom.** The smoothing is measured in screen pixels, so a stroke feels the same zoomed in or out.
+- **Same everything else.** The compiler output and the document format are unchanged from 0.11.6.
 
 ### What is in this build
 
-Everything from **0.11.5**, the Electron 45 shell, **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
+Everything from **0.11.6**, PNG and JPEG export, **0.11.5**, the Electron 45 shell, **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
 clipping masks, and **0.11.0**, the one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>
@@ -26,7 +26,7 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm start`; `npm test` (545 tests); `npm run smoke` (218 packaged steps).
+**From source:** `npm install`, `npm start`; `npm test` (551 tests); `npm run smoke` (220 packaged steps).
 
 </details>
 

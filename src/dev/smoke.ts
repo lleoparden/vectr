@@ -1054,7 +1054,7 @@ export async function runToolOptionsReport(): Promise<SmokeReport> {
   const lassoSlot = document.querySelector<HTMLButtonElement>('[data-tool-slot="lasso"]')
   record(
     'the palette groups the arrow pair and the shape tools into slots with flyouts',
-    slots.length === 9 &&
+    slots.length === 10 &&
       document.querySelector('[data-tool-slot="pen"]') !== null &&
       document.querySelector('[data-tool-slot="shapeBuilder"]') !== null &&
       document.querySelector('[data-tool-slot="livePaint"]') !== null &&
@@ -1998,6 +1998,38 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
     'Escape abandons a pen draft without touching the document',
     afterPen === beforePen + 1 && countNodesNow() === afterPen,
     `${countNodesNow() - afterPen} node(s) added by the abandoned draft`,
+  )
+  // 9b. The Pencil tool (N) fits a drag to one smooth path, and one undo removes it.
+  const beforePencil = countNodesNow()
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }))
+  await settle(80)
+  dispatch('pointerdown', 520, 560, { buttons: 1 })
+  const pencilSamples = 60
+  for (let i = 1; i <= pencilSamples; i += 1) {
+    const angle = Math.PI * (i / pencilSamples)
+    dispatch('pointermove', 520 + 160 * (1 - Math.cos(angle)), 560 - 120 * Math.sin(angle), { buttons: 1 })
+  }
+  dispatch('pointerup', 840, 560, { buttons: 0 })
+  await settle(150)
+  const pencilPath = last()
+  record(
+    'Pencil tool fits a freehand drag to one smooth path',
+    countNodesNow() === beforePencil + 1 &&
+      pencilPath !== undefined &&
+      pencilPath.type === 'path' &&
+      pencilPath.anchors.length >= 2 &&
+      pencilPath.anchors.length < pencilSamples / 4,
+    pencilPath?.type === 'path' ? `${pencilPath.anchors.length} anchors from ${pencilSamples} samples` : `created ${pencilPath?.type ?? 'nothing'}`,
+  )
+  runEditorAction('edit.undo')
+  await settle(80)
+  dispatch('pointerdown', 600, 600, { buttons: 1 })
+  dispatch('pointerup', 600, 600, { buttons: 0 })
+  await settle(60)
+  record(
+    'one undo removes the stroke, and a tap draws nothing',
+    countNodesNow() === beforePencil,
+    `${countNodesNow() - beforePencil} node(s) beyond the starting count`,
   )
   // 10. Direct Selection edits an anchor, and the overlay mirrors the path's geometry.
   const penNode = last()

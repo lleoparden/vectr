@@ -10,6 +10,7 @@ No capability change. Electron 35 to **45.7.0** to clear the high-severity engin
   (idle 497 MiB of 600, stress peak 709 MiB of 1,200).
 - **One code change:** the `console-message` listener moved to the event-object signature (the old form logged a
   deprecation).
+- **Linux:** the first Electron 45 Linux run failed one step (zoom frame 400-540 ms): Chromium made software WebGL opt-in and the renderer fell back to the CPU. CI now passes `--enable-unsafe-swiftshader`; details in `docs/PLATFORMS.md`.
 - **Not verified:** the installer was not run on a machine; Linux sandbox on a real desktop (CI uses `--no-sandbox`).
 - **Audit now:** no Electron advisory; moderate glob/minimatch/tar items remain in electron-builder's dependency tree.
 

@@ -2893,3 +2893,4 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   logged a deprecation; the log prefix now carries the level name (`info`, `warning`) instead of a number.
 - **Remaining `npm audit` items are build tooling only** (glob, minimatch, tar inside electron-builder); none ships in
   the app.
+- **Linux CI opts in to SwiftShader.** Electron 45's Chromium no longer provides software WebGL unless asked, so the Linux smoke run passes `--enable-unsafe-swiftshader`. The app is not changed: real GPUs are unaffected, and a no-GPU Linux desktop would fall back to the CPU renderer, which is slow on large documents (documented in `docs/PLATFORMS.md`).

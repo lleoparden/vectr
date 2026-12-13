@@ -45,3 +45,5 @@ The shell moved from Electron 35 to 45.7.0. The packaged 214-step smoke passes o
 `package:win` build) and on all three Platforms jobs. Idle and stress memory are unchanged within noise (idle 497 MiB,
 stress peak 709 MiB, against budgets of 600 and 1,200 MiB). The installer itself was built but not run on a machine.
 Linux sandbox behaviour on a real desktop (CI uses `--no-sandbox` under Xvfb) remains unverified.
+
+**Linux software rendering changed.** The first Electron 45 Linux run fell back to the CPU renderer (`backend: cpu-fallback`) and the 1x zoom frame took about 400-540 ms instead of under 2 ms, failing the 33 ms step, because Chromium now makes its software WebGL fallback (SwiftShader) opt-in. The Linux CI run therefore passes `--enable-unsafe-swiftshader` beside `--disable-gpu`, which restores the WebGL backend (idle 770 MiB of the 900 MiB Linux budget). A Linux machine with no usable GPU and no such flag will use the slow CPU path; Linux has no published installer, and the app does not set the flag itself.

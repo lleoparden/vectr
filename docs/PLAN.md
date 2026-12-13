@@ -849,3 +849,46 @@ slice behaviour-frozen unless it names a fix.
 **Risks and rollback.** The CSP could block something the smoke does not exercise (CanvasKit wasm, workers, fonts, images from `blob:`/`data:`); it is added in its own PR, tested on the packaged app, and reverts alone. Dependency patches could shift rendering; the platforms gate and golden tests are the check. Every slice is its own branch and PR and reverts independently.
 
 **Outcome (0.11.4).** All seven slices landed as their own pull requests (#267 dead code, #268 CI gate, #269 dependency patches, #270 Electron lockdown, this docs/repo pass, #271 site). Deviations: H4 could not clear the Electron 35 advisories (needs a major upgrade, left as an owner decision); the site's screenshots come from a new `scripts/site/shots.mjs` rather than the bare `--screenshot` flag; the packaged smoke is **214 steps**.
+
+## Electron upgrade, 35 to 45 (proposed, awaiting approval)
+
+Owner-approved direction (2026-12-13): plan the Electron major upgrade that the hardening round left open. Ships as
+**0.11.5** (patch; no capability changes). Sub-issue and branch `chore/electron-45` are created on approval.
+
+**Why.** `npm audit` reports about twenty advisories against Electron 35, several high severity (use-after-free in
+permission, fullscreen, and download callbacks; service-worker IPC spoofing; `window.open` scoping; `shell.openPath`
+validation). The advisory range ends at 42.x, so any stable 43 or newer clears them. The 0.11.4 lockdown (sandbox, CSP,
+denied permissions and navigation) shrinks what Vectr exposes but does not patch the engine.
+
+**Target.** The current stable line, Electron **45.7.0** (what `npm outdated` reports as latest), rather than the
+oldest fixed major, so the project is not one release from unsupported again. Its npm package needs Node 22.12 or
+newer, which the three workflows (Node 22) satisfy. Fallback if 45 breaks something that cannot be fixed in the
+slice: the newest 43/44 patch, recorded in DECISIONS.
+
+**What it touches (`package.json`, lockfile, `electron/main.cjs`, workflows only if needed).** `electron` moves to
+45.x; `electron-builder` is already 26.18, which supports it. Vectr uses a small Electron surface (BrowserWindow,
+`loadFile`, one preload bridge, `ipcMain`, `dialog`, `Menu`, `session` handlers, `app.getAppMetrics`, `capturePage`,
+`executeJavaScript`), all long-stable APIs. Known risk: the `console-message` listener in `createWindow` uses the
+legacy `(event, level, message)` signature that Electron deprecated in 35 for an event-object form; the spike confirms
+whether 45 still accepts it and migrates it if not. Chromium moves from 134 to a much newer build, so rendering
+(CanvasKit/WebGL, fonts, hit-testing), memory budgets, and the CSP are all re-checked rather than assumed.
+
+**Steps.**
+1. **Spike on a branch.** Install 45.7.0, `npm run build`, `npm run smoke`, and read the renderer log for deprecation or CSP warnings.
+2. **Fix what breaks**, smallest change first (listener signature, any removed option). No refactors.
+3. **Re-measure memory** with the stress report; the idle budget is 600 MiB and the stress budget 1,200 MiB. A regression is reported, and any budget change goes through DECISIONS rather than being edited quietly.
+4. **Package and test the installer path**: `electron-builder --dir` on all three platforms via the Platforms workflow, plus a local NSIS installer build and launch on Windows (`npm run package:win`), since the workflows only build unpacked apps.
+5. **Docs**: README Electron badge and stack table, `docs/PLATFORMS.md` platform notes (and a fresh three-platform capture if the numbers move), DECISIONS (version choice and the fallback rule), PROGRESS, RELEASES notes, and the audit line in the 0.11.5 notes; the site's version line.
+
+**Acceptance.** `npm audit` shows no Electron advisory; typecheck, layer check, 541 tests, build, and the 214-step packaged
+smoke pass locally and on all three platforms; the memory budgets hold or the change is recorded; the NSIS installer
+installs, launches, and opens a saved project; no document-format, compiler-output, or UI change.
+
+**Non-goals.** New features, a UI change, signing or notarization, switching to ESM or a new bundler, the Vite 8 /
+TypeScript 7 / plugin-react majors, and removing the CSP's `unsafe-inline` for styles.
+
+**Risks and rollback.** The largest unknown is a Chromium behaviour change that the smoke run does not exercise
+(WebGL context loss, file picker, font loading, CSP edge cases); the manual installer launch and the stress memory
+report are the extra checks, and I will say plainly in the PR what was not exercised. Linux CI runs under Xvfb with
+`--no-sandbox`, so sandbox behaviour on a real Linux desktop remains unverified. Rollback is a revert of the single
+version-bump PR; the lockfile pins the previous Electron exactly.

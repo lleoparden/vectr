@@ -16,8 +16,8 @@ import { findNode, worldBounds, type ShapeKind } from '../../doc/document.ts'
 import { isGroup, isText, type Document, type NodeId } from '../../doc/types.ts'
 import type { CreationDefaults } from '../../state/workspaceStore.ts'
 
-export type ToolId = ShapeKind | 'select' | 'directSelect' | 'lasso' | 'pen' | 'shapeBuilder' | 'livePaint' | 'width' | 'text' | 'hand' | 'zoom'
-export type ToolGroupId = 'select' | 'lasso' | 'pen' | 'shapeBuilder' | 'livePaint' | 'width' | 'shape' | 'type' | 'hand' | 'artboard'
+export type ToolId = ShapeKind | 'select' | 'directSelect' | 'lasso' | 'pen' | 'pencil' | 'shapeBuilder' | 'livePaint' | 'width' | 'text' | 'hand' | 'zoom'
+export type ToolGroupId = 'select' | 'lasso' | 'pen' | 'pencil' | 'shapeBuilder' | 'livePaint' | 'width' | 'shape' | 'type' | 'hand' | 'artboard'
 
 export type ToolMember = { tool: ToolId; label: string; action: EditorActionId }
 
@@ -50,6 +50,8 @@ export const TOOL_GROUPS: ToolGroup[] = [
   { id: 'lasso', label: 'Lasso Tool', members: [{ tool: 'lasso', label: 'Lasso Tool', action: 'tool.lasso' }] },
   // The Pen keeps Illustrator's P key and its own slot; anchor editing arrives with 5.3.
   { id: 'pen', label: 'Pen Tool', members: [{ tool: 'pen', label: 'Pen Tool', action: 'tool.pen' }] },
+  // The Pencil keeps Illustrator's N key and its own slot beside the Pen.
+  { id: 'pencil', label: 'Pencil Tool', members: [{ tool: 'pencil', label: 'Pencil Tool', action: 'tool.pencil' }] },
   // Shape Builder keeps Illustrator's Shift+M and its own slot.
   { id: 'shapeBuilder', label: 'Shape Builder Tool', members: [{ tool: 'shapeBuilder', label: 'Shape Builder Tool', action: 'tool.shapeBuilder' }] },
   { id: 'livePaint', label: 'Live Paint Bucket', members: [{ tool: 'livePaint', label: 'Live Paint Bucket', action: 'tool.livePaint' }] },
@@ -158,6 +160,13 @@ export function toolOptionsModel(input: ToolOptionsInput): ToolOptionControl[] {
     return [
       { kind: 'label', text: 'Lasso Tool' },
       { kind: 'hint', text: 'Drag a freehand path to select every object it touches.' },
+    ]
+  }
+
+  if (tool === 'pencil') {
+    return [
+      { kind: 'label', text: 'Pencil Tool' },
+      { kind: 'hint', text: 'Drag to draw a freehand path. Finish near the start to close it, Escape to cancel.' },
     ]
   }
 

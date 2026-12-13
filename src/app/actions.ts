@@ -2649,6 +2649,9 @@ export function runEditorAction(id: EditorActionId): void {
     case 'tool.pen':
       documentStore.setTool('pen')
       return
+    case 'tool.pencil':
+      documentStore.setTool('pencil')
+      return
     case 'tool.shapeBuilder':
       documentStore.setTool('shapeBuilder')
       return

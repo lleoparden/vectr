@@ -1,5 +1,16 @@
 # Progress
 
+## Pencil tool (0.11.7, 2026-12-13)
+
+PATH-03 first slice, owner-approved plan in `docs/PLAN.md`. Press N (or pick the Pencil) and drag: the stroke is fitted
+to a short spline and committed as one editable path; one undo removes it; a tap or Escape draws nothing.
+
+- **Evidence (local):** typecheck clean; 551 tests (6 new in `tests/curveFit.test.ts`; three palette-count assertions
+  moved from 9 to 10 slots); build; `npm run smoke` 220/220 (2 new steps: a 60-sample drag fits to a few anchors and one
+  undo removes it, a tap draws nothing). The toolbar was read in a screenshot of the running app.
+- **Not verified:** drawing with a real mouse or pen by a person (the smoke drives synthetic pointer events), feel at
+  extreme zoom, and CI on the other platforms until the PR checks run.
+
 ## Raster export: PNG and JPEG (0.11.6, 2026-12-13)
 
 First FILE-03 slice, owner-approved plan in `docs/PLAN.md`. File > Export PNG... and Export JPEG... write the active artboard

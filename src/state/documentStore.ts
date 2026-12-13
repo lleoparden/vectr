@@ -22,6 +22,7 @@ export type Tool =
   | 'directSelect'
   | 'lasso'
   | 'pen'
+  | 'pencil'
   | 'shapeBuilder'
   | 'livePaint'
   | 'width'

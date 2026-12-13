@@ -186,6 +186,7 @@ test("the registry holds every palette tool as a state machine", () => {
     "line",
     "livePaint",
     "pen",
+    "pencil",
     "polygon",
     "rect",
     "roundedRect",

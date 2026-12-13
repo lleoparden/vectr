@@ -135,6 +135,15 @@ export function IconPen(props: IconProps) {
   )
 }
 
+export function IconPencil(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.6 13.4 L3.4 10.2 L10.8 2.8 L13.2 5.2 L5.8 12.6 Z" />
+      <path d="M9.4 4.2 L11.8 6.6" />
+    </Icon>
+  )
+}
+
 export function IconRect(props: IconProps) {
   return (
     <Icon {...props}>

@@ -2908,3 +2908,14 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Preview and export share one drawing routine** (`drawArtboard`), so the React preview and an exported image cannot
   draw different pictures. The preview output is unchanged.
 - **The IPC accepts bytes only for `png`/`jpg`, only as a typed array, at most 64 MiB** (the renderer is not trusted).
+
+## 2026-12-13: Pencil tool (0.11.7)
+
+- **Fixed fidelity, no options dialog.** The fit error is 2.5 screen pixels (Illustrator's default Fidelity), converted to
+  scene units by the zoom at draw time, so a stroke feels the same at any zoom. Samples closer than 2 px are dropped.
+- **Schneider curve fitting, written in `src/geom/curveFit.ts`.** A least-squares cubic per stretch, Newton-Raphson
+  refinement, split at the worst sample. It needs no dependency and is pure arithmetic, so it sits in L0.
+- **The live preview is the fitted curve**, recomputed per sample, so what is drawn while dragging is what is committed.
+- **One command.** The tool calls the same `commitPenPath` as the Pen, so a stroke is one undo entry and the document,
+  history, and compiler needed no change.
+- **A bound on memory.** A stroke stops taking samples at 20,000; a stroke shorter than 4 px is a tap and draws nothing.

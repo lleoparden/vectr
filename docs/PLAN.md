@@ -892,3 +892,58 @@ TypeScript 7 / plugin-react majors, and removing the CSP's `unsafe-inline` for s
 report are the extra checks, and I will say plainly in the PR what was not exercised. Linux CI runs under Xvfb with
 `--no-sandbox`, so sandbox behaviour on a real Linux desktop remains unverified. Rollback is a revert of the single
 version-bump PR; the lockfile pins the previous Electron exactly.
+
+## Raster export: PNG and JPEG (FILE-03, first slice; proposed, awaiting approval)
+
+Owner direction (2026-12-13): continue the project. A survey of `PARITY_CATALOG.md` shows the most conspicuous missing
+everyday capability is **raster export**: File has SVG, PDF, AI, and React export, but no PNG or JPEG. Ships as
+**0.11.6** (patch). Sub-issue and branch `feat/raster-export` are created on approval.
+
+**Illustrator mapping.** *Matches:* File ▸ Export As… offers PNG and JPEG with a scale and a background choice, and
+exports the active artboard. *Differs deliberately:* one dialog for both formats, no resolution-in-ppi field (scale
+multiples of the artboard's pixel size instead: 1x, 2x, 3x, 4x), no anti-aliasing or colour-profile options, no
+"use artboards" multi-export. *Not built yet:* multi-artboard and Export for Screens batches, WebP, EPS/DXF/EMF/PSD
+(rest of FILE-03).
+
+**Plan.**
+1. `src/render/EditorRenderer.ts`: factor the artboard drawing in `renderArtboard` into one private method and add
+   `exportArtboardBytes(artboardId, { scale, format, quality, background })` returning PNG or JPEG bytes (or a named
+   refusal). The preview keeps its current output byte for byte. The method reads recorded buckets only; it never
+   mutates the document.
+2. **Pixel cap:** the output is limited to 16 megapixels (for example 4096 x 4096) and to 8192 px per side, so a 4x
+   export of a large artboard is refused with a named message instead of allocating hundreds of MiB; memory is a
+   product requirement. The surface is created per export and disposed in a `finally`.
+3. Bytes reach the main process through the existing `file:export` channel, extended with an optional `bytes` field
+   (validated: typed array, at most 64 MiB, extension limited to `png`/`jpg`); text exports are unchanged.
+4. `src/app/files/rasterExport.ts` (L6 action) and `src/app/shell/RasterExportDialog.tsx`: format, scale, background
+   (transparent for PNG, white or transparent-as-white for JPEG), JPEG quality, and a live "W x H px" readout that
+   disables Export when over the cap.
+5. Registry: `file.exportPng` and `file.exportJpeg` (one command each, so menus, palette, and keyboard all reach
+   them), `File ▸ Export PNG…` and `Export JPEG…`, and `src/app/menus/menuModel.ts` entries.
+6. Tests: a pure sizing/cap helper with unit tests (scale math, caps, refusal messages), a byte-level check that
+   exported PNG bytes start with the PNG signature and decode to the requested size in the packaged smoke, a JPEG
+   SOI check, and that an over-cap request is refused. Packaged smoke gains about 3 steps.
+7. Docs: catalog `FILE-03` (raster export moves to building; the rest stays planned), `docs/FIDELITY.md` raster row,
+   `docs/COMPILER.md` unaffected, PROGRESS, RELEASES, DECISIONS (cap, scale model), site feature line.
+
+**Likely files.** `src/render/EditorRenderer.ts`, new `src/file/rasterSize.ts` (L3, pure), new
+`src/app/files/rasterExport.ts`, new `src/app/shell/RasterExportDialog.tsx`, `src/app/actions.ts`,
+`src/app/commands/registry.ts`, `src/app/menus/menuModel.ts`, `src/state/workspaceStore.ts`, `src/app/App.tsx`,
+`electron/main.cjs`, `electron/preload.cjs`, `src/types.d.ts`, `src/dev/smoke.ts`, new `tests/rasterSize.test.ts`,
+the test list in `package.json`, and the docs above.
+
+**Boundaries.** Document model, commands, history, and persisted format are unchanged. The renderer stays React-free
+and non-mutating; the dialog is L6; the IPC change is additive and validated at the trust boundary. No new dependency
+(CanvasKit already encodes PNG and JPEG).
+
+**Acceptance.** File ▸ Export PNG… and Export JPEG… write a file of exactly the dialog's stated size that opens in
+any viewer; transparent PNG keeps its alpha; an over-cap request is refused with a named message and writes nothing;
+cancel writes nothing; React preview output and all other exports are byte-identical to 0.11.5; typecheck, layer
+check, full suite, build, and the packaged smoke pass on all three platforms; memory budgets hold.
+
+**Explicit non-goals.** Multi-artboard or batch export, WebP/AVIF, ppi and colour-profile options, EPS/DXF/EMF/PSD,
+exporting a selection only, and any change to how the canvas renders.
+
+**Risks and rollback.** Large exports are the risk: the cap and per-export disposal bound memory, and the stress
+budget is re-measured. Software-rendering platforms (Linux CI) encode slowly; the smoke export uses a small artboard.
+Additive; reverts as one PR with no document or file-format change.

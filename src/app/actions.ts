@@ -2773,6 +2773,12 @@ export function runEditorAction(id: EditorActionId): void {
     case 'file.exportPdf':
       workspaceStore.setPdfExportOpen(true)
       return
+    case 'file.exportPng':
+      workspaceStore.setRasterExportOpen('png')
+      return
+    case 'file.exportJpeg':
+      workspaceStore.setRasterExportOpen('jpeg')
+      return
     case 'file.importPdf':
       void importPdfFile()
       return

@@ -431,25 +431,91 @@ export class EditorRenderer {
     const surface = this.kit.MakeSurface(width, height)
     if (surface === null) return null
     try {
-      const canvas = surface.getCanvas()
-      canvas.clear(this.kit.TRANSPARENT)
-      canvas.save()
-      canvas.scale(scale, scale)
-      canvas.translate(-artboard.x, -artboard.y)
-      canvas.drawRect(
-        this.kit.XYWHRect(artboard.x, artboard.y, artboard.width, artboard.height),
-        this.paintFor('fill', '#ffffff', 0, 1),
-      )
-      for (const bucket of this.buckets) {
-        if (bucket.picture === null) this.recordBucket(bucket)
-        if (bucket.picture !== null) canvas.drawPicture(bucket.picture)
-      }
-      canvas.restore()
+      this.drawArtboard(surface.getCanvas(), artboard, scale, scale, true)
       const image = surface.makeImageSnapshot()
       const bytes = image.encodeToBytes()
       image.delete()
       if (bytes === null) return null
       return `data:image/png;base64,${base64FromBytes(bytes)}`
+    } catch {
+      return null
+    } finally {
+      surface.dispose()
+    }
+  }
+
+  /**
+   * Draws one artboard's recorded buckets into `canvas`, scaled and clipped to the page. Both the
+   * React preview and raster export call it, so the two can never draw different pictures.
+   */
+  private drawArtboard(
+    canvas: Canvas,
+    artboard: { x: number; y: number; width: number; height: number },
+    scaleX: number,
+    scaleY: number,
+    whiteBackground: boolean,
+  ): void {
+    canvas.clear(this.kit.TRANSPARENT)
+    canvas.save()
+    canvas.scale(scaleX, scaleY)
+    canvas.translate(-artboard.x, -artboard.y)
+    if (whiteBackground) {
+      canvas.drawRect(
+        this.kit.XYWHRect(artboard.x, artboard.y, artboard.width, artboard.height),
+        this.paintFor('fill', '#ffffff', 0, 1),
+      )
+    }
+    for (const bucket of this.buckets) {
+      if (bucket.picture === null) this.recordBucket(bucket)
+      if (bucket.picture !== null) canvas.drawPicture(bucket.picture)
+    }
+    canvas.restore()
+  }
+
+  /**
+   * Encodes one artboard as PNG or JPEG bytes at exactly `width` x `height` pixels (raster export,
+   * FILE-03). The caller has already checked the size against `rasterSize`; a surface that cannot
+   * be allocated returns null. JPEG has no alpha, so it always gets the white page behind it. The
+   * bundled CanvasKit build has no JPEG encoder, so JPEG pixels go through the browser's own
+   * encoder. The surface is created for this call and disposed in `finally`, so nothing is retained.
+   */
+  async exportArtboardBytes(
+    artboardId: string | null,
+    options: { width: number; height: number; format: 'png' | 'jpeg'; quality: number; transparent: boolean },
+  ): Promise<Uint8Array | null> {
+    const artboard = this.artboards.find((candidate) => candidate.id === artboardId) ?? this.artboards[0]
+    if (artboard === undefined) return null
+    const surface = this.kit.MakeSurface(options.width, options.height)
+    if (surface === null) return null
+    try {
+      const white = options.format === 'jpeg' || !options.transparent
+      this.drawArtboard(
+        surface.getCanvas(),
+        artboard,
+        options.width / Math.max(artboard.width, 1),
+        options.height / Math.max(artboard.height, 1),
+        white,
+      )
+      const image = surface.makeImageSnapshot()
+      try {
+        if (options.format === 'png') return image.encodeToBytes(this.kit.ImageFormat.PNG, 100)
+        const pixels = image.readPixels(0, 0, {
+          width: options.width,
+          height: options.height,
+          colorType: this.kit.ColorType.RGBA_8888,
+          alphaType: this.kit.AlphaType.Unpremul,
+          colorSpace: this.kit.ColorSpace.SRGB,
+        })
+        if (pixels === null) return null
+        const target = new OffscreenCanvas(options.width, options.height)
+        const context = target.getContext('2d')
+        if (context === null) return null
+        context.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer as ArrayBuffer, pixels.byteOffset, pixels.byteLength), options.width, options.height), 0, 0)
+        const blob = await target.convertToBlob({ type: 'image/jpeg', quality: options.quality / 100 })
+        return new Uint8Array(await blob.arrayBuffer())
+      } finally {
+        image.delete()
+      }
     } catch {
       return null
     } finally {

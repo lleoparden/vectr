@@ -2895,3 +2895,16 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   the app.
 - **Linux CI opts in to SwiftShader.** Electron 45's Chromium no longer provides software WebGL unless asked, so the Linux smoke run passes `--enable-unsafe-swiftshader`. The app is not changed: real GPUs are unaffected, and a no-GPU Linux desktop would fall back to the CPU renderer, which is slow on large documents (documented in `docs/PLATFORMS.md`).
 - **macOS has its own idle budget, 650 MiB (owner decision, 2026-12-13).** Electron 45 raised macOS idle from about 560 to 588-600 MiB, so the shared 600 MiB limit failed intermittently. Windows keeps 600 MiB and the stress budget stays 1,200 MiB everywhere; the limit applies to the whole app's working set and is a regression catcher, not a target to drift toward.
+
+## 2026-12-13: Raster export (0.11.6)
+
+- **One dialog, scale multiples, not ppi.** The size is the artboard's pixel size times 1x-4x. Illustrator's ppi field is
+  not built; the readout shows the exact pixel size, so there is nothing to convert.
+- **Hard cap: 16 megapixels and 8192 px per side.** A larger request is refused with a named message and writes nothing.
+  Memory is a product requirement, and one surface is allocated per export and disposed in `finally`.
+- **PNG uses CanvasKit; JPEG uses the browser encoder.** The bundled CanvasKit build has no JPEG encoder (it returned null
+  in the packaged run), so JPEG pixels are read back and encoded by `OffscreenCanvas.convertToBlob`. JPEG always gets a
+  white page because it has no alpha.
+- **Preview and export share one drawing routine** (`drawArtboard`), so the React preview and an exported image cannot
+  draw different pictures. The preview output is unchanged.
+- **The IPC accepts bytes only for `png`/`jpg`, only as a typed array, at most 64 MiB** (the renderer is not trusted).

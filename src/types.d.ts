@@ -65,7 +65,9 @@ declare global {
       >
       exportFile: (payload: {
         suggestedName?: string
-        content: string
+        content?: string
+        /** Raw bytes for a raster export; the extension must be png or jpg. */
+        bytes?: Uint8Array
         /** Export format extension and dialog label; SVG when omitted. */
         extension?: string
         filterName?: string

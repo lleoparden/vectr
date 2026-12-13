@@ -990,3 +990,15 @@ tools.
 **Risks and rollback.** Fitting quality: too tight gives lumpy paths, too loose loses shape, so the tolerance is tested on
 a circle and a zig-zag. Long strokes: samples are thinned and capped (for example 20,000 points) so a held mouse cannot
 grow memory without bound. Additive; reverts as one PR with no document-format change.
+
+## Object > Path submenu and Smooth (0.11.8; autonomous round, owner away)
+
+Owner direction (2026-12-13): keep going without asking. Finding: Join, Average, Simplify, Offset Path, and Outline Stroke
+are registry commands but sit in no menu, so an Illustrator user looking in Object > Path finds nothing (UI-01).
+
+1. Menu: add **Object > Path** (Join, Average, Simplify, Smooth, Offset Path, Outline Stroke) in `menuModel.ts`.
+2. Command `path.smooth`: `smoothSelectedPath` refits the selected path with `fitCurve` (3 units, closed paths merged
+   back into their first anchor) and dispatches the existing `setPathAnchors`, so it is one undo and the document layer
+   is unchanged. Differs from Illustrator's drag-based Smooth tool; recorded in DECISIONS.
+3. Smoke: Smooth reduces a 60-point jittery path to a few anchors, and one undo restores it (222 steps).
+Non-goals: the Smooth drag tool, Path Eraser, Shaper, Blob Brush. Additive; one PR; no format change.

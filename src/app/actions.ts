@@ -68,7 +68,8 @@ import { distributeLines, frameCapacity } from '../doc/textThread.ts'
 import { buildScene } from '../render/scene.ts'
 import { getActiveRenderer } from '../render/activeRenderer.ts'
 import { batchCommand } from '../doc/commands.ts'
-import { cornerAnchor, pathBounds } from '../geom/path.ts'
+import { fitCurve } from '../geom/curveFit.ts'
+import { cornerAnchor, flattenPath, pathBounds } from '../geom/path.ts'
 
 /** Artboard ids are opaque and never reused, like node ids. */
 function newArtboardId(): string {
@@ -780,6 +781,31 @@ export function simplifySelectedPath(): void {
   const { selection } = documentStore.getState()
   if (selection.length !== 1) return
   documentStore.dispatch({ type: 'simplifyPath', nodeId: selection[0], tolerance: 1 }, 'simplify path')
+}
+
+/**
+ * Smooth: the selected path is refitted to a short cubic spline within 3 units, so a jittery
+ * freehand or traced path loses its lumps. One setPathAnchors command, so one undo entry.
+ */
+export function smoothSelectedPath(): void {
+  const { document, selection } = documentStore.getState()
+  if (selection.length !== 1) return
+  const node = findNode(document, selection[0])
+  if (node === null || node.type !== 'path') return
+  const polyline = flattenPath(node.anchors, node.closed)
+  if (polyline.length < 3) return
+  let anchors = fitCurve(polyline, 3)
+  if (node.closed) {
+    // A closed flatten repeats the start; the fit ends on it, so merge that end back into the first anchor.
+    const end = anchors[anchors.length - 1]
+    anchors = anchors.slice(0, -1)
+    if (anchors.length > 0) anchors[0] = { ...anchors[0], inX: end.inX, inY: end.inY, smooth: true }
+  }
+  if (anchors.length < 2) return
+  documentStore.dispatch(
+    { type: 'setPathAnchors', nodeId: node.id, anchors, closed: node.closed, fillRule: node.fillRule },
+    'smooth path',
+  )
 }
 
 /** Outline Stroke: an open shape's stroke becomes a filled path, one undo entry (Phase 5.6). */
@@ -2699,6 +2725,9 @@ export function runEditorAction(id: EditorActionId): void {
       return
     case 'path.average':
       averageActiveAnchors()
+      return
+    case 'path.smooth':
+      smoothSelectedPath()
       return
     case 'path.simplify':
       simplifySelectedPath()

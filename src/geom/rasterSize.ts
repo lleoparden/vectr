@@ -4,7 +4,7 @@
  * both ask this module, so the number the user sees is the number that is drawn.
  */
 
-export type RasterFormat = 'png' | 'jpeg'
+export type RasterFormat = 'png' | 'jpeg' | 'webp'
 
 /** Scale multiples of the artboard's own pixel size that the dialog offers. */
 export const RASTER_SCALES = [1, 2, 3, 4] as const

@@ -1,5 +1,11 @@
 # Progress
 
+## WebP export (0.11.10, 2026-12-13)
+
+File > Export WebP... beside PNG and JPEG. Evidence (local): typecheck, 551 tests, build, smoke 223/223 (WebP header step).
+Not verified: opening the file in another viewer. CI: macOS idle memory is noisy (595-660 MiB across runs against the 650 MiB
+budget); one run of 0.11.9's PR failed at 660.2 and passed on re-run at 610.7.
+
 ## Menu parity (0.11.9, 2026-12-13)
 
 New **Effect** menu (Drop Shadow, Blur, Glow, Effect Gallery) and Object submenus: Compound Path, Pathfinder, Appearance, plus

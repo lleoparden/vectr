@@ -2,19 +2,18 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> completes the menu bar**: an Effect menu and the missing Object submenus, so every command is where an Illustrator user looks.
+**Vectr <version> adds WebP export**: File > Export WebP... beside PNG and JPEG.
 Everything else is unchanged.
 
 ### What changed
 
-- **Effect menu** (Alt+C): Drop Shadow, Blur, Glow, and Effect Gallery.
-- **Object submenus:** Compound Path, Pathfinder, Appearance (Add Fill, Add Stroke), and Add/Delete Anchor and Convert under Path.
-- **Window > Pathfinder** toggles the Pathfinder panel.
-- **No behaviour change.** Compiler output and the document format are unchanged from 0.11.8.
+- **Export WebP.** Same dialog as PNG and JPEG: scale 1x-4x, a transparent background option, and a quality setting.
+- **Same limits.** Images over 16 megapixels or 8192 px per side are refused with a message.
+- **No other change.** Compiler output and the document format are unchanged from 0.11.9.
 
 ### What is in this build
 
-Everything from **0.11.8**, Object > Path and Smooth, **0.11.7**, the Pencil tool, **0.11.6**, PNG and JPEG export, **0.11.5**, the Electron 45 shell, **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
+Everything from **0.11.9**, the completed menu bar, **0.11.8**, Object > Path and Smooth, **0.11.7**, the Pencil tool, **0.11.6**, PNG and JPEG export, **0.11.5**, the Electron 45 shell, **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
 clipping masks, and **0.11.0**, the one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>
@@ -26,7 +25,7 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm start`; `npm test` (551 tests); `npm run smoke` (222 packaged steps).
+**From source:** `npm install`, `npm start`; `npm test` (551 tests); `npm run smoke` (223 packaged steps).
 
 </details>
 

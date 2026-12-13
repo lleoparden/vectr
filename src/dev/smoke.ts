@@ -3450,6 +3450,11 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
       jpeg === null ? 'no image' : `${jpeg.byteLength} bytes`,
     )
   }
+  if (rasterRenderer !== null && rasterArtboard !== null) {
+    const webp = await rasterRenderer.exportArtboardBytes(rasterArtboard.id, { width: 300, height: 200, format: 'webp', quality: 80, transparent: true })
+    const riff = webp === null ? '' : String.fromCharCode(...webp.slice(0, 4)) + String.fromCharCode(...webp.slice(8, 12))
+    record('WebP export is a WebP', riff === 'RIFFWEBP', webp === null ? 'no image' : `${webp.byteLength} bytes`)
+  }
   if (scratch !== null && svgApi !== undefined) {
     const pngPath = `${scratch}\\smoke-export.png`
     const pngWritten = await exportRasterFile({ format: 'png', scale: 1, transparent: true, path: pngPath })

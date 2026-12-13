@@ -283,3 +283,7 @@ footer.bottom p { margin: 0; max-width: 90ch; }
 }
 #caret { animation: blink 1s steps(2, jump-none) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
+
+html:not(.js) .stage { height: auto; padding-block: 60px; }
+html:not(.js) .stage-pin { position: static; height: auto; }
+html:not(.js) .win { height: 560px; }

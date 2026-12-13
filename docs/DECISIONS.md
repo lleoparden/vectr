@@ -2926,3 +2926,11 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
   Object > Path; the commands already existed in the registry.
 - **Smooth is a command, not a drag tool.** It refits the whole selected path within 3 units using the Pencil's curve fitter
   and the existing `setPathAnchors`; a partial, brush-over-the-lump Smooth tool is not built.
+
+## 2026-12-13: Effect menu and menu parity (0.11.9)
+
+- **The Effect menu now exists** (Alt+C, Illustrator's mnemonic), superseding the earlier "no Effect menu" divergence: the
+  effect commands it lists shipped in Phase 7. `OMITTED_MENUS` is empty.
+- **Mnemonics may be explicit.** A menu's Alt letter is its first letter unless the spec sets `mnemonic`; Effect sets `c`
+  because Edit already owns `e`.
+- **Tool commands stay out of menus,** as in Illustrator; the palette and the tool keys reach them.

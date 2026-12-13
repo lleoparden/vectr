@@ -2,25 +2,20 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> is a hardening release**: no new features, a locked-down editor window, a CI gate, cleaner
-code, and current dependencies. Phase 10, the React + Tailwind compiler, is complete.
+**Vectr <version> moves the desktop shell to Electron 45**, clearing the engine security advisories that Electron 35 carried.
+Nothing you can see in the editor changes.
 
 ### What changed
 
-- **The editor window is locked down.** The renderer is sandboxed, a Content-Security-Policy limits what the page may
-  load, and pop-ups, navigation away from the app, and permission requests are refused. A packaged smoke step
-  asserts it.
-- **A real CI gate.** Every pull request now runs typecheck, the layer rule, the full unit suite, and a build, besides
-  the three-platform packaged smoke.
-- **Dead code removed.** Forty unused imports and locals are gone and `noUnusedLocals` keeps them out.
-- **Dependencies patched** inside their ranges (Vite 6.4.6 closes a moderate advisory; React 19.3.1; Tailwind 4.3.5).
-- **Docs and site corrected.** The install-from-source command is `npm start`; the README, contributor guide, docs
-  index, and website now describe the shipped state. The website was rebuilt.
-- **The output is unchanged.** Compiler output and the document format are byte-identical to 0.11.3.
+- **Electron 35 to 45.7.0.** Chromium and Node under the app are current, and `npm audit` no longer lists any Electron
+  advisory. The version is pinned exactly.
+- **One code change:** the shell's log listener uses Electron's current event form.
+- **Same behaviour.** The 214-step packaged evidence run passes on Windows, macOS, and Linux, and memory is unchanged.
+- **The output is unchanged.** Compiler output and the document format are byte-identical to 0.11.4.
 
 ### What is in this build
 
-Everything from **0.11.3** — the generated compiler support matrix — **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
+Everything from **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
 clipping masks, and **0.11.0**, the one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>

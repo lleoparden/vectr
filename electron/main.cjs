@@ -164,7 +164,7 @@ function createWindow() {
   })
 
   // Forward renderer diagnostics so a failed or hung benchmark is visible on stdout.
-  mainWindow.webContents.on('console-message', (_event, level, message) => {
+  mainWindow.webContents.on('console-message', ({ level, message }) => {
     console.log(`[renderer:${level}] ${message}`)
   })
   mainWindow.webContents.on('render-process-gone', (_event, details) => {

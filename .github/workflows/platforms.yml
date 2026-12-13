@@ -37,7 +37,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           BIN=$(find release/linux-unpacked -maxdepth 1 -type f \( -name vectr -o -name Vectr \) | head -n 1)
-          xvfb-run -a -s "-screen 0 1440x900x24" "$BIN" --no-sandbox --disable-gpu --disable-dev-shm-usage --enable-logging=stderr --smoke=stress --smoke-exit --smoke-output=smoke.json > smoke.log 2>&1 || true
+          xvfb-run -a -s "-screen 0 1440x900x24" "$BIN" --no-sandbox --disable-gpu --enable-unsafe-swiftshader --disable-dev-shm-usage --enable-logging=stderr --smoke=stress --smoke-exit --smoke-output=smoke.json > smoke.log 2>&1 || true
           echo "linux app log:"
           tail -n 60 smoke.log || true
           for i in $(seq 1 120); do [ -s smoke.json ] && break; sleep 2; done

@@ -947,3 +947,46 @@ exporting a selection only, and any change to how the canvas renders.
 **Risks and rollback.** Large exports are the risk: the cap and per-export disposal bound memory, and the stress
 budget is re-measured. Software-rendering platforms (Linux CI) encode slowly; the smoke export uses a small artboard.
 Additive; reverts as one PR with no document or file-format change.
+
+## Pencil tool (PATH-03, first slice; proposed, awaiting approval)
+
+Owner direction (2026-12-13): continue the project. PATH-03 is the next planned drawing capability, and its first slice is
+the **Pencil tool**: drag to draw a freehand line that becomes one smooth, editable path. Ships as **0.11.7** (patch).
+Sub-issue and branch `feat/pencil-tool` are created on approval.
+
+**Illustrator mapping.** *Matches:* Pencil on the toolbar with shortcut **N**; dragging draws a path; releasing near the
+start point closes it; the result is an ordinary path (editable with Direct Selection) filled and stroked with the current
+defaults. *Differs deliberately:* one fixed fidelity (no Pencil Tool Options dialog), no "edit selected paths" redraw, no
+Alt-to-close. *Not built yet:* Smooth, Path Eraser, Shaper, Blob Brush, Join/Average (the rest of PATH-03).
+
+**Plan.**
+1. `src/geom/curveFit.ts` (L0, pure): fit a cubic Bezier spline to a polyline with an error tolerance (the
+   Schneider algorithm), returning `PathAnchor[]`. Tolerance is in scene units, scaled by zoom at the call site so the
+   stroke feels the same at any zoom. No dependency.
+2. `src/tools/pencil.ts` (L4): a state machine that collects pointer samples (dropping points closer than a minimum
+   distance), draws a live polyline draft, and on release fits the curve and calls the existing `host.commitPenPath`.
+   A tap with no drag draws nothing. Escape cancels. The tool emits one command, so a stroke is one undo entry.
+3. Close rule: if the release is within `PEN_CLOSE_DISTANCE` of the start, the path is closed.
+4. Registry `tool.pencil` (shortcut N), tool palette entry, tool-options hint, and a draft preview reusing the pen's
+   preview overlay. Tool-palette grouping follows Illustrator (Pencil sits beside Pen in the palette).
+5. Tests: curve fitting (a straight line yields two anchors, a circle's samples fit within tolerance with few anchors,
+   fewer anchors at a looser tolerance, degenerate input), the tool state machine (tap draws nothing, drag commits one
+   path, Escape cancels, close-on-release), and a packaged smoke step that draws a stroke through the tool and checks
+   one undo removes it. Smoke gains about 2 steps.
+6. Docs: catalog `PATH-03` (Pencil shipped; rest planned), PROGRESS, RELEASES, DECISIONS (fixed fidelity, the fitting
+   algorithm), the site feature line, and UI-02 shortcut map (N).
+
+**Boundaries.** Document model, commands, history, and file formats are unchanged; the tool only emits the existing
+create-path command. Document, renderer, and compiler need no change (a Pencil path is a normal path, so the React
+compiler output follows from the existing path mapping). No new dependency.
+
+**Acceptance.** Dragging with the Pencil leaves one smooth path with far fewer anchors than samples, selected and editable
+with Direct Selection; one undo removes it; a tap or Escape leaves no trace; N activates the tool; typecheck, layer check,
+full suite, build, and the packaged smoke pass on all three platforms; memory budgets hold.
+
+**Explicit non-goals.** Pencil options dialog, redrawing or merging selected paths, pressure/tilt, and the other PATH-03
+tools.
+
+**Risks and rollback.** Fitting quality: too tight gives lumpy paths, too loose loses shape, so the tolerance is tested on
+a circle and a zig-zag. Long strokes: samples are thinned and capped (for example 20,000 points) so a held mouse cannot
+grow memory without bound. Additive; reverts as one PR with no document-format change.

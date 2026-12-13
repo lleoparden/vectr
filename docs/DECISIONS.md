@@ -2939,3 +2939,9 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 
 - WebP shares the PNG/JPEG dialog: it keeps alpha (transparent background toggle) and takes the JPEG quality value; the
   browser encoder produces it. AVIF is not offered.
+
+## 2026-12-13: Site is hand-written vanilla JS, not a framework
+
+- The animated site is plain HTML, CSS, and one `site/site.js`: no dependency, no build step, and the Pages workflow is
+  unchanged. Scroll scenes are deterministic functions of scroll progress (scrubbing backwards undoes them), motion respects
+  `prefers-reduced-motion`, and all copy stays real text. The editor scene is a mock, labelled as illustrative output.

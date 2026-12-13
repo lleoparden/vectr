@@ -1016,3 +1016,11 @@ Tool commands stay palette-only (Illustrator has no tool menu). Tests updated fo
 Adds File > Export WebP... to the raster export dialog: same scale cap, transparency toggle, and quality field. Encoded by the
 browser encoder (like JPEG); the IPC guard allows `webp`. One registry command `file.exportWebp`. Smoke: WebP header (223).
 Non-goals: AVIF, batch export. No document or format change.
+
+## Site redesign: animated, tool-driven (2026-12-13, issue #291)
+
+Owner asked for a site that looks like a designer's tool, with animated components that look like the tools. `site/` becomes
+static HTML, CSS, and one vanilla `site.js`: a hero where the Pen draws, a pinned scroll-scrubbed editor scene (Pen, Ellipse,
+Type, Layers, then the compiled React), a draggable Bezier playground, a Pathfinder demo, working shortcut keycaps, and a
+layers-to-components highlighter. Reduced motion shows finished states. Non-goals: any dependency, build step, product code,
+version bump, or release. Palette stays the six brand values.

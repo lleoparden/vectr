@@ -1,5 +1,14 @@
 # Progress
 
+## Site redesign (2026-12-13, no release)
+
+`site/` rebuilt around the tools: auto-drawing Pen hero, a pinned scroll-scrubbed editor scene, a draggable Bezier playground,
+Pathfinder demo, working shortcut keycaps, layer-to-component highlighter, and a scroll-drawn page rail. Facts strip corrected
+to 551 tests and 223 steps. Also this day: 125 merged remote and 122 local branches deleted, epics #6, #9, #11, #13 closed, and
+`checks` made a required status on `main` (owner-approved).
+- **Evidence:** checked in the built-in browser at desktop and mobile widths, no console errors; not run on Safari or Firefox.
+- **Not verified:** reduced-motion rendering and touch devices by hand.
+
 ## WebP export (0.11.10, 2026-12-13)
 
 File > Export WebP... beside PNG and JPEG. Evidence (local): typecheck, 551 tests, build, smoke 223/223 (WebP header step).

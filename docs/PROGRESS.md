@@ -1,6 +1,10 @@
 # Progress
 
 
+## macOS idle budget (2026-12-13, after 0.11.5)
+
+Owner-approved: macOS idle working-set budget **650 MiB** (was a shared 600 MiB). Electron 45 raised macOS idle from about 560 to 588-600 MiB, which made the 600 MiB gate flaky. Smoke harness change only (`MACOS_IDLE_BUDGET_MIB`); no product code changed and no new release (the shipped 0.11.5 installer is unaffected).
+
 ## Electron 45 (0.11.5, 2026-12-13)
 
 No capability change. Electron 35 to **45.7.0** to clear the high-severity engine advisories `npm audit` listed.

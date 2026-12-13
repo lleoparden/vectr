@@ -25,7 +25,7 @@ table: 6 reports / 207 steps, all three jobs successful.
 ## Memory budgets by platform
 
 - **Windows reference:** 600 MiB idle, 1,200 MiB stress.
-- **macOS:** measured 560.7 MiB idle, same 600/1,200 budget.
+- **macOS CI:** 650 MiB idle (owner-approved 2026-12-13). Idle measured 559-561 MiB on Electron 35 and 588-600 MiB on Electron 45, which put the old 600 MiB limit on the edge (one run failed at 600.4 MiB); the stress budget stays 1,200 MiB.
 - **Linux CI:** measured 786.2 MiB idle; the documented budget is **900 MiB** because Chromium/CanvasKit run on
   software WebGL under Xvfb. The stress budget stays 1,200 MiB.
 

@@ -2894,3 +2894,4 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Remaining `npm audit` items are build tooling only** (glob, minimatch, tar inside electron-builder); none ships in
   the app.
 - **Linux CI opts in to SwiftShader.** Electron 45's Chromium no longer provides software WebGL unless asked, so the Linux smoke run passes `--enable-unsafe-swiftshader`. The app is not changed: real GPUs are unaffected, and a no-GPU Linux desktop would fall back to the CPU renderer, which is slow on large documents (documented in `docs/PLATFORMS.md`).
+- **macOS has its own idle budget, 650 MiB (owner decision, 2026-12-13).** Electron 45 raised macOS idle from about 560 to 588-600 MiB, so the shared 600 MiB limit failed intermittently. Windows keeps 600 MiB and the stress budget stays 1,200 MiB everywhere; the limit applies to the whole app's working set and is a regression catcher, not a target to drift toward.

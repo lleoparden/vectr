@@ -14,9 +14,37 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23A94A4A'/%3E%3Cpath d='M17 17 L32 43 L47 17' fill='none' stroke='%23F3EEE8' stroke-width='8'/%3E%3Crect x='26.5' y='38' width='11' height='11' fill='%231B1B1F'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+
+<!-- Tool glyphs, drawn for Vectr. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M6 3l12 9.5-5.2.9 3 5.6-2.4 1.3-3-5.7L6 18z" fill="currentColor"/></symbol>
+    <symbol id="i-direct" viewBox="0 0 24 24"><path d="M6 3l12 9.5-5.2.9 3 5.6-2.4 1.3-3-5.7L6 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lasso" viewBox="0 0 24 24"><path d="M12 4c4.6 0 8 2 8 4.7S16.6 13.4 12 13.4 4 11.4 4 8.7 7.4 4 12 4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.4"/><path d="M9 13.2c-1.5 2.6-.6 5 2.2 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 3l5.5 7.5-3 4.5-5 .5L6.5 21l-1-2.5L9 13l1-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="11.5" cy="12.5" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 19l1-4L16.5 4.5a2.1 2.1 0 013 3L9 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14.5 6.5l3 3" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-paint" viewBox="0 0 24 24"><path d="M5 14l7-9 7 9-7 6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 14h14" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V6.5a1.3 1.3 0 012.6 0V11M10.6 10V5a1.3 1.3 0 012.6 0v5.5M13.2 10V6a1.3 1.3 0 012.6 0v6.5M15.8 9.5a1.3 1.3 0 012.6 0V14c0 3.5-2 6-5.5 6S8 18 6.5 15.5L5 13a1.3 1.3 0 012-1.5L8 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15 15l5 5M8.2 10.5h4.6M10.5 8.2v4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.2" fill="#F3EEE8" fill-opacity=".14"/></pattern>
+  </defs>
+</svg>
+
+<div class="rail" aria-hidden="true">
+  <svg viewBox="0 0 24 1000" preserveAspectRatio="none">
+    <path class="rail-track" d="M12 0 C26 120 -4 200 12 330 S26 560 12 700 S0 900 12 1000" pathLength="1"/>
+    <path class="rail-ink" d="M12 0 C26 120 -4 200 12 330 S26 560 12 700 S0 900 12 1000" pathLength="1"/>
+  </svg>
+  <i class="rail-dot"></i>
+</div>
+<div class="follower" aria-hidden="true"></div>
 
 <header class="top">
   <div class="wrap">
@@ -25,10 +53,10 @@
       Vectr
     </a>
     <nav class="main" aria-label="Main">
-      <a href="#why">Why Vectr</a>
+      <a href="#draw">Watch it draw</a>
+      <a href="#bezier">Curves</a>
       <a href="#compiler">Compiler</a>
       <a href="#ships">What ships</a>
-      <a href="#limits">Limits</a>
       <a href="#download">Download</a>
     </nav>
     <a class="btn small" href="#download">Download</a>
@@ -38,29 +66,278 @@
 <main id="main">
 
 <section class="hero" id="top">
-  <div class="wrap">
-    <p class="eyebrow">Alpha 0.11.10 · Windows and macOS</p>
-    <h1>Draw like Illustrator.<br><em>Ship React.</em></h1>
-    <p class="lede">Vectr is a desktop vector editor with the conventions you already know and a compiler of its own: every layer in your drawing becomes a readable React component styled with Tailwind.</p>
-    <div class="hero-actions">
-      <a class="btn" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-Setup.exe">Download for Windows</a>
-      <a class="btn quiet" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-arm64.dmg">Download for macOS</a>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="pulse"></span>Alpha 0.11.10 · Windows and macOS</p>
+      <h1><span class="line"><span>Draw like</span></span> <span class="line"><span>Illustrator.</span></span><br><span class="line"><em><span>Ship React.</span></em></span></h1>
+      <p class="lede">Vectr is a desktop vector editor with the conventions you already know and a compiler of its own: every layer in your drawing becomes a readable React component styled with Tailwind.</p>
+      <div class="hero-actions">
+        <a class="btn magnetic" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-Setup.exe">Download for Windows</a>
+        <a class="btn quiet magnetic" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-arm64.dmg">Download for macOS</a>
+      </div>
+      <p class="hero-note">Free and open source (MIT). Builds are unsigned, so your OS asks you to confirm once.</p>
     </div>
-    <p class="hero-note">Free and open source (MIT). Builds are unsigned, so your OS will ask you to confirm once.</p>
-    <figure class="shot">
-      <img src="screenshot.png" width="1424" height="861" alt="The Vectr editor: a menu bar, a tool palette on the left, a rose card with a headline on the artboard, and the Layers, Properties and Align panels docked on the right.">
-      <figcaption>The editor as shipped: menu bar, tool palette, canvas, and docked panels, with Layers as the spine of the document.</figcaption>
-    </figure>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 520 520" class="hero-svg">
+        <rect width="520" height="520" fill="url(#dots)"/>
+        <g class="h-circle">
+          <circle cx="345" cy="190" r="104" fill="#A94A4A"/>
+          <g class="h-bbox">
+            <rect x="241" y="86" width="208" height="208" fill="none" stroke="#E07C7B" stroke-dasharray="4 4"/>
+            <g fill="#1B1B1F" stroke="#E07C7B" stroke-width="1.5">
+              <rect x="236" y="81" width="10" height="10"/><rect x="340" y="81" width="10" height="10"/><rect x="444" y="81" width="10" height="10"/>
+              <rect x="236" y="185" width="10" height="10"/><rect x="444" y="185" width="10" height="10"/>
+              <rect x="236" y="289" width="10" height="10"/><rect x="340" y="289" width="10" height="10"/><rect x="444" y="289" width="10" height="10"/>
+            </g>
+          </g>
+        </g>
+        <path class="h-curve" pathLength="1" d="M40 400 C120 200 220 520 330 360 S470 300 490 420" fill="none" stroke="#F3EEE8" stroke-width="5" stroke-linecap="round"/>
+        <g class="h-handles" stroke="#E07C7B" stroke-width="1.5">
+          <line x1="40" y1="400" x2="80" y2="300"/><line x1="330" y1="360" x2="272" y2="436"/><line x1="330" y1="360" x2="388" y2="284"/>
+          <circle cx="80" cy="300" r="4.5" fill="#1B1B1F"/><circle cx="272" cy="436" r="4.5" fill="#1B1B1F"/><circle cx="388" cy="284" r="4.5" fill="#1B1B1F"/>
+        </g>
+        <g class="h-anchor a1"><rect x="33" y="393" width="14" height="14" fill="#F3EEE8" stroke="#A94A4A" stroke-width="2"/></g>
+        <g class="h-anchor a2"><rect x="323" y="353" width="14" height="14" fill="#F3EEE8" stroke="#A94A4A" stroke-width="2"/></g>
+        <g class="h-anchor a3"><rect x="483" y="413" width="14" height="14" fill="#F3EEE8" stroke="#A94A4A" stroke-width="2"/></g>
+        <g class="h-nib"><path d="M0 0 L-5 -12 L-11 -30 L-2 -34 L6 -16Z" fill="#F3EEE8" stroke="#1B1B1F" stroke-width="2" stroke-linejoin="round"/><circle cx="-4" cy="-17" r="2.5" fill="#1B1B1F"/></g>
+        <text x="40" y="470" class="h-label">M 40 400  C 120 200, 220 520, 330 360</text>
+      </svg>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#draw" aria-label="Scroll to the drawing scene"><span>Scroll to draw</span><i></i></a>
+</section>
+
+<section class="marquee" aria-label="Capabilities">
+  <div class="track" aria-hidden="true">
+    <span>Pen</span><span>Pathfinder</span><span>Live Paint</span><span>Mesh gradients</span><span>Art brushes</span><span>Shape Builder</span><span>Clipping masks</span><span>Symbols</span><span>CMYK swatches</span><span>Width tool</span><span>React export</span><span>SVG · PDF · WebP</span>
+    <span>Pen</span><span>Pathfinder</span><span>Live Paint</span><span>Mesh gradients</span><span>Art brushes</span><span>Shape Builder</span><span>Clipping masks</span><span>Symbols</span><span>CMYK swatches</span><span>Width tool</span><span>React export</span><span>SVG · PDF · WebP</span>
+  </div>
+  <p class="sr">Pen, Pathfinder, Live Paint, mesh gradients, art brushes, Shape Builder, clipping masks, symbols, CMYK swatches, Width tool, React export, SVG, PDF and WebP.</p>
+</section>
+
+<!-- Scroll-scrubbed editor scene. The headings and the sections around it carry the same story without scripting. -->
+<section class="stage" id="draw" aria-labelledby="draw-h">
+  <div class="stage-pin">
+    <div class="stage-top">
+      <div>
+        <p class="eyebrow">Scroll to draw</p>
+        <h2 id="draw-h">The tools, working.</h2>
+      </div>
+      <ol class="steps" aria-label="Steps shown in the scene">
+        <li data-step="0"><b>01</b> Pen</li>
+        <li data-step="1"><b>02</b> Shapes</li>
+        <li data-step="2"><b>03</b> Type</li>
+        <li data-step="3"><b>04</b> Compile</li>
+      </ol>
+    </div>
+    <div class="win" role="img" aria-label="An editor window drawing a curved shape with the Pen, an ellipse with the Ellipse tool, and the word Vectr with the Type tool, while the Layers panel fills in and the React panel shows the compiled components.">
+      <div class="win-bar"><i></i><i></i><i></i><span>File &nbsp; Edit &nbsp; Object &nbsp; Type &nbsp; Select &nbsp; Effect &nbsp; View &nbsp; Window &nbsp; Help</span><em>Untitled-1</em></div>
+      <div class="win-body">
+        <div class="palette" id="palette">
+          <button tabindex="-1" data-tool="select" title="Selection (V)"><svg><use href="#i-select"/></svg></button>
+          <button tabindex="-1" data-tool="direct" title="Direct Selection (A)"><svg><use href="#i-direct"/></svg></button>
+          <button tabindex="-1" data-tool="pen" title="Pen (P)"><svg><use href="#i-pen"/></svg></button>
+          <button tabindex="-1" data-tool="pencil" title="Pencil (N)"><svg><use href="#i-pencil"/></svg></button>
+          <button tabindex="-1" data-tool="ellipse" title="Ellipse (L)"><svg><use href="#i-ellipse"/></svg></button>
+          <button tabindex="-1" data-tool="type" title="Type (T)"><svg><use href="#i-type"/></svg></button>
+          <button tabindex="-1" data-tool="zoom" title="Zoom (Z)"><svg><use href="#i-zoom"/></svg></button>
+        </div>
+        <div class="canvas">
+          <svg viewBox="0 0 640 420" id="scene" preserveAspectRatio="xMidYMid meet">
+            <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#F3EEE8" stroke-opacity=".06"/></pattern></defs>
+            <rect width="640" height="420" fill="#16161a"/><rect width="640" height="420" fill="url(#grid)"/>
+            <rect x="30" y="24" width="580" height="372" fill="#F3EEE8"/>
+            <path id="blob-fill" fill="#A94A4A" opacity="0"/>
+            <g id="blob-segs" fill="none" stroke="#1B1B1F" stroke-width="3" stroke-linecap="round"></g>
+            <g id="blob-handles" stroke="#A94A4A" stroke-width="1.5"></g>
+            <g id="blob-anchors"></g>
+            <ellipse id="ell" fill="#1B1B1F" opacity="0"/>
+            <g id="ell-box" opacity="0"><rect id="ell-rect" fill="none" stroke="#A94A4A" stroke-dasharray="4 4"/><g id="ell-h" fill="#F3EEE8" stroke="#A94A4A" stroke-width="1.5"></g></g>
+            <g id="ell-tag" opacity="0"><rect rx="4" width="74" height="22" fill="#1B1B1F"/><text x="37" y="15" text-anchor="middle" fill="#F3EEE8" font-size="12" font-family="ui-monospace,Consolas,monospace" id="ell-tag-t"></text></g>
+            <text id="ty" x="352" y="372" font-size="54" font-weight="800" fill="#1B1B1F" font-family="'Segoe UI Variable Display','Segoe UI','SF Pro Display',system-ui,sans-serif" letter-spacing="-2"></text>
+            <rect id="caret" x="0" y="330" width="3" height="46" fill="#A94A4A" opacity="0"/>
+            <g id="nib" opacity="0"><path d="M0 0 L-5 -12 L-11 -30 L-2 -34 L6 -16Z" fill="#1B1B1F" stroke="#F3EEE8" stroke-width="2" stroke-linejoin="round"/></g>
+            <g id="cross" opacity="0" stroke="#1B1B1F" stroke-width="2"><path d="M-9 0H9M0 -9V9"/></g>
+          </svg>
+        </div>
+        <aside class="side">
+          <div class="panel">
+            <h4>Layers</h4>
+            <ul id="layers">
+              <li data-l="2"><svg><use href="#i-type"/></svg>Text 3</li>
+              <li data-l="1"><svg><use href="#i-ellipse"/></svg>Ellipse 2</li>
+              <li data-l="0"><svg><use href="#i-pen"/></svg>Path 1</li>
+              <li class="in"><svg><use href="#i-rect"/></svg>Artboard 1</li>
+            </ul>
+          </div>
+          <div class="panel grow">
+            <div class="tabs" role="presentation"><b id="tab-p">Properties</b><b id="tab-r">React</b></div>
+            <dl id="props">
+              <div><dt>X</dt><dd id="px">0</dd></div><div><dt>Y</dt><dd id="py">0</dd></div>
+              <div><dt>W</dt><dd id="pw">0</dd></div><div><dt>H</dt><dd id="ph">0</dd></div>
+            </dl>
+            <pre id="react" aria-hidden="true"></pre>
+          </div>
+        </aside>
+      </div>
+      <div class="win-status"><span id="status">Pen · click and drag to set smooth anchors</span><span>100%</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="bezier" class="bez">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Real Bézier paths</p>
+      <h2>Grab a handle. <span class="u">Pull.<svg viewBox="0 0 200 14" preserveAspectRatio="none"><path pathLength="1" d="M2 8 C40 1 80 13 120 6 S180 4 198 8"/></svg></span></h2>
+      <p class="sub">This is the same cubic maths the Pen and Direct Selection tools use, and the path data below is the kind that lands in an exported component. Drag a point, or focus one and use the arrow keys (Shift for bigger steps).</p>
+      <pre class="code small" id="bez-out" aria-live="polite"></pre>
+      <button class="btn quiet small" id="bez-reset" type="button">Reset curve</button>
+    </div>
+    <div class="bez-pad">
+      <svg viewBox="0 0 560 340" id="bez" role="group" aria-label="Bézier curve with four draggable points">
+        <rect width="560" height="340" fill="url(#dots)"/>
+        <line id="bl1" stroke="#E07C7B" stroke-width="1.5"/><line id="bl2" stroke="#E07C7B" stroke-width="1.5"/>
+        <path id="bpath" fill="none" stroke="#F3EEE8" stroke-width="5" stroke-linecap="round"/>
+        <rect id="bp0" class="pt anchor" width="16" height="16" tabindex="0" role="slider" aria-label="Start anchor"/>
+        <circle id="bp1" class="pt handle" r="8" tabindex="0" role="slider" aria-label="Start handle"/>
+        <circle id="bp2" class="pt handle" r="8" tabindex="0" role="slider" aria-label="End handle"/>
+        <rect id="bp3" class="pt anchor" width="16" height="16" tabindex="0" role="slider" aria-label="End anchor"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="pf" id="pathfinder">
+  <div class="wrap split rev">
+    <div class="pf-pad">
+      <svg viewBox="0 0 360 260" id="pf" role="img" aria-label="Two overlapping shapes combined by the selected Pathfinder operation">
+        <defs>
+          <clipPath id="cB"><rect x="160" y="70" width="130" height="130" rx="26"/></clipPath>
+          <mask id="mNotB" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="260"><rect width="360" height="260" fill="#fff"/><rect x="160" y="70" width="130" height="130" rx="26" fill="#000"/></mask>
+          <mask id="mNotA" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="260"><rect width="360" height="260" fill="#fff"/><circle cx="140" cy="130" r="80" fill="#000"/></mask>
+        </defs>
+        <rect width="360" height="260" fill="url(#dots)"/>
+        <g class="pf-res" data-mode="unite"><circle cx="140" cy="130" r="80"/><rect x="160" y="70" width="130" height="130" rx="26"/></g>
+        <g class="pf-res" data-mode="minus"><g mask="url(#mNotB)"><circle cx="140" cy="130" r="80"/></g></g>
+        <g class="pf-res" data-mode="intersect"><g clip-path="url(#cB)"><circle cx="140" cy="130" r="80"/></g></g>
+        <g class="pf-res" data-mode="exclude"><g mask="url(#mNotB)"><circle cx="140" cy="130" r="80"/></g><g mask="url(#mNotA)"><rect x="160" y="70" width="130" height="130" rx="26"/></g></g>
+        <g class="pf-ghost"><circle cx="140" cy="130" r="80"/><rect x="160" y="70" width="130" height="130" rx="26"/></g>
+      </svg>
+    </div>
+    <div>
+      <p class="eyebrow">Pathfinder</p>
+      <h2>Shapes that combine like a sentence.</h2>
+      <p class="sub">Unite, Minus Front, Intersect and Exclude run on exact geometry, deterministic and undoable as a single step. The two source shapes stay as dashed ghosts so you can see what produced the result.</p>
+      <div class="seg" role="group" aria-label="Pathfinder operation" id="pf-buttons">
+        <button type="button" data-mode="unite" aria-pressed="true">Unite</button>
+        <button type="button" data-mode="minus" aria-pressed="false">Minus Front</button>
+        <button type="button" data-mode="intersect" aria-pressed="false">Intersect</button>
+        <button type="button" data-mode="exclude" aria-pressed="false">Exclude</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="keys-sec">
+  <div class="wrap">
+    <div class="section-head center">
+      <p class="eyebrow">Muscle memory included</p>
+      <h2>Press a key. It is the one you already know.</h2>
+      <p>Shortcuts, tool grouping and panel layout follow Illustrator wherever your hands expect them to. Try them here, on your keyboard.</p>
+    </div>
+    <div class="keys" id="keys">
+      <button type="button" data-k="v" data-name="Selection" data-i="i-select"><kbd>V</kbd></button>
+      <button type="button" data-k="a" data-name="Direct Selection" data-i="i-direct"><kbd>A</kbd></button>
+      <button type="button" data-k="q" data-name="Lasso" data-i="i-lasso"><kbd>Q</kbd></button>
+      <button type="button" data-k="p" data-name="Pen" data-i="i-pen"><kbd>P</kbd></button>
+      <button type="button" data-k="n" data-name="Pencil" data-i="i-pencil"><kbd>N</kbd></button>
+      <button type="button" data-k="m" data-name="Rectangle" data-i="i-rect"><kbd>M</kbd></button>
+      <button type="button" data-k="l" data-name="Ellipse" data-i="i-ellipse"><kbd>L</kbd></button>
+      <button type="button" data-k="t" data-name="Type" data-i="i-type"><kbd>T</kbd></button>
+      <button type="button" data-k="k" data-name="Live Paint" data-i="i-paint"><kbd>K</kbd></button>
+      <button type="button" data-k="h" data-name="Hand" data-i="i-hand"><kbd>H</kbd></button>
+      <button type="button" data-k="z" data-name="Zoom" data-i="i-zoom"><kbd>Z</kbd></button>
+    </div>
+    <div class="key-readout" aria-live="polite"><svg><use href="#i-pen" id="key-use"/></svg><span id="key-name">Pen</span></div>
+  </div>
+</section>
+
+<section class="compiler" id="compiler">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">The compiler</p>
+      <h2>Every layer becomes a component.</h2>
+      <p>File ▸ Export React writes one TSX file per artboard, with image assets beside it. The output is deterministic: the same document always produces the same bytes. Pick a layer to see where it lands.</p>
+    </div>
+    <div class="cmp">
+      <div class="cmp-left">
+        <div class="cmp-layers" id="cmp-layers" role="tablist" aria-label="Layers">
+          <button type="button" role="tab" aria-selected="true" data-c="0"><svg><use href="#i-rect"/></svg>Backdrop</button>
+          <button type="button" role="tab" aria-selected="false" data-c="1"><svg><use href="#i-rect"/></svg>Card</button>
+          <button type="button" role="tab" aria-selected="false" data-c="2"><svg><use href="#i-ellipse"/></svg>Badge</button>
+          <button type="button" role="tab" aria-selected="false" data-c="3"><svg><use href="#i-type"/></svg>Title</button>
+        </div>
+        <svg viewBox="0 0 300 200" class="cmp-prev" id="cmp-prev" aria-hidden="true">
+          <rect data-c="0" width="300" height="200" fill="#F3EEE8"/>
+          <rect data-c="1" x="65" y="42" width="170" height="115" rx="9" fill="#A94A4A"/>
+          <circle data-c="2" cx="97" cy="74" r="16" fill="#F3EEE8"/>
+          <text data-c="3" x="82" y="132" font-size="26" font-weight="800" fill="#F3EEE8" font-family="'Segoe UI',system-ui,sans-serif">Vectr</text>
+        </svg>
+      </div>
+      <div class="cmp-code">
+        <span class="code-label">Trimmed compiler output. Card and Badge are verbatim; the other layers are abbreviated.</span>
+<pre class="code" id="cmp-code"><code><span class="blk" data-c="0"><span class="tok-c">/** Generated by Vectr. Artboard 1 · 1200 × 800. */</span>
+<span class="tok-k">export function</span> Backdrop() { <span class="tok-c">/* … */</span> }</span>
+
+<span class="blk" data-c="1"><span class="tok-k">export function</span> Card() {
+  <span class="tok-k">return</span> (
+    &lt;div className={"absolute left-[260px] top-[170px] h-[460px] w-[680px] rounded-[36px] bg-[#A94A4A]"} /&gt;
+  )
+}</span>
+
+<span class="blk" data-c="2"><span class="tok-k">export function</span> Badge() {
+  <span class="tok-k">return</span> (
+    &lt;div className={"absolute left-[310px] top-[220px] h-[64px] w-[64px] rounded-full bg-[#F3EEE8]"} /&gt;
+  )
+}</span>
+
+<span class="blk" data-c="3"><span class="tok-k">export function</span> Title() { <span class="tok-c">/* … */</span> }</span>
+
+<span class="tok-k">export function</span> Drawing() {
+  <span class="tok-k">return</span> (
+    &lt;div className="relative h-[800px] w-[1200px] overflow-hidden bg-white"&gt;
+      &lt;Backdrop /&gt; &lt;Card /&gt; &lt;Badge /&gt; &lt;Title /&gt;
+    &lt;/div&gt;
+  )
+}</code></pre>
+      </div>
+    </div>
+    <ul class="cmp-list">
+      <li>Boxes become <code>div</code>s with Tailwind size, radius and colour.</li>
+      <li>Lines, polygons, stars, arcs and paths become inline SVG, including gradients and clipping masks.</li>
+      <li>File ▸ Preview React Export marks each layer <em>exact</em>, <em>approximate</em> or <em>omitted</em>, and reads the emitted code back to prove it matches the document.</li>
+    </ul>
+    <div class="shots">
+      <figure class="shot tilt">
+        <img src="screenshot.png" width="1424" height="861" loading="lazy" alt="The Vectr editor: a menu bar, a tool palette on the left, a rose card with a headline on the artboard, and the Layers, Properties and Align panels docked on the right.">
+        <figcaption>The editor as shipped: menu bar, tool palette, canvas and docked panels, with Layers as the spine of the document.</figcaption>
+      </figure>
+      <figure class="shot tilt">
+        <img src="screenshot-compiler.png" width="1424" height="861" loading="lazy" alt="The Preview React Export dialog: the source artboard beside the compiled scene, seven layers each marked exact, and a round trip that reports zero differences.">
+        <figcaption>Preview React Export: per-layer outcomes and a round-trip check, before anything is written to disk.</figcaption>
+      </figure>
+    </div>
   </div>
 </section>
 
 <section class="facts" aria-label="Project facts">
   <div class="wrap">
     <ul>
-      <li><strong>541</strong><span>unit tests</span></li>
-      <li><strong>214</strong><span>packaged steps</span></li>
-      <li><strong>3</strong><span>platforms checked in CI</span></li>
-      <li><strong>v28</strong><span>native file format</span></li>
+      <li><strong data-count="551">551</strong><span>unit tests</span></li>
+      <li><strong data-count="223">223</strong><span>packaged steps</span></li>
+      <li><strong data-count="3">3</strong><span>platforms checked in CI</span></li>
+      <li><strong data-count="28" data-prefix="v">v28</strong><span>native file format</span></li>
       <li><strong>MIT</strong><span>licensed</span></li>
     </ul>
   </div>
@@ -74,67 +351,10 @@
       <p>Most design tools make you choose between a faithful drawing app and something that hands off to developers. Vectr keeps the drawing app's mental model and adds a real compiler on the way out.</p>
     </div>
     <div class="pillars">
-      <div class="card">
-        <h3>Familiar on day one</h3>
-        <p>A menu bar, a left tool palette, the canvas in the middle, and docked panels on the right. Shortcut keys, tool grouping, and selection conventions follow Illustrator wherever muscle memory matters.</p>
-      </div>
-      <div class="card">
-        <h3>Strict underneath</h3>
-        <p>A versioned document, one validated command for every action, exact undo, and tools as state machines. The strictness is what lets the compiler tell the truth about your artwork.</p>
-      </div>
-      <div class="card">
-        <h3>Compiles to components</h3>
-        <p>One component per layer, stable readable names, groups that compose their children, and Tailwind classes for geometry and paint. Anything Tailwind cannot express is named, never hidden.</p>
-      </div>
+      <div class="card"><h3>Familiar on day one</h3><p>A menu bar, a left tool palette, the canvas in the middle, and docked panels on the right. Shortcut keys, tool grouping and selection conventions follow Illustrator wherever muscle memory matters.</p></div>
+      <div class="card"><h3>Strict underneath</h3><p>A versioned document, one validated command for every action, exact undo, and tools as state machines. The strictness is what lets the compiler tell the truth about your artwork.</p></div>
+      <div class="card"><h3>Compiles to components</h3><p>One component per layer, stable readable names, groups that compose their children, and Tailwind classes for geometry and paint. Anything Tailwind cannot express is named, never hidden.</p></div>
     </div>
-  </div>
-</section>
-
-<section class="compiler" id="compiler">
-  <div class="wrap">
-    <div class="split">
-      <div>
-        <p class="eyebrow">The compiler</p>
-        <h2>Every layer becomes a component.</h2>
-        <p>File ▸ Export React writes one TSX file per artboard, with image assets beside it. Output is deterministic: the same document always produces the same bytes.</p>
-        <ul>
-          <li>Boxes become <code>div</code>s with Tailwind size, radius, and colour.</li>
-          <li>Lines, polygons, stars, arcs, and paths become inline SVG, including gradients and clipping masks.</li>
-          <li>File ▸ Preview React Export shows each layer as <em>exact</em>, <em>approximate</em>, or <em>omitted</em>, and reads the emitted code back to prove it still matches the document.</li>
-        </ul>
-      </div>
-      <div>
-        <span class="code-label">Real output for the card in the screenshot above (trimmed to its first layers):</span>
-<pre class="code"><code><span class="tok-c">/** Generated by Vectr. Artboard 1 · 1200 × 800. */</span>
-
-<span class="tok-k">export function</span> Card() {
-  <span class="tok-k">return</span> (
-    &lt;div className={"absolute left-[260px] top-[170px] h-[460px] w-[680px] rounded-[36px] bg-[#A94A4A]"} /&gt;
-  )
-}
-
-<span class="tok-k">export function</span> Badge() {
-  <span class="tok-k">return</span> (
-    &lt;div className={"absolute left-[310px] top-[220px] h-[64px] w-[64px] rounded-full bg-[#F3EEE8]"} /&gt;
-  )
-}
-
-<span class="tok-k">export function</span> Drawing() {
-  <span class="tok-k">return</span> (
-    &lt;div className="relative h-[800px] w-[1200px] overflow-hidden bg-white"&gt;
-      &lt;Backdrop /&gt;
-      &lt;Card /&gt;
-      &lt;Badge /&gt;
-      &lt;Title /&gt;
-    &lt;/div&gt;
-  )
-}</code></pre>
-      </div>
-    </div>
-    <figure class="shot">
-      <img src="screenshot-compiler.png" width="1424" height="861" loading="lazy" alt="The Preview React Export dialog: the source artboard beside the compiled scene, seven layers each marked exact, and a round trip that reports zero differences.">
-      <figcaption>Preview React Export: per-layer outcomes and a round-trip check, before anything is written to disk.</figcaption>
-    </figure>
   </div>
 </section>
 
@@ -146,12 +366,12 @@
       <p>If a capability is not built, it is not shown in the interface, and the project's catalog says exactly where each one stands.</p>
     </div>
     <div class="grid">
-      <div class="card"><h3>Draw</h3><p>Pen, Pencil, Direct Selection, Shape Builder, Live Paint, Width, seven shape tools. Real Bézier paths with anchor editing, Pathfinder booleans, compound paths, Outline Stroke, Offset Path, and Simplify.</p></div>
+      <div class="card"><h3>Draw</h3><p>Pen, Pencil, Direct Selection, Shape Builder, Live Paint, Width, seven shape tools. Real Bézier paths with anchor editing, Pathfinder booleans, compound paths, Outline Stroke, Offset Path, Smooth and Simplify.</p></div>
       <div class="card"><h3>Paint</h3><p>Stacked fills and strokes with per-layer opacity and gradients, sixteen blend modes, patterns, art brushes, freeform and mesh gradients, CMYK and spot swatches, and Recolour Artwork.</p></div>
-      <div class="card"><h3>Type</h3><p>Point, area, path, threaded, and vertical text. Create Outlines, missing-font resolution, and in-place editing on the canvas.</p></div>
+      <div class="card"><h3>Type</h3><p>Point, area, path, threaded and vertical text. Create Outlines, missing-font resolution, and in-place editing on the canvas.</p></div>
       <div class="card"><h3>Compose</h3><p>Multiple artboards, rulers, guides and smart snapping, clipping and opacity masks, group blend and knockout, shadow and glow stacks, symbols, and isolation mode.</p></div>
-      <div class="card"><h3>Interchange</h3><p>SVG and SVGZ, PNG, JPEG, and WebP at up to 4x, PDF with print marks, and an Illustrator-compatible file, each with a File Fidelity report that names what is exact, approximated, or left out.</p></div>
-      <div class="card"><h3>Safe to trust</h3><p>Autosave, crash recovery that restores the whole project folder, byte-stable saves, a sandboxed window, and an evidence run that drives the packaged app on Windows, macOS, and Linux.</p></div>
+      <div class="card"><h3>Interchange</h3><p>SVG and SVGZ, PNG, JPEG and WebP at up to 4x, PDF with print marks, and an Illustrator-compatible file, each with a File Fidelity report that names what is exact, approximated or left out.</p></div>
+      <div class="card"><h3>Safe to trust</h3><p>Autosave, crash recovery that restores the whole project folder, byte-stable saves, a sandboxed window, and an evidence run that drives the packaged app on Windows, macOS and Linux.</p></div>
     </div>
   </div>
 </section>
@@ -164,8 +384,8 @@
       <p>Alpha software should say so. These are the gaps that matter, all recorded in the repository.</p>
     </div>
     <ul>
-      <li><strong>Compiler warnings.</strong> Image crop, raster and opacity masks, knockout groups, group rotation, and text gradients are named warnings, not exported.</li>
-      <li><strong>Fallbacks.</strong> Patterns, brushes, and mesh gradients fall back to a solid fill in React output; text on a path exports as straight text.</li>
+      <li><strong>Compiler warnings.</strong> Image crop, raster and opacity masks, knockout groups, group rotation and text gradients are named warnings, not exported.</li>
+      <li><strong>Fallbacks.</strong> Patterns, brushes and mesh gradients fall back to a solid fill in React output; text on a path exports as straight text.</li>
       <li><strong>Type styles.</strong> No character or paragraph style presets yet.</li>
       <li><strong>Native Illustrator files.</strong> Export is a PDF-compatible file; native .ai and font embedding are deferred.</li>
       <li><strong>Installers.</strong> Windows and macOS only, both unsigned; Linux is tested in CI but has no installer.</li>
@@ -174,7 +394,7 @@
   </div>
 </section>
 
-<section id="download">
+<section id="download" class="dl">
   <div class="wrap">
     <div class="section-head">
       <p class="eyebrow">Download</p>
@@ -182,11 +402,11 @@
       <p>Version 0.11.10. Every release lists exactly what changed and the evidence behind it.</p>
     </div>
     <div class="downloads">
-      <div class="card"><h3>Windows</h3><p>x64 installer, per-user, no administrator rights.</p><a class="btn" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-Setup.exe">Vectr-0.11.10-Setup.exe</a></div>
-      <div class="card"><h3>macOS, Apple Silicon</h3><p>Disk image for M-series Macs.</p><a class="btn" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-arm64.dmg">Vectr-0.11.10-arm64.dmg</a></div>
-      <div class="card"><h3>macOS, Intel</h3><p>Disk image for Intel Macs.</p><a class="btn" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-x64.dmg">Vectr-0.11.10-x64.dmg</a></div>
+      <div class="card"><h3>Windows</h3><p>x64 installer, per-user, no administrator rights.</p><a class="btn magnetic" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-Setup.exe">Vectr-0.11.10-Setup.exe</a></div>
+      <div class="card"><h3>macOS, Apple Silicon</h3><p>Disk image for M-series Macs.</p><a class="btn magnetic" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-arm64.dmg">Vectr-0.11.10-arm64.dmg</a></div>
+      <div class="card"><h3>macOS, Intel</h3><p>Disk image for Intel Macs.</p><a class="btn magnetic" href="https://github.com/lleoparden/vectr/releases/download/v0.11.10/Vectr-0.11.10-x64.dmg">Vectr-0.11.10-x64.dmg</a></div>
     </div>
-    <p class="steps"><strong>Windows:</strong> SmartScreen warns once because the build is unsigned: choose “More info”, then “Run anyway”. <strong>macOS:</strong> drag Vectr to Applications, then run <code>xattr -cr /Applications/Vectr.app</code> once. <strong>From source</strong> (Node 22+): <code>npm install</code>, then <code>npm start</code>; verify with <code>npm test</code> and <code>npm run smoke</code>.</p>
+    <p class="steps-note"><strong>Windows:</strong> SmartScreen warns once because the build is unsigned: choose “More info”, then “Run anyway”. <strong>macOS:</strong> drag Vectr to Applications, then run <code>xattr -cr /Applications/Vectr.app</code> once. <strong>From source</strong> (Node 22+): <code>npm install</code>, then <code>npm start</code>; verify with <code>npm test</code> and <code>npm run smoke</code>.</p>
   </div>
 </section>
 
@@ -201,9 +421,10 @@
       <a href="https://github.com/lleoparden/vectr/blob/main/docs/FIDELITY.md">File fidelity</a>
       <a href="https://github.com/lleoparden/vectr/blob/main/CONTRIBUTING.md">Contribute</a>
     </nav>
-    <p>Vectr alpha 0.11.10 · MIT licensed. Illustrator and Adobe are trademarks of Adobe Inc.; Vectr is not affiliated with Adobe. Its icons, type, colours, and code are its own.</p>
+    <p>Vectr alpha 0.11.10 · MIT licensed. Illustrator and Adobe are trademarks of Adobe Inc.; Vectr is not affiliated with Adobe. Its icons, type, colours and code are its own.</p>
   </div>
 </footer>
 
+<script src="site.js"></script>
 </body>
 </html>

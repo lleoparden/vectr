@@ -29,6 +29,7 @@ import { importAiFile } from '../app/files/aiImport.ts'
 import { importSvgFile } from '../app/files/svgImport.ts'
 import { exportSvgzFile } from '../app/files/svgExport.ts'
 import { exportReactFile } from '../app/files/reactExport.ts'
+import { exportRasterFile } from '../app/files/rasterExport.ts'
 import { importPdfFile } from '../app/files/pdfImport.ts'
 import { planGroup } from '../app/editing/arrange.ts'
 import { addCmykSwatch, addGradientStop, addGuide, applySwatch, linearGradientFrom, nudgeSelection, placeImage, removeGradientStop, removeSwatch, runEditorAction, setSelectionBlendMode, setSelectionCornerRadius, setSelectionGradient, setSelectionGradientTarget, setSelectionGradientType, setSelectionRotation, setSelectionStrokeAlign } from '../app/actions.ts'
@@ -3360,6 +3361,51 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
       .find((button) => button.textContent?.trim() === 'Close')
       ?.click()
     await settle(80)
+  }
+
+  // 57b. Raster export: PNG and JPEG of the active artboard, sized by the dialog's own arithmetic.
+  runEditorAction('file.exportPng')
+  await settle(120)
+  const rasterDialog = document.querySelector('[data-raster-export="open"]')
+  record(
+    'Export PNG opens its dialog with the size readout',
+    rasterDialog !== null && (rasterDialog.textContent ?? '').includes('Image size'),
+    rasterDialog === null ? 'no dialog' : 'dialog open',
+  )
+  workspaceStore.setRasterExportOpen(null)
+  await settle(60)
+  const rasterRenderer = getActiveRenderer()
+  const rasterArtboard = artboardRect(documentStore.getState().document, workspaceStore.getState().activeArtboardId)
+  if (rasterRenderer !== null && rasterArtboard !== null) {
+    const width = Math.round(rasterArtboard.width * 2)
+    const height = Math.round(rasterArtboard.height * 2)
+    const png = await rasterRenderer.exportArtboardBytes(rasterArtboard.id, { width, height, format: 'png', quality: 90, transparent: true })
+    const pngBitmap = png === null ? null : await createImageBitmap(new Blob([png.slice()], { type: 'image/png' }))
+    record(
+      'PNG export decodes at exactly the requested size',
+      png !== null && png[0] === 0x89 && png[1] === 0x50 && pngBitmap !== null && pngBitmap.width === width && pngBitmap.height === height,
+      pngBitmap === null ? 'no image' : `${pngBitmap.width}x${pngBitmap.height}, ${png?.byteLength ?? 0} bytes`,
+    )
+    pngBitmap?.close()
+    const jpeg = await rasterRenderer.exportArtboardBytes(rasterArtboard.id, { width: 300, height: 200, format: 'jpeg', quality: 80, transparent: true })
+    record(
+      'JPEG export is a JPEG',
+      jpeg !== null && jpeg[0] === 0xff && jpeg[1] === 0xd8 && jpeg[2] === 0xff,
+      jpeg === null ? 'no image' : `${jpeg.byteLength} bytes`,
+    )
+  }
+  if (scratch !== null && svgApi !== undefined) {
+    const pngPath = `${scratch}\\smoke-export.png`
+    const pngWritten = await exportRasterFile({ format: 'png', scale: 1, transparent: true, path: pngPath })
+    const pngRead = await svgApi.readTextAt(pngPath)
+    const refused = await exportRasterFile({ format: 'png', scale: 100000, path: `${scratch}\\smoke-refused.png` })
+    const refusedRead = await svgApi.readTextAt(`${scratch}\\smoke-refused.png`)
+    record(
+      'PNG export writes a file, and an over-limit scale is refused without writing',
+      pngWritten && pngRead.ok === true && pngRead.content.includes('PNG') && !refused && refusedRead.ok === false &&
+        (documentStore.getState().lastError?.message ?? '').includes('over the export limit'),
+      pngRead.ok === true ? `${pngRead.content.length} chars on disk` : 'no file',
+    )
   }
 
   // 58. File fidelity: the in-app matrix names exact/approximated/omitted features per format.

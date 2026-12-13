@@ -52,6 +52,8 @@ export const MENU_BAR: MenuSpec[] = [
       command('file.exportSvgz'),
       command('file.importSvg'),
       command('file.exportPdf'),
+      command('file.exportPng'),
+      command('file.exportJpeg'),
       command('file.importPdf'),
       command('file.exportAi'),
       command('file.importAi'),

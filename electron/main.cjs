@@ -315,6 +315,20 @@ app.whenReady().then(() => {
       if (result.canceled || !result.filePath) return { ok: true, canceled: true }
       filePath = result.filePath
     }
+    // Raster exports send bytes. The renderer is not trusted: only a typed array, only an image
+    // extension, and never more than 64 MiB reach the disk.
+    if (settings.bytes !== undefined) {
+      const isImage = extension === 'png' || extension === 'jpg'
+      if (!isImage || !ArrayBuffer.isView(settings.bytes) || settings.bytes.byteLength > 64 * 1024 * 1024) {
+        return { ok: false, code: 'invalid-export', message: 'The image export was refused: unsupported type or over 64 MiB.' }
+      }
+      try {
+        await fs.promises.writeFile(filePath, Buffer.from(settings.bytes.buffer, settings.bytes.byteOffset, settings.bytes.byteLength))
+        return { ok: true, canceled: false, path: filePath }
+      } catch (cause) {
+        return failure(cause)
+      }
+    }
     try {
       await fs.promises.writeFile(
         filePath,

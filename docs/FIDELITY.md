@@ -52,4 +52,4 @@ Phase 8 closed in scope with the formats above. Three limits are recorded rather
   contract; the supported handoff is a PDF page plus Vectr's manifest.
 - **Font embedding/subsetting** is deferred. PDF text uses Helvetica; SVG names the document family.
   Embedding Inter needs Type0/CID subsetting and a paired text importer.
-- **Raster export, clipboard interchange, and linked-asset management** are outside the shipped scope.
+- **PNG and JPEG export** ship (0.11.6); EPS, DXF, EMF/WMF, PSD, clipboard interchange, and linked-asset management are outside the shipped scope.

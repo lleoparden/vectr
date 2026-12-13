@@ -1,5 +1,16 @@
 # Progress
 
+## Raster export: PNG and JPEG (0.11.6, 2026-12-13)
+
+First FILE-03 slice, owner-approved plan in `docs/PLAN.md`. File > Export PNG... and Export JPEG... write the active artboard
+at 1x-4x; PNG can be transparent, JPEG has a quality setting; output over 16 megapixels or 8192 px per side is refused.
+
+- **Evidence (local):** typecheck clean; 545 tests (4 new in `tests/rasterSize.test.ts`); build; `npm run smoke` 218/218
+  (4 new steps: dialog, PNG decodes at exactly 2x size, JPEG header, file written plus over-limit refusal writes nothing).
+- **Found on the way:** the bundled CanvasKit has no JPEG encoder, so JPEG goes through the browser encoder (DECISIONS).
+- **Not verified:** a human opening the exported files in another viewer; cancelling the save dialog by hand (the cancel
+  path is the existing `file:export` one); a very large (near-cap) export on the CI machines.
+
 
 ## macOS idle budget (2026-12-13, after 0.11.5)
 

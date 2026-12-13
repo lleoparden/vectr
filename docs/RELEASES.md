@@ -2,20 +2,19 @@
 
 Windows x64 · per-user install · unsigned, so SmartScreen warns once · macOS arm64/x64 · ad-hoc signed
 
-**Vectr <version> moves the desktop shell to Electron 45**, clearing the engine security advisories that Electron 35 carried.
-Nothing you can see in the editor changes.
+**Vectr <version> adds image export**: File > Export PNG... and Export JPEG... write the active artboard at 1x to 4x.
+Everything else is unchanged.
 
 ### What changed
 
-- **Electron 35 to 45.7.0.** Chromium and Node under the app are current, and `npm audit` no longer lists any Electron
-  advisory. The version is pinned exactly.
-- **One code change:** the shell's log listener uses Electron's current event form.
-- **Same behaviour.** The 214-step packaged evidence run passes on Windows, macOS, and Linux, and memory is unchanged.
-- **The output is unchanged.** Compiler output and the document format are byte-identical to 0.11.4.
+- **Export PNG and Export JPEG.** One dialog per format: a scale (1x-4x of the artboard's pixel size), a transparent
+  background for PNG, a quality setting for JPEG, and a live pixel-size readout.
+- **A size limit.** Images over 16 megapixels or 8192 px per side are refused with a message instead of exhausting memory.
+- **Same everything else.** The React preview, the compiler output, and the document format are unchanged from 0.11.5.
 
 ### What is in this build
 
-Everything from **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
+Everything from **0.11.5**, the Electron 45 shell, **0.11.4** — the hardening release — **0.11.3**, the generated compiler support matrix, **0.11.2**, the export preview and round-trip comparison, **0.11.1**, image assets, SVG gradients, and
 clipping masks, and **0.11.0**, the one-component-per-layer compiler — plus the editor, path, type, appearance, and file-interchange work before it.
 
 <details>
@@ -27,7 +26,7 @@ It installs per-user.
 **macOS:** open `Vectr-<version>-arm64.dmg` (Apple Silicon) or `-x64.dmg` (Intel), drag **Vectr** to Applications,
 then clear quarantine once: `xattr -cr /Applications/Vectr.app`.
 
-**From source:** `npm install`, `npm start`; `npm test` (541 tests); `npm run smoke` (214 packaged steps).
+**From source:** `npm install`, `npm start`; `npm test` (545 tests); `npm run smoke` (218 packaged steps).
 
 </details>
 

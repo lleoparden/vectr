@@ -1,5 +1,13 @@
 # Progress
 
+## Object > Path menu and Smooth (0.11.8, 2026-12-13)
+
+Object > Path now lists Join, Average, Simplify, Smooth, Offset Path, and Outline Stroke (they were reachable only from the
+palette). New **Smooth** refits the selected path to a short spline in one undo.
+
+- **Evidence (local):** typecheck, 551 tests, build, `npm run smoke` 222/222 (2 new: Smooth reduces 60 anchors to 5, undo restores 60).
+- **Not verified:** the menu by hand, and Smooth on very large paths.
+
 ## Pencil tool (0.11.7, 2026-12-13)
 
 PATH-03 first slice, owner-approved plan in `docs/PLAN.md`. Press N (or pick the Pencil) and drag: the stroke is fitted

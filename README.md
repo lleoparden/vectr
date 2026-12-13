@@ -15,7 +15,7 @@ A desktop-first vector design tool with Illustrator's conventions and its own co
 [![Tailwind](https://img.shields.io/badge/Tailwind-4.3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![Site](https://img.shields.io/badge/site-lleoparden.github.io%2Fvectr-A94A4A)](https://lleoparden.github.io/vectr/)
-[![Release](https://img.shields.io/badge/release-v0.11.7-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.7)
+[![Release](https://img.shields.io/badge/release-v0.11.8-orange)](https://github.com/lleoparden/vectr/releases/tag/v0.11.8)
 
 </div>
 
@@ -121,7 +121,7 @@ npm run package:win   # optional: build the installer into release/
 npm run typecheck    # tsc --noEmit
 npm test             # 551 unit tests + layer rule + UI standards
 npm run build        # vite build
-npm run smoke        # packaged evidence: 220 steps across six reports
+npm run smoke        # packaged evidence: 222 steps across six reports
 ```
 
 `npm run smoke` launches the packaged app and drives it with real input — text editing, undo, recovery, hit testing, the wheel, a rotation drag, the panels. If it fails with `Cannot read properties of undefined (reading 'whenReady')`, the shell has `ELECTRON_RUN_AS_NODE=1` set; clear it for the run (`$env:ELECTRON_RUN_AS_NODE=''` in PowerShell) — that is not a Vectr bug.

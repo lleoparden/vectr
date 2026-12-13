@@ -109,6 +109,18 @@ export const MENU_BAR: MenuSpec[] = [
           command('object.distributeV'),
         ],
       },
+      {
+        kind: 'submenu',
+        label: 'Path',
+        items: [
+          command('path.join'),
+          command('path.average'),
+          command('path.simplify'),
+          command('path.smooth'),
+          command('path.offsetPath'),
+          command('path.outlineStroke'),
+        ],
+      },
       command('object.makeClip'),
       command('object.releaseClip'),
       command('object.makeOpacityMask'),

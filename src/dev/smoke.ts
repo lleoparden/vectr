@@ -2180,6 +2180,30 @@ export async function runShapeToolsReport(): Promise<SmokeReport> {
   )
   documentStore.undo()
   await settle(100)
+  // 15b. Smooth: a jittery 60-point path is refitted to a few anchors in one undoable step.
+  const jitterAnchors = Array.from({ length: 60 }, (_, index) =>
+    cornerAnchor(100 + index * 6, 700 + Math.sin(index / 6) * 40 + (index % 2 === 0 ? 1.5 : -1.5)),
+  )
+  const jitterPath = createPath('Jitter fixture', 0, 0, jitterAnchors, { closed: false })
+  documentStore.dispatch({ type: 'insertNodes', parentId: documentStore.getState().document.root.id, index: 0, nodes: [jitterPath] }, 'smooth fixture')
+  documentStore.setSelection([jitterPath.id])
+  runEditorAction('path.smooth')
+  await settle(150)
+  const smoothed = documentStore.getState().document.root.children.find((node) => node.id === jitterPath.id)
+  const smoothedCount = smoothed !== undefined && smoothed.type === 'path' ? smoothed.anchors.length : 0
+  record(
+    'Smooth refits a jittery path to a few anchors',
+    smoothed !== undefined && smoothed.type === 'path' && smoothedCount >= 2 && smoothedCount < jitterAnchors.length / 3,
+    `${smoothedCount} anchors from ${jitterAnchors.length}`,
+  )
+  documentStore.undo()
+  await settle(100)
+  const restored = documentStore.getState().document.root.children.find((node) => node.id === jitterPath.id)
+  record(
+    'one undo restores the original anchors',
+    restored !== undefined && restored.type === 'path' && restored.anchors.length === jitterAnchors.length,
+    restored?.type === 'path' ? `${restored.anchors.length} anchors` : 'missing',
+  )
   // 16. Live Paint: clicking the overlap fills exactly that region, leaving the shapes underneath.
   const paintRects = [createRect('LP A', 300, 500, 120, 120), createRect('LP B', 360, 500, 120, 120)]
   documentStore.dispatch({ type: 'insertNodes', parentId: documentStore.getState().document.root.id, index: 0, nodes: paintRects }, 'live paint fixture')

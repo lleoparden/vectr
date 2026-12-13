@@ -2919,3 +2919,10 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **One command.** The tool calls the same `commitPenPath` as the Pen, so a stroke is one undo entry and the document,
   history, and compiler needed no change.
 - **A bound on memory.** A stroke stops taking samples at 20,000; a stroke shorter than 4 px is a tap and draws nothing.
+
+## 2026-12-13: Object > Path menu and Smooth (0.11.8)
+
+- **Path commands get Illustrator's home.** Join, Average, Simplify, Smooth, Offset Path, and Outline Stroke are listed under
+  Object > Path; the commands already existed in the registry.
+- **Smooth is a command, not a drag tool.** It refits the whole selected path within 3 units using the Pencil's curve fitter
+  and the existing `setPathAnchors`; a partial, brush-over-the-lump Smooth tool is not built.

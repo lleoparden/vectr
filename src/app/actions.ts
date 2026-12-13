@@ -2811,6 +2811,9 @@ export function runEditorAction(id: EditorActionId): void {
     case 'file.exportJpeg':
       workspaceStore.setRasterExportOpen('jpeg')
       return
+    case 'file.exportWebp':
+      workspaceStore.setRasterExportOpen('webp')
+      return
     case 'file.importPdf':
       void importPdfFile()
       return

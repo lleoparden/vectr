@@ -2934,3 +2934,8 @@ VectorCraft as the base. Reading that repository changed the answer, and the own
 - **Mnemonics may be explicit.** A menu's Alt letter is its first letter unless the spec sets `mnemonic`; Effect sets `c`
   because Edit already owns `e`.
 - **Tool commands stay out of menus,** as in Illustrator; the palette and the tool keys reach them.
+
+## 2026-12-13: WebP export (0.11.10)
+
+- WebP shares the PNG/JPEG dialog: it keeps alpha (transparent background toggle) and takes the JPEG quality value; the
+  browser encoder produces it. AVIF is not offered.

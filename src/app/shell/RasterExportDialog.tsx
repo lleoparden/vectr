@@ -1,5 +1,5 @@
 /**
- * Raster export options (FILE-03): PNG or JPEG of the active artboard at a scale multiple. The size
+ * Raster export options (FILE-03): PNG, JPEG, or WebP of the active artboard at a scale multiple. The size
  * readout comes from the same `rasterSize` the export uses, so Export is disabled exactly when the
  * export would be refused.
  */
@@ -45,7 +45,7 @@ export function RasterExportDialog() {
   const artboard = artboardRect(editor.document, workspace.activeArtboardId)
   const scale = Number.parseInt(scaleLabel, 10)
   const size = artboard === null ? null : rasterSize(artboard.width, artboard.height, scale)
-  const label = format === 'png' ? 'PNG' : 'JPEG'
+  const label = { png: 'PNG', jpeg: 'JPEG', webp: 'WebP' }[format]
 
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -64,9 +64,10 @@ export function RasterExportDialog() {
         </p>
         <div className="mt-3 flex flex-col gap-1">
           <SelectField label="Scale" value={scaleLabel} options={SCALE_LABELS} onChange={setScaleLabel} />
-          {format === 'png' ? (
+          {format !== 'jpeg' && (
             <ToggleField label="Transparent background" checked={transparent} onChange={setTransparent} />
-          ) : (
+          )}
+          {format !== 'png' && (
             <NumberField label="Quality" value={quality} min={1} max={100} step={1} suffix="%" onChange={setQuality} />
           )}
           <Readout

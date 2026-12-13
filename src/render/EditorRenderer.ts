@@ -475,13 +475,13 @@ export class EditorRenderer {
   /**
    * Encodes one artboard as PNG or JPEG bytes at exactly `width` x `height` pixels (raster export,
    * FILE-03). The caller has already checked the size against `rasterSize`; a surface that cannot
-   * be allocated returns null. JPEG has no alpha, so it always gets the white page behind it. The
+   * be allocated returns null. JPEG has no alpha, so it always gets the white page behind it; WebP keeps alpha. The
    * bundled CanvasKit build has no JPEG encoder, so JPEG pixels go through the browser's own
    * encoder. The surface is created for this call and disposed in `finally`, so nothing is retained.
    */
   async exportArtboardBytes(
     artboardId: string | null,
-    options: { width: number; height: number; format: 'png' | 'jpeg'; quality: number; transparent: boolean },
+    options: { width: number; height: number; format: 'png' | 'jpeg' | 'webp'; quality: number; transparent: boolean },
   ): Promise<Uint8Array | null> {
     const artboard = this.artboards.find((candidate) => candidate.id === artboardId) ?? this.artboards[0]
     if (artboard === undefined) return null
@@ -511,7 +511,7 @@ export class EditorRenderer {
         const context = target.getContext('2d')
         if (context === null) return null
         context.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer as ArrayBuffer, pixels.byteOffset, pixels.byteLength), options.width, options.height), 0, 0)
-        const blob = await target.convertToBlob({ type: 'image/jpeg', quality: options.quality / 100 })
+        const blob = await target.convertToBlob({ type: options.format === 'jpeg' ? 'image/jpeg' : 'image/webp', quality: options.quality / 100 })
         return new Uint8Array(await blob.arrayBuffer())
       } finally {
         image.delete()

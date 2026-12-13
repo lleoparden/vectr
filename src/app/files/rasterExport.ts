@@ -13,7 +13,7 @@ import { workspaceStore } from '../../state/workspaceStore.ts'
 export type RasterExportOptions = {
   format: RasterFormat
   scale: number
-  /** PNG only; JPEG always gets the white page. */
+  /** PNG and WebP; JPEG always gets the white page. */
   transparent?: boolean
   quality?: number
   path?: string
@@ -49,13 +49,14 @@ export async function exportRasterFile(options: RasterExportOptions): Promise<bo
     documentStore.reportError('invalid-export', 'The image could not be drawn; try a lower scale.')
     return false
   }
-  const extension = options.format === 'png' ? 'png' : 'jpg'
+  const extension = options.format === 'jpeg' ? 'jpg' : options.format
+  const filterName = { png: 'PNG image', jpeg: 'JPEG image', webp: 'WebP image' }[options.format]
   const base = document.name.trim() === '' ? 'Untitled' : document.name.trim()
   const result = await api.exportFile({
     suggestedName: `${base}.${extension}`,
     bytes,
     extension,
-    filterName: options.format === 'png' ? 'PNG image' : 'JPEG image',
+    filterName,
     ...(options.path === undefined ? {} : { path: options.path }),
   })
   if (!result.ok) {

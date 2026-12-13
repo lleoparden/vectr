@@ -318,7 +318,7 @@ app.whenReady().then(() => {
     // Raster exports send bytes. The renderer is not trusted: only a typed array, only an image
     // extension, and never more than 64 MiB reach the disk.
     if (settings.bytes !== undefined) {
-      const isImage = extension === 'png' || extension === 'jpg'
+      const isImage = extension === 'png' || extension === 'jpg' || extension === 'webp'
       if (!isImage || !ArrayBuffer.isView(settings.bytes) || settings.bytes.byteLength > 64 * 1024 * 1024) {
         return { ok: false, code: 'invalid-export', message: 'The image export was refused: unsupported type or over 64 MiB.' }
       }

@@ -76,7 +76,7 @@ export type WorkspaceState = {
   /** The PDF export options dialog (Phase 8.3 print marks). */
   pdfExportOpen: boolean
   /** The raster (PNG/JPEG) export dialog, holding the format it was opened for (FILE-03). */
-  rasterExportOpen: 'png' | 'jpeg' | null
+  rasterExportOpen: 'png' | 'jpeg' | 'webp' | null
   /** The file-fidelity diagnostics dialog (Phase 8). */
   fidelityOpen: boolean
   /** The React export preview dialog (Phase 10.3). */
@@ -315,7 +315,7 @@ export class WorkspaceStore {
   }
 
   /** Opens the raster export dialog for a format, or closes it with null. */
-  setRasterExportOpen(rasterExportOpen: 'png' | 'jpeg' | null) {
+  setRasterExportOpen(rasterExportOpen: 'png' | 'jpeg' | 'webp' | null) {
     this.update({ rasterExportOpen })
   }
 

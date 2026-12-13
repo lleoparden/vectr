@@ -1010,3 +1010,9 @@ Effect Gallery; Alt+C like Illustrator), Object submenus **Compound Path**, **Pa
 anchor and convert commands under **Object > Path**, and Window > Pathfinder. The Effect menu was "omitted" by a stale
 decision from before effects existed; `OMITTED_MENUS` is now empty. Menu model only: no behaviour, document, or format change.
 Tool commands stay palette-only (Illustrator has no tool menu). Tests updated for nine menus and the Alt+C mnemonic.
+
+## WebP export (0.11.10; autonomous round)
+
+Adds File > Export WebP... to the raster export dialog: same scale cap, transparency toggle, and quality field. Encoded by the
+browser encoder (like JPEG); the IPC guard allows `webp`. One registry command `file.exportWebp`. Smoke: WebP header (223).
+Non-goals: AVIF, batch export. No document or format change.
